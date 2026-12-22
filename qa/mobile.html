@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Softqira responsive QA</title><style>body{font:15px system-ui;background:#070b18;color:#edf3ff;padding:20px}h1{font-size:24px}#frames{display:flex;gap:15px;flex-wrap:wrap;align-items:start}iframe{border:1px solid #405575;border-radius:12px;height:844px;background:#070b18}pre{white-space:pre-wrap;font-size:13px}summary{cursor:pointer}strong{color:#6debdc}</style><h1>Softqira responsive QA (fictional input only)</h1><p>Live same-origin frames, no enquiry transmission or database writes.</p><pre id="report" aria-live="polite">Running browser checks…</pre><div id="frames"></div><script>
+const output=document.getElementById('report'),results=[];const widths=[320,375,390,440],routes=['home','services','products','industries','design','about','enquire'];const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function check(value,label){if(!value)throw Error(label);return label}
+async function wait(fn,label){for(let n=0;n<100;n++){try{if(fn())return}catch{}await sleep(40)}throw Error('Timeout: '+label)}
+async function run(width){
+ const root=document.createElement('section');root.innerHTML='<h2>'+width+'px viewport</h2>';const frame=document.createElement('iframe');frame.width=width;frame.title=width+'px Softqira';root.append(frame);document.getElementById('frames').append(root);frame.src='../index.html?v=20261222-routed-1#home';
+ const r={width,results:[]};results.push(r);
+ try{
+  await wait(()=>frame.contentDocument?.querySelector('meta[name=softqira-release]')?.content==='20261222-routed-1'&&frame.contentDocument.querySelector('.view:not([hidden])'),'release');
+  const w=frame.contentWindow,d=frame.contentDocument,$=s=>d.querySelector(s),all=s=>[...d.querySelectorAll(s)],style=(s,p)=>w.getComputedStyle($(s),p);
+  check(w.innerWidth===width,'correct CSS viewport '+w.innerWidth);
+  for(const route of routes){
+   $('.mobile-nav [data-route="'+route+'"]').click();await wait(()=>$('.view:not([hidden])')?.id===route,route);
+   check(all('.view:not([hidden])').length===1,'single view '+route);
+   check($('.mobile-nav [aria-current=page]')?.dataset.route===route,'active route '+route);
+   check(d.documentElement.scrollWidth<=w.innerWidth+1,'horizontal overflow '+route+' '+d.documentElement.scrollWidth);
+   check(style('.mobile-nav').position==='fixed'&&style('.mobile-nav').display==='grid','bottom nav '+route);
+   check(style('header').position==='sticky','sticky header '+route);
+   check(style('.view:not([hidden])').animationName==='page-in','page transition '+route);
+   const expected={services:23,products:7,industries:17,design:7};if(route in expected)check(all('#'+route+' article').length===expected[route],'content count '+route);
+   if(route==='home')check($('#home').getBoundingClientRect().height<1100,'short home');
+   r.results.push(route+' PASS');
+  }
+  $('.mobile-nav [data-route="services"]').click();await wait(()=>$('.view:not([hidden])')?.id==='services','services');
+  w.scrollTo(0,1000);await sleep(50);check(Math.abs($('header').getBoundingClientRect().top)<1,'sticky while scrolling');check(Math.abs($('.mobile-nav').getBoundingClientRect().bottom-w.innerHeight)<2,'bottom nav while scrolling');
+  $('.mobile-nav [data-route="design"]').click();await wait(()=>$('.view:not([hidden])')?.id==='design','design');$('#design .enquire').click();await wait(()=>$('.view:not([hidden])')?.id==='enquire','design enquire');check($('#kind').value==='Graphic Design & Branding','design preselection');
+  $('.mobile-nav [data-route="home"]').click();await wait(()=>$('.view:not([hidden])')?.id==='home','home');
+  await sleep(950);check(all('[data-count]').map(x=>x.textContent).join(',')==='23,16,7','counter completion');
+  const motion=()=>[style('.gradient-text').backgroundPosition,style('.float-card').transform,style('.marquee-track').transform,style('.hero','::before').opacity];
+  const before=motion();await sleep(500);const after=motion();check(before[0]!==after[0],'animated gradient');check(before[1]!==after[1],'floating cards');check(before[2]!==after[2],'moving marquee');check(before[3]!==after[3],'hero background motion');
+  $('#marquee-toggle').click();check(style('.marquee-track').animationPlayState==='paused','marquee pause');$('#marquee-toggle').click();
+  r.results.push('sticky/bottom nav on scroll, design preselection, counters, gradient, floating cards, marquee and hero motion PASS');
+  r.status='PASS';
+ }catch(e){r.status='FAIL';r.error=e.message}
+ output.textContent=JSON.stringify(results,null,2)
+}
+Promise.all(widths.map(run)).then(()=>{output.textContent=JSON.stringify(results,null,2);document.title=results.every(r=>r.status==='PASS')?'Mobile QA PASS':'Mobile QA needs attention'});
+</script></html>
