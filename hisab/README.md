@@ -1,6 +1,6 @@
 # Hisab
 
-Private three-member family lending and repayment ledger. This directory is independent of the Softqira portfolio.
+Private multi-member family lending and repayment ledger. This directory is independent of the Softqira portfolio.
 
 ## Deployment
 
@@ -11,7 +11,7 @@ Private three-member family lending and repayment ledger. This directory is inde
 
 ## How it works
 
-Anyone can sign up with a name, username and password. After signing in, they can create their own private three-member family circle or join one using a private invitation. Accounts and sessions registered before this change continue to work. The circle owner can generate two single-use invitations. Passwords are salted and scrypt-hashed; opaque bearer sessions are hashed at rest and persist for 90 days of inactivity. Sign out revokes the current session. Each family sees only its own entries, members, receipts and audit log.
+Anyone can sign up with a name, username and password. After signing in, they can create their own private family circle or join one using a private invitation. Accounts and sessions registered before this change continue to work. The circle owner can generate single-use invitations without a fixed member limit. Passwords are salted and scrypt-hashed; opaque bearer sessions are hashed at rest and persist for 90 days of inactivity. Sign out revokes the current session. Each family sees only its own entries, members, receipts and audit log.
 
 Every transaction records actual money transferred from sender to recipient. All new loans, repayments and settlements follow receipt-based confirmation: recording money received confirms immediately; recording money given requires only the recipient's confirmation. Older pending records can be resolved by the recipient without asking another person. Pending and rejected entries never affect balances. Confirmed entries are immutable through the API. Amounts are stored in integer minor units; GBP and PKR are never combined. Settlement instructions are recommendations, not payments initiated by the app.
 
@@ -21,4 +21,4 @@ No automated bank transfers, SMS/push notices or self-service password recovery 
 
 ## Verification
 
-The Neon-backed smoke test covered public registration, private circle creation, three independent users, single-use invites, role/access checks, duplicate protection, mutual approvals, partial repayment, group settlement requiring all members, rejection, separate currencies, login and session revocation. The synthetic test family was isolated from real family data; credentials were random and sessions revoked.
+The Neon-backed smoke test covered public registration, private circle creation, multiple independent users, single-use invites, role/access checks, duplicate protection, recipient-only approvals, partial repayment, group settlement, rejection, separate currencies, login and session revocation. The synthetic test family was isolated from real family data; credentials were random and sessions revoked.
