@@ -124,8 +124,6 @@ if(a==='join_circle'){
   const inv=await one(c,'SELECT family FROM hisab.invites WHERE hash=$1 AND used_by IS NULL AND expires_at>now() FOR UPDATE',[h]);
   if(!inv)err('Invite is invalid, expired or already used.',400);
   await lock(c,inv);
-  const count=await one(c,'SELECT count(*)::int AS n FROM hisab.members WHERE family=$1',[inv.family]);
-  if(count.n>=3)err('This family circle already has three members.');
   const joined=await claim(c,acc,inv.family,false);
   await c.query('UPDATE hisab.invites SET used_by=$1 WHERE hash=$2 AND used_by IS NULL',[m.id,h]);
   await audit(c,joined,'member_joined');return {ok:true,id:inv.family};
@@ -147,7 +145,7 @@ if(a==='state'){
 }
 if(a==='logout'){await pool.query(m.standalone?'UPDATE hisab.account_sessions SET revoked=true WHERE hash=$1':'UPDATE hisab.sessions SET revoked=true WHERE hash=$1',[m.sessionHash]);return {ok:true}}
 if(!m.family)err('Create or join a family circle first.',403);
-if(a==='invite'){if(!m.owner)err('Only the family owner can invite members.',403);return transaction(async c=>{await lock(c,m);const n=await one(c,`SELECT (SELECT count(*) FROM hisab.members WHERE family=$1)+(SELECT count(*) FROM hisab.invites WHERE family=$1 AND used_by IS NULL AND expires_at>now()) AS n`,[m.family]);if(Number(n.n)>=3)err('All three member slots are filled or invited. Wait for the existing invites to be used or expire.');const code=token();await c.query('INSERT INTO hisab.invites(hash,family,creator) VALUES($1,$2,$3)',[hash(code),m.family,m.id]);await audit(c,m,'invite_created');return {code}})}
+if(a==='invite'){if(!m.owner)err('Only the family owner can invite members.',403);return transaction(async c=>{await lock(c,m);const code=token();await c.query('INSERT INTO hisab.invites(hash,family,creator) VALUES($1,$2,$3)',[hash(code),m.family,m.id]);await audit(c,m,'invite_created');return {code}})}
 if(a==='rename'){const name=str(b.name,50);await pool.query('UPDATE hisab.members SET name=$1 WHERE id=$2 AND family=$3',[name,m.id,m.family]);await audit(pool,m,'name_changed');return {ok:true}}
 if(a==='receipt'){const e=await one(pool,'SELECT receipt FROM hisab.entries WHERE family=$1 AND id=$2',[m.family,uuid(b.id)]);if(!e?.receipt)err('Receipt not found.',404);return {receipt:e.receipt}}
 if(a==='add'){
