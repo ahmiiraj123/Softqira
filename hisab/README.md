@@ -7,7 +7,7 @@ Private multi-member family lending and repayment ledger. This directory is inde
 - Frontend: GitHub Pages /Softqira/hisab/
 - Backend: isolated Neon project `Hisab`, main branch; Neon Functions slug `hisab`.
 - SQL: `schema.sql`; applied to the project's dedicated database. No public Data API is needed.
-- Backend source: `backend/api.mjs`; requires Node 24 and pg. Build with esbuild into index.mjs, zip that file at archive root, and deploy using Neon Functions. DATABASE_URL is injected by Neon. Never commit passwords, invite codes or session tokens. The additive migration `migration-002.sql` adds standalone registration and persistent account sessions.
+- Backend source: `backend/api.mjs`; requires Node 24, pg and Nodemailer. Build with esbuild into index.mjs, zip that file at archive root, and deploy using Neon Functions. DATABASE_URL is injected by Neon. Never commit passwords, invite codes or session tokens. The additive migration `migration-002.sql` adds standalone registration and persistent account sessions.
 
 ## How it works
 
@@ -17,7 +17,7 @@ Every transaction records actual money transferred from sender to recipient. All
 
 The web app refreshes from Neon every 30 seconds while visible and when it returns to the foreground. Receipts are optional images up to 500 KB. The installable static shell does not cache private API responses. It does not work offline for financial records.
 
-No automated bank transfers, SMS/push notices or self-service password recovery are configured. Email verification and generic transaction notices use the Google Apps Script relay described in GOOGLE-MAIL.md; delivery requires connecting the relay. Use strong unique passwords and keep invitation links private. GitHub Pages shares an origin with sibling Softqira sites, so avoid untrusted scripts on that origin.
+No automated bank transfers, SMS/push notices or self-service password recovery are configured. Email verification and generic transaction notices use Gmail SMTP (preferred; see GOOGLE-MAIL.md), or the optional Google Apps Script relay. Delivery requires configuring a server-side sender and app password. Use strong unique passwords and keep invitation links private. GitHub Pages shares an origin with sibling Softqira sites, so avoid untrusted scripts on that origin.
 
 ## Verification
 
