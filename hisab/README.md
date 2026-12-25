@@ -13,11 +13,11 @@ Private three-member family lending and repayment ledger. This directory is inde
 
 Anyone can sign up with a name, username and password. After signing in, they can create their own private three-member family circle or join one using a private invitation. Accounts and sessions registered before this change continue to work. The circle owner can generate two single-use invitations. Passwords are salted and scrypt-hashed; opaque bearer sessions are hashed at rest and persist for 90 days of inactivity. Sign out revokes the current session. Each family sees only its own entries, members, receipts and audit log.
 
-Every transaction records actual money transferred from sender to recipient. Loan and repayment entries require the other affected member to approve; group settlements require everyone to approve. Pending and rejected entries never affect balances. Confirmed entries are immutable through the API. Amounts are stored in integer minor units; GBP and PKR are never combined. Settlement instructions are recommendations, not payments initiated by the app.
+Every transaction records actual money transferred from sender to recipient. All new loans, repayments and settlements follow receipt-based confirmation: recording money received confirms immediately; recording money given requires only the recipient's confirmation. Older pending records can be resolved by the recipient without asking another person. Pending and rejected entries never affect balances. Confirmed entries are immutable through the API. Amounts are stored in integer minor units; GBP and PKR are never combined. Settlement instructions are recommendations, not payments initiated by the app.
 
 The web app refreshes from Neon every 30 seconds while visible and when it returns to the foreground. Receipts are optional images up to 500 KB. The installable static shell does not cache private API responses. It does not work offline for financial records.
 
-No automated bank transfers, email/SMS/push notices or self-service password recovery are configured. Use strong unique passwords and keep invitation links private. GitHub Pages shares an origin with sibling Softqira sites, so avoid untrusted scripts on that origin.
+No automated bank transfers, SMS/push notices or self-service password recovery are configured. Email verification and generic transaction notices use the Google Apps Script relay described in GOOGLE-MAIL.md; delivery requires connecting the relay. Use strong unique passwords and keep invitation links private. GitHub Pages shares an origin with sibling Softqira sites, so avoid untrusted scripts on that origin.
 
 ## Verification
 
