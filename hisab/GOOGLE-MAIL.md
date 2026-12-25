@@ -1,16 +1,28 @@
 # Connect Google Mail (one-time)
 
-Hisab uses a Google Apps Script web app with MailApp so it does not need Gmail inbox access or a Gmail password. Google currently gives consumer accounts 100 email recipients per day via Apps Script; this relay limits itself to 85 messages per rolling 24 hours, and also checks Google's remaining quota.
+## Preferred: direct Gmail SMTP
 
-1. Open https://script.google.com/home and create a **New project** named **Hisab Mail Relay**.
-2. Replace Code.gs with the contents of `google-mail-Code.gs`. Save.
-3. Generate a cryptographically random 32-byte hexadecimal secret (for example `openssl rand -hex 32`). Set it in the project's **Project Settings → Script properties** as `HISAB_MAIL_SECRET`. Keep it private.
-4. Choose **Deploy → New deployment → Web app**. Execute as **Me**; access **Anyone** (anonymous callers cannot send mail without the secret). Authorize the send-only MailApp permission using the Google account intended to send emails. Copy the **/exec** deployment URL.
-5. In Neon project **Hisab**, main branch, function **hisab**, set the following two **secret** environment variables and redeploy the current function:
-   - `HISAB_GOOGLE_MAIL_URL` — the full Apps Script `https://script.google.com/macros/s/.../exec` URL.
-   - `HISAB_GOOGLE_MAIL_SECRET` — the exact same secret from step 3.
-6. Open Hisab, go to Family → Email notifications (or the account setup screen), add an email and request verification. Open the link in the email. Verified email can be used to sign in and receive generic notices about payments and confirmations.
+Hisab supports Gmail SMTP over encrypted TLS on port 465. A live connectivity probe from the Neon Hisab function received Gmail's SMTP greeting on ports 465 and 587. No Gmail login password is stored or needed.
 
-The app queues notifications with stable IDs and bounded retries, and the relay deduplicates message IDs. No payment amounts, names, receipts, or family details are sent in notification emails; members sign in to see the ledger. Never put either secret in GitHub, HTML, or Apps Script source.
+1. In the sender's Google Account, enable 2-Step Verification if it is not already enabled.
+2. Open https://myaccount.google.com/apppasswords while signed into the sender account. Generate an app password named **Hisab**. Do not share the app password in chat, email, GitHub, or any frontend code.
+3. In the Neon Console, open project **Hisab**, main branch, function **hisab**, and its environment variables/settings. Add these as **secret** variables and redeploy the current function:
+   - `HISAB_SMTP_USER`: the full Gmail address (if not already configured).
+   - `HISAB_SMTP_APP_PASSWORD`: the generated 16-character App Password; spaces are ignored.
+4. Sign into Hisab → Family → Email notifications. Add your own email or request a new verification link if you previously saved one. Look for the verification email and open its link. Test an approval request with a consenting family member.
+5. If you rotate/revoke the Google App Password, update the Neon secret and redeploy.
 
-Official Google documentation: https://developers.google.com/apps-script/guides/services/quotas and https://developers.google.com/apps-script/guides/web
+Only an app password, not your normal Gmail password, belongs in this secret. Google requires 2-Step Verification and may disable app passwords for certain account security settings: https://support.google.com/accounts/answer/185833
+
+The SMTP sender prioritises direct Gmail SMTP when both variables are configured, with a maximum of 85 SMTP attempts per UTC day. The existing queue uses stable message IDs, bounded retry/backoff, and validates notification preferences. A retry following an uncertain SMTP acknowledgement may rarely yield a duplicate email. No transaction amounts, names, receipts or family details are included; members sign in to see their private ledger.
+
+## Alternative: Google Apps Script relay (send-only permission)
+
+If a send-only Google MailApp permission is preferred, use the existing `google-mail-Code.gs` relay:
+
+1. Open https://script.google.com/home and create **Hisab Mail Relay**. Replace Code.gs with the provided relay and save.
+2. Generate a cryptographically random 32-byte hexadecimal secret (e.g. `openssl rand -hex 32`). Add it to Project Settings → Script properties as `HISAB_MAIL_SECRET`.
+3. Deploy → New deployment → Web app, Execute as **Me**, access **Anyone**. Authorize the send-only MailApp permission. The shared secret guards all send requests. Copy the /exec URL.
+4. Configure the corresponding Neon function secrets `HISAB_GOOGLE_MAIL_URL` and `HISAB_GOOGLE_MAIL_SECRET`. Redeploy. The relay is used only when the SMTP configuration is not complete.
+
+Never put secrets in source code, the browser frontend or GitHub.
