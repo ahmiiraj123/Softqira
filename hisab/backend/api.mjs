@@ -48,8 +48,8 @@ const smtp=smtpReady?nodemailer.createTransport({host:'smtp.gmail.com',port:465,
 
 const appUrl='https://ahmiiraj123.github.io/Softqira/hisab/';
 function emailAddress(v){if(typeof v!=='string')err('Enter a valid email address.');v=v.trim().toLowerCase();if(v.length>254||! /^[a-z0-9.!#$%&'*+\/=?^_\`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(v))err('Enter a valid email address.');return v}
-const mailSubjects={verify:'Verify your Hisab email',approval_required:'Hisab: payment needs your confirmation',receipt_recorded:'Hisab: payment received and recorded',payment_confirmed:'Hisab: payment confirmed',payment_rejected:'Hisab: payment rejected or cancelled'};
-const mailText={approval_required:'A payment was recorded in your family circle and needs your confirmation.',receipt_recorded:'A payment you made was acknowledged by the recipient and recorded in your family circle.',payment_confirmed:'A payment you recorded has been confirmed by its recipient.',payment_rejected:'A payment record involving you was rejected or cancelled.'};
+const mailSubjects={verify:'Verify your Hisab email',approval_required:'Hisab: payment needs your confirmation',receipt_recorded:'Hisab: payment received and recorded',payment_confirmed:'Hisab: payment confirmed',payment_rejected:'Hisab: payment rejected',payment_cancelled:'Hisab: payment cancelled'};
+const mailText={approval_required:'A payment was recorded in your family circle and needs your confirmation.',receipt_recorded:'A payment you made was acknowledged by the recipient and recorded in your family circle.',payment_confirmed:'A payment you recorded has been confirmed by its recipient.',payment_rejected:'The recipient rejected a payment record involving you.',payment_cancelled:'The sender cancelled a pending payment request involving you.'};
 async function emailState(db,id){const p=await one(db,'SELECT email,verified_at,pending_email,notifications FROM hisab.email_profiles WHERE identity=$1',[id]);return {address:p?.email||null,pending:p?.pending_email||null,verified:!!p?.verified_at,notifications:p?.notifications??true,deliveryConfigured:mailReady}}
 async function prepareEmail(db,identity,email){
  const old=await one(db,'SELECT email,pending_email,requested_at FROM hisab.email_profiles WHERE identity=$1 FOR UPDATE',[identity]);
@@ -63,7 +63,13 @@ async function prepareEmail(db,identity,email){
 }
 async function notice(db,identity,kind,entry){
  const p=await one(db,'SELECT email FROM hisab.email_profiles WHERE identity=$1 AND email IS NOT NULL AND verified_at IS NOT NULL AND notifications',[identity]);if(!p)return;
- const body=mailText[kind]+'\nOpen Hisab to review your private ledger: '+appUrl+'\nNo financial amounts or names are included in email.';
+ const e=await one(db,`SELECT e.kind,e.currency,e.amount,to_char(e.occurred,'DD Mon YYYY') AS payment_date,e.status,s.name AS sender_name,r.name AS recipient_name FROM hisab.entries e JOIN hisab.members s ON s.id=e.sender AND s.family=e.family JOIN hisab.members r ON r.id=e.recipient AND r.family=e.family WHERE e.id=$1 AND $2 IN (e.sender,e.recipient)`,[entry,identity]);
+ if(!e||!mailText[kind])return;
+ const clean=v=>String(v).replace(/\s+/g,' ').trim();
+ const label={loan:'Loan',repayment:'Repayment',settlement:'Settlement'}[e.kind];
+ const status={pending:'Pending — awaiting recipient confirmation',confirmed:'Confirmed',rejected:'Rejected by recipient',cancelled:'Cancelled by sender'}[e.status];
+ const details=['Transaction details:', 'Sender: '+clean(e.sender_name),'Recipient: '+clean(e.recipient_name),'Amount: '+e.currency+' '+(Number(e.amount)/100).toFixed(2),'Type: '+label,'Date: '+e.payment_date,'Status: '+status].join('\n');
+ const body=mailText[kind]+'\n\n'+details+'\n\nOpen Hisab to review your private ledger: '+appUrl;
  await db.query("INSERT INTO hisab.email_outbox(identity,recipient,kind,event_key,body) VALUES($1,$2,$3,$4,$5) ON CONFLICT(event_key) DO NOTHING",[identity,p.email,kind,kind+':'+entry+':'+identity,body]);
 }
 async function sendQueuedMail(j){
@@ -156,7 +162,7 @@ if(a==='state'){
  const family=await one(pool,'SELECT id,name FROM hisab.families WHERE id=$1',[m.family]);
  const members=await rows(pool,'SELECT id,name,username,owner FROM hisab.members WHERE family=$1 ORDER BY created_at',[m.family]);
  const entries=await rows(pool,`SELECT e.id,e.sender,e.recipient,e.creator,e.kind,e.currency,e.amount,e.note,to_char(e.occurred,'YYYY-MM-DD') AS occurred,e.status,e.receipt IS NOT NULL AS has_receipt,e.created_at,e.decided_at,COALESCE((SELECT json_agg(json_build_object('member',p.member,'decision',p.decision,'at',p.created_at)) FROM hisab.approvals p WHERE p.entry=e.id),'[]') AS approvals FROM hisab.entries e WHERE e.family=$1 ORDER BY e.created_at DESC`,[m.family]);
- const auditLog=await rows(pool,'SELECT actor,entry,event,created_at FROM hisab.audit WHERE family=$1 ORDER BY id DESC LIMIT 100',[m.family]);
+ const auditLog=await rows(pool,`SELECT a.actor,a.entry,CASE WHEN a.event='transaction_rejected' AND e.status='cancelled' AND a.actor=e.creator AND e.creator=e.sender THEN 'transaction_cancelled' ELSE a.event END AS event,a.created_at FROM hisab.audit a LEFT JOIN hisab.entries e ON e.id=a.entry AND e.family=a.family WHERE a.family=$1 ORDER BY a.id DESC LIMIT 100`,[m.family]);
  return {family,members,entries,audit:auditLog,email,me:{id:m.id,name:m.name,username:m.username,owner:m.owner}};
 }
 if(a==='logout'){await pool.query(m.standalone?'UPDATE hisab.account_sessions SET revoked=true WHERE hash=$1':'UPDATE hisab.sessions SET revoked=true WHERE hash=$1',[m.sessionHash]);return {ok:true}}
@@ -179,14 +185,20 @@ if(a==='add'){
  return {ok:true,id:e.id,status:e.status}});
 }
 if(a==='decision'){
- const id=uuid(b.id),decision=b.decision;if(!['approved','rejected'].includes(decision))err('Invalid decision.');
+ const id=uuid(b.id),decision=b.decision;if(!['approved','rejected','cancelled'].includes(decision))err('Invalid decision.');
  return transaction(async c=>{await lock(c,m);const e=await one(c,"SELECT * FROM hisab.entries WHERE family=$1 AND id=$2 FOR UPDATE",[m.family,id]);if(!e)err('Transaction not found.',404);if(e.status!=='pending')err('This transaction was already decided.',409);
- if(m.id!==e.recipient&&!(decision==='rejected'&&m.id===e.creator))err('Only the recipient can confirm or reject a received payment. The creator may cancel a pending record.',403);
+ // Old cached clients still send 'rejected' from their Cancel button.
+ const cancelling=decision==='cancelled'||(decision==='rejected'&&m.id===e.sender&&m.id===e.creator);
+ if(cancelling){if(m.id!==e.creator||m.id!==e.sender)err('Only the sender who recorded this pending request can cancel it.',403);
+  await c.query("UPDATE hisab.entries SET status='cancelled',decided_at=now() WHERE id=$1 AND family=$2",[id,m.family]);await audit(c,m,'transaction_cancelled',id);
+  await notice(c,e.recipient,'payment_cancelled',id);return {ok:true,status:'cancelled'};
+ }
+ if(m.id!==e.recipient)err('Only the recipient can confirm or reject a received payment.',403);
  const prior=await one(c,'SELECT decision FROM hisab.approvals WHERE entry=$1 AND member=$2',[id,m.id]);
  if(decision==='rejected'){
   if(!prior)await c.query('INSERT INTO hisab.approvals(family,entry,member,decision) VALUES($1,$2,$3,$4)',[m.family,id,m.id,decision]);
   await c.query("UPDATE hisab.entries SET status='rejected',decided_at=now() WHERE id=$1 AND family=$2",[id,m.family]);await audit(c,m,'transaction_rejected',id);
-  await notice(c,m.id===e.sender?e.recipient:e.sender,'payment_rejected',id);return {ok:true,status:'rejected'};
+  await notice(c,e.sender,'payment_rejected',id);return {ok:true,status:'rejected'};
  }
  // Recipient confirmation is sufficient. For older pending records the recipient may already have acknowledged it under the previous rules.
  if(prior?.decision==='rejected')err('This payment was already rejected.',409);
