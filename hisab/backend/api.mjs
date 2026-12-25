@@ -19,9 +19,16 @@ const one=async(db,sql,values=[]) => (await db.query(sql,values)).rows[0];
 const rows=async(db,sql,values=[]) => (await db.query(sql,values)).rows;
 async function transaction(fn){const c=await pool.connect();try{await c.query('BEGIN');const result=await fn(c);await c.query('COMMIT');return result}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}}
 async function limit(scope,n,seconds=60){let result=await one(pool,`INSERT INTO hisab.rate_limits(scope,bucket) VALUES($1,floor(extract(epoch from now())/$2::int)::bigint) ON CONFLICT(scope,bucket) DO UPDATE SET count=hisab.rate_limits.count+1 RETURNING count`,[scope+':'+seconds,seconds]);if(result.count>n)err('Too many requests. Please try again shortly.',429)}
-async function session(db,id){const key=token();await db.query('INSERT INTO hisab.sessions(hash,member) VALUES($1,$2)',[hash(key),id]);return key}
-async function authenticate(req){const key=req.headers.get('authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];if(!key)err('Sign in to continue.',401);const h=hash(key);const m=await one(pool,`SELECT m.id,m.family,m.name,m.username,m.owner,s.last_seen FROM hisab.sessions s JOIN hisab.members m ON m.id=s.member WHERE s.hash=$1 AND NOT s.revoked AND s.expires_at>now()`,[h]);if(!m)err('Your session has expired. Sign in again.',401);
-if(Date.now()-new Date(m.last_seen).getTime()>86400000)await pool.query("UPDATE hisab.sessions SET expires_at=now()+interval '90 days',last_seen=now() WHERE hash=$1 AND NOT revoked",[h]);return {...m,sessionHash:h}}
+async function session(db,id,standalone=false){const key=token();await db.query(standalone?'INSERT INTO hisab.account_sessions(hash,account) VALUES($1,$2)':'INSERT INTO hisab.sessions(hash,member) VALUES($1,$2)',[hash(key),id]);return key}
+async function authenticate(req){
+ const key=req.headers.get('authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];if(!key)err('Sign in to continue.',401);
+ const h=hash(key);
+ let m=await one(pool,`SELECT m.id,m.family,m.name,m.username,m.owner,s.last_seen FROM hisab.sessions s JOIN hisab.members m ON m.id=s.member WHERE s.hash=$1 AND NOT s.revoked AND s.expires_at>now()`,[h]),standalone=false;
+ if(!m){standalone=true;m=await one(pool,`SELECT a.id,m.family,COALESCE(m.name,a.name) AS name,a.username,COALESCE(m.owner,false) AS owner,s.last_seen FROM hisab.account_sessions s JOIN hisab.accounts a ON a.id=s.account LEFT JOIN hisab.members m ON m.id=a.id WHERE s.hash=$1 AND NOT s.revoked AND s.expires_at>now() AND (a.claimed_at IS NULL OR m.id IS NOT NULL)`,[h])}
+ if(!m)err('Your session has expired. Sign in again.',401);
+ if(Date.now()-new Date(m.last_seen).getTime()>86400000)await pool.query(standalone?"UPDATE hisab.account_sessions SET expires_at=now()+interval '90 days',last_seen=now() WHERE hash=$1 AND NOT revoked":"UPDATE hisab.sessions SET expires_at=now()+interval '90 days',last_seen=now() WHERE hash=$1 AND NOT revoked",[h]);
+ return {...m,sessionHash:h,standalone};
+}
 async function audit(db,m,event,id=null){await db.query('INSERT INTO hisab.audit(family,actor,event,entry) VALUES($1,$2,$3,$4)',[m.family,m.id,event,id])}
 async function lock(db,m){await db.query('SELECT id FROM hisab.families WHERE id=$1 FOR UPDATE',[m.family])}
 function receipt(v){if(v==null||v==='')return null;if(typeof v!=='string'||v.length>700000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v))err('Receipt must be a JPEG, PNG or WebP image up to 500 KB.');return v}
@@ -33,30 +40,65 @@ if(e.kind==='settlement'){const r=await one(db,`SELECT COALESCE(sum(CASE WHEN se
 }
 async function action(req,b){
 const a=b.action;
-if(a==='setup'||a==='join'||a==='login'){
+if(a==='login'||a==='signup'){
  await limit('public',80);
- if(a==='login'){const u=user(b.username);await limit('login:'+hash(u),8,300);const p=pw(b.password);const m=await one(pool,'SELECT id,password_hash FROM hisab.members WHERE username=$1',[u]);const ok=await matches(p,m?.password_hash||'00000000000000000000000000000000:'+ '00'.repeat(64));if(!m||!ok)err('Incorrect username or password.',401);return {token:await session(pool,m.id)}}
- const code=secret(b.code), h=hash(code);
- await limit('claim:'+h,8,300);
- const name=str(b.name,50),username=user(b.username),pass=pw(b.password);
- if(a==='setup'){
- const allowed=[process.env.HISAB_SETUP_HASH,process.env.HISAB_TEST_HASH].filter(Boolean);
- if(!allowed.includes(h))err('Invalid or used setup code.',401);
- const familyName=str(b.familyName,60);const password_hash=await passwordHash(pass);
- return transaction(async c=>{const f=await one(c,'INSERT INTO hisab.families(name) VALUES($1) RETURNING id',[familyName]);await c.query('INSERT INTO hisab.setup_claims(hash,family) VALUES($1,$2)',[h,f.id]);const m=await one(c,'INSERT INTO hisab.members(family,name,username,password_hash,owner) VALUES($1,$2,$3,$4,true) RETURNING id,family',[f.id,name,username,password_hash]);await audit(c,m,'family_created');return {token:await session(c,m.id)}});
+ if(a==='login'){const u=user(b.username);await limit('login:'+hash(u),8,300);const p=pw(b.password);
+  let m=await one(pool,'SELECT id,password_hash FROM hisab.members WHERE username=$1',[u]),standalone=false;
+  if(!m){standalone=true;m=await one(pool,'SELECT id,password_hash FROM hisab.accounts WHERE username=$1 AND claimed_at IS NULL',[u])}
+  const ok=await matches(p,m?.password_hash||'00000000000000000000000000000000:'+ '00'.repeat(64));if(!m||!ok)err('Incorrect username or password.',401);return {token:await session(pool,m.id,standalone)}
  }
- const password_hash=await passwordHash(pass);
- return transaction(async c=>{const inv=await one(c,`SELECT family FROM hisab.invites WHERE hash=$1 AND used_by IS NULL AND expires_at>now() FOR UPDATE`,[h]);if(!inv)err('Invite is invalid, expired or already used.',401);await lock(c,inv);const count=await one(c,'SELECT count(*)::int AS n FROM hisab.members WHERE family=$1',[inv.family]);if(count.n>=3)err('This family already has three members.');const m=await one(c,'INSERT INTO hisab.members(family,name,username,password_hash) VALUES($1,$2,$3,$4) RETURNING id,family',[inv.family,name,username,password_hash]);await c.query('UPDATE hisab.invites SET used_by=$1 WHERE hash=$2',[m.id,h]);await audit(c,m,'member_joined');return {token:await session(c,m.id)}});
+ await limit('signup',12);await limit('signup-hour',60,3600);
+ const name=str(b.name,50),username=user(b.username),password_hash=await passwordHash(pw(b.password));
+ return transaction(async c=>{
+  if(await one(c,'SELECT id FROM hisab.members WHERE username=$1',[username]))err('Username is already taken.',409);
+  const a=await one(c,'INSERT INTO hisab.accounts(name,username,password_hash) VALUES($1,$2,$3) RETURNING id',[name,username,password_hash]);
+  return {token:await session(c,a.id,true)};
+ });
 }
+if(a==='setup'||a==='join')err('Hisab has changed. Refresh the page, sign up or sign in, then create or join your family circle.',409);
 const m=await authenticate(req);await limit('member:'+m.id,90);
+async function unclaimed(c){
+ if(m.family)err('You already belong to a family circle.',409);
+ const a=await one(c,'SELECT id,name,username,password_hash,claimed_at FROM hisab.accounts WHERE id=$1 FOR UPDATE',[m.id]);
+ if(!a||a.claimed_at)err('You already belong to a family circle.',409);return a;
+}
+async function claim(c,a,family,owner){
+ const joined=await one(c,'INSERT INTO hisab.members(id,family,name,username,password_hash,owner) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,family',[a.id,family,a.name,a.username,a.password_hash,owner]);
+ await c.query('UPDATE hisab.accounts SET claimed_at=now() WHERE id=$1 AND claimed_at IS NULL',[a.id]);return joined;
+}
+if(a==='create_circle'){
+ const name=str(b.name,60);
+ return transaction(async c=>{
+  const acc=await unclaimed(c);
+  const f=await one(c,'INSERT INTO hisab.families(name) VALUES($1) RETURNING id',[name]);
+  const joined=await claim(c,acc,f.id,true);
+  await audit(c,joined,'family_created');return {ok:true,id:f.id};
+ });
+}
+if(a==='join_circle'){
+ const h=hash(secret(b.code));await limit('join:'+m.id,8,300);
+ return transaction(async c=>{
+  const acc=await unclaimed(c);
+  const inv=await one(c,'SELECT family FROM hisab.invites WHERE hash=$1 AND used_by IS NULL AND expires_at>now() FOR UPDATE',[h]);
+  if(!inv)err('Invite is invalid, expired or already used.',400);
+  await lock(c,inv);
+  const count=await one(c,'SELECT count(*)::int AS n FROM hisab.members WHERE family=$1',[inv.family]);
+  if(count.n>=3)err('This family circle already has three members.');
+  const joined=await claim(c,acc,inv.family,false);
+  await c.query('UPDATE hisab.invites SET used_by=$1 WHERE hash=$2 AND used_by IS NULL',[m.id,h]);
+  await audit(c,joined,'member_joined');return {ok:true,id:inv.family};
+ });
+}
 if(a==='state'){
+ if(!m.family)return {family:null,members:[],entries:[],audit:[],me:{id:m.id,name:m.name,username:m.username,owner:false}};
  const family=await one(pool,'SELECT id,name FROM hisab.families WHERE id=$1',[m.family]);
  const members=await rows(pool,'SELECT id,name,username,owner FROM hisab.members WHERE family=$1 ORDER BY created_at',[m.family]);
  const entries=await rows(pool,`SELECT e.id,e.sender,e.recipient,e.creator,e.kind,e.currency,e.amount,e.note,to_char(e.occurred,'YYYY-MM-DD') AS occurred,e.status,e.receipt IS NOT NULL AS has_receipt,e.created_at,e.decided_at,COALESCE((SELECT json_agg(json_build_object('member',p.member,'decision',p.decision,'at',p.created_at)) FROM hisab.approvals p WHERE p.entry=e.id),'[]') AS approvals FROM hisab.entries e WHERE e.family=$1 ORDER BY e.created_at DESC`,[m.family]);
  const auditLog=await rows(pool,'SELECT actor,entry,event,created_at FROM hisab.audit WHERE family=$1 ORDER BY id DESC LIMIT 100',[m.family]);
  return {family,members,entries,audit:auditLog,me:{id:m.id,name:m.name,username:m.username,owner:m.owner}};
 }
-if(a==='logout'){await pool.query('UPDATE hisab.sessions SET revoked=true WHERE hash=$1',[m.sessionHash]);return {ok:true}}
+if(a==='logout'){await pool.query(m.standalone?'UPDATE hisab.account_sessions SET revoked=true WHERE hash=$1':'UPDATE hisab.sessions SET revoked=true WHERE hash=$1',[m.sessionHash]);return {ok:true}}
+if(!m.family)err('Create or join a family circle first.',403);
 if(a==='invite'){if(!m.owner)err('Only the family owner can invite members.',403);return transaction(async c=>{await lock(c,m);const n=await one(c,`SELECT (SELECT count(*) FROM hisab.members WHERE family=$1)+(SELECT count(*) FROM hisab.invites WHERE family=$1 AND used_by IS NULL AND expires_at>now()) AS n`,[m.family]);if(Number(n.n)>=3)err('All three member slots are filled or invited. Wait for the existing invites to be used or expire.');const code=token();await c.query('INSERT INTO hisab.invites(hash,family,creator) VALUES($1,$2,$3)',[hash(code),m.family,m.id]);await audit(c,m,'invite_created');return {code}})}
 if(a==='rename'){const name=str(b.name,50);await pool.query('UPDATE hisab.members SET name=$1 WHERE id=$2 AND family=$3',[name,m.id,m.family]);await audit(pool,m,'name_changed');return {ok:true}}
 if(a==='receipt'){const e=await one(pool,'SELECT receipt FROM hisab.entries WHERE family=$1 AND id=$2',[m.family,uuid(b.id)]);if(!e?.receipt)err('Receipt not found.',404);return {receipt:e.receipt}}
