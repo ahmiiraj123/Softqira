@@ -14,7 +14,7 @@ Hisab supports Gmail SMTP over encrypted TLS on port 465. A live connectivity pr
 
 Only an app password, not your normal Gmail password, belongs in this secret. Google requires 2-Step Verification and may disable app passwords for certain account security settings: https://support.google.com/accounts/answer/185833
 
-The SMTP sender prioritises direct Gmail SMTP when both variables are configured, with a maximum of 85 SMTP attempts per UTC day. The existing queue uses stable message IDs, bounded retry/backoff, and validates notification preferences. A retry following an uncertain SMTP acknowledgement may rarely yield a duplicate email. No transaction amounts, names, receipts or family details are included; members sign in to see their private ledger.
+The SMTP sender prioritises direct Gmail SMTP when both variables are configured, with a maximum of 85 SMTP attempts per UTC day. The existing queue uses stable message IDs, bounded retry/backoff, and validates notification preferences. A retry following an uncertain SMTP acknowledgement may rarely yield a duplicate email. Transaction notices include the amount, sender, recipient, type, date and status and are sent only to the involved member at their opted-in saved email. Private notes and receipt images are not attached.
 
 ## Alternative: Google Apps Script relay (send-only permission)
 
