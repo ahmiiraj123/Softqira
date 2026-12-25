@@ -1,4 +1,5 @@
 import pg from 'pg';
+import nodemailer from 'nodemailer';
 import {randomBytes,createHash,scrypt as scryptCb,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 const scrypt=promisify(scryptCb);
@@ -39,7 +40,12 @@ if(e.kind==='repayment'){const r=await one(db,`SELECT COALESCE(sum(CASE WHEN sen
 if(e.kind==='settlement'){const r=await one(db,`SELECT COALESCE(sum(CASE WHEN sender=$2 THEN amount WHEN recipient=$2 THEN -amount ELSE 0 END),0) AS payer,COALESCE(sum(CASE WHEN sender=$3 THEN amount WHEN recipient=$3 THEN -amount ELSE 0 END),0) AS payee FROM hisab.entries WHERE family=$1 AND currency=$4 AND status='confirmed'`,[e.family,e.sender,e.recipient,e.currency]);if(Math.min(-Number(r.payer),Number(r.payee))<e.amount)err('Balances changed. Record a smaller settlement or refresh the ledger.')}
 }
 const MAIL_URL=process.env.HISAB_GOOGLE_MAIL_URL||'',MAIL_SECRET=process.env.HISAB_GOOGLE_MAIL_SECRET||'';
-const mailReady=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(MAIL_URL)&&/^[a-f0-9]{64}$/.test(MAIL_SECRET);
+const relayReady=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(MAIL_URL)&&/^[a-f0-9]{64}$/.test(MAIL_SECRET);
+const SMTP_USER=(process.env.HISAB_SMTP_USER||'').trim().toLowerCase(),SMTP_PASS=(process.env.HISAB_SMTP_APP_PASSWORD||'').replace(/\s/g,'');
+const smtpReady=/^[a-z0-9.+_-]+@(gmail|googlemail)\.com$/.test(SMTP_USER)&&/^[a-zA-Z0-9]{16}$/.test(SMTP_PASS);
+const mailReady=smtpReady||relayReady;
+const smtp=smtpReady?nodemailer.createTransport({host:'smtp.gmail.com',port:465,secure:true,auth:{user:SMTP_USER,pass:SMTP_PASS},tls:{servername:'smtp.gmail.com',minVersion:'TLSv1.2',rejectUnauthorized:true},connectionTimeout:6000,greetingTimeout:6000,socketTimeout:12000,disableFileAccess:true,disableUrlAccess:true,logger:false,debug:false}):null;
+
 const appUrl='https://ahmiiraj123.github.io/Softqira/hisab/';
 function emailAddress(v){if(typeof v!=='string')err('Enter a valid email address.');v=v.trim().toLowerCase();if(v.length>254||! /^[a-z0-9.!#$%&'*+\/=?^_\`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(v))err('Enter a valid email address.');return v}
 const mailSubjects={verify:'Verify your Hisab email',approval_required:'Hisab: payment needs your confirmation',receipt_recorded:'Hisab: payment received and recorded',payment_confirmed:'Hisab: payment confirmed',payment_rejected:'Hisab: payment rejected or cancelled'};
@@ -60,6 +66,16 @@ async function notice(db,identity,kind,entry){
  const body=mailText[kind]+'\nOpen Hisab to review your private ledger: '+appUrl+'\nNo financial amounts or names are included in email.';
  await db.query("INSERT INTO hisab.email_outbox(identity,recipient,kind,event_key,body) VALUES($1,$2,$3,$4,$5) ON CONFLICT(event_key) DO NOTHING",[identity,p.email,kind,kind+':'+entry+':'+identity,body]);
 }
+async function sendQueuedMail(j){
+ if(smtp){
+  await limit('mail-smtp-transmit',85,86400);
+  const info=await smtp.sendMail({from:{name:'Hisab',address:SMTP_USER},to:{address:j.recipient},subject:mailSubjects[j.kind],text:j.body,messageId:'<hisab-'+j.id+'@hisab.softqira.invalid>',disableFileAccess:true,disableUrlAccess:true});
+  if(!info.accepted?.length)throw Error('mail not accepted');
+ }else{
+  const r=await fetch(MAIL_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:MAIL_SECRET,id:j.id,to:j.recipient,kind:j.kind,subject:mailSubjects[j.kind],body:j.body}),signal:AbortSignal.timeout(10000)});
+  const result=await r.json();if(!r.ok||result.ok!==true)throw Error('mail unavailable');
+ }
+}
 let lastMailFlush=0;
 async function flushMail(force=false){
  if(!mailReady||(!force&&Date.now()-lastMailFlush<60000))return;lastMailFlush=Date.now();
@@ -67,7 +83,7 @@ async function flushMail(force=false){
   await pool.query("UPDATE hisab.email_outbox SET state='failed',body='' WHERE state IN ('queued','sending') AND expires_at<=now()");
   const jobs=await rows(pool,`WITH picked AS (SELECT q.id FROM hisab.email_outbox q JOIN hisab.email_profiles p ON p.identity=q.identity WHERE q.expires_at>now() AND q.attempts<5 AND ((q.state='queued' AND q.next_attempt<=now()) OR (q.state='sending' AND q.lease_until<now())) AND ((q.kind='verify' AND q.recipient=p.pending_email AND q.event_key='verify:'||p.verify_hash) OR (q.kind<>'verify' AND q.recipient=p.email AND p.notifications AND p.verified_at IS NOT NULL)) ORDER BY q.created_at FOR UPDATE OF q SKIP LOCKED LIMIT 2) UPDATE hisab.email_outbox q SET state='sending',attempts=q.attempts+1,lease_until=now()+interval '2 minutes' FROM picked WHERE q.id=picked.id RETURNING q.id,q.recipient,q.kind,q.body,q.attempts`);
   await Promise.all(jobs.map(async j=>{
-   try{const r=await fetch(MAIL_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:MAIL_SECRET,id:j.id,to:j.recipient,kind:j.kind,subject:mailSubjects[j.kind],body:j.body}),signal:AbortSignal.timeout(10000)});const result=await r.json();if(!r.ok||result.ok!==true)throw Error('mail unavailable');await pool.query("UPDATE hisab.email_outbox SET state='sent',sent_at=now(),body='',lease_until=NULL WHERE id=$1 AND state='sending'",[j.id])}
+   try{await sendQueuedMail(j);await pool.query("UPDATE hisab.email_outbox SET state='sent',sent_at=now(),body='',lease_until=NULL WHERE id=$1 AND state='sending'",[j.id])}
    catch{await pool.query("UPDATE hisab.email_outbox SET state=CASE WHEN attempts>=5 THEN 'failed' ELSE 'queued' END,body=CASE WHEN attempts>=5 THEN '' ELSE body END,next_attempt=now()+make_interval(mins=>LEAST(60,attempts*5)),lease_until=NULL WHERE id=$1 AND state='sending'",[j.id])}
   }));
  }catch(e){console.error('Hisab mail queue failed',e.code||e.name)}
