@@ -25,3 +25,8 @@ CREATE TABLE IF NOT EXISTS hisab.account_sessions(hash text PRIMARY KEY, account
 CREATE INDEX IF NOT EXISTS hisab_account_sessions_account ON hisab.account_sessions(account);
 ALTER TABLE hisab.accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hisab.account_sessions ENABLE ROW LEVEL SECURITY;
+CREATE TABLE IF NOT EXISTS hisab.email_profiles(identity uuid PRIMARY KEY, email text UNIQUE CHECK(email IS NULL OR length(email)<=254), verified_at timestamptz, pending_email text CHECK(pending_email IS NULL OR length(pending_email)<=254), verify_hash text UNIQUE, verify_expires timestamptz, requested_at timestamptz, notifications boolean NOT NULL DEFAULT true, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS hisab.email_outbox(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), identity uuid NOT NULL REFERENCES hisab.email_profiles(identity), recipient text NOT NULL CHECK(length(recipient)<=254), kind text NOT NULL CHECK(kind IN ('verify','approval_required','receipt_recorded','payment_confirmed','payment_rejected')), event_key text NOT NULL UNIQUE, body text NOT NULL CHECK(length(body)<=2000), state text NOT NULL DEFAULT 'queued' CHECK(state IN ('queued','sending','sent','failed')), attempts integer NOT NULL DEFAULT 0, next_attempt timestamptz NOT NULL DEFAULT now(), lease_until timestamptz, expires_at timestamptz NOT NULL DEFAULT now()+interval '2 days', created_at timestamptz NOT NULL DEFAULT now(), sent_at timestamptz);
+CREATE INDEX IF NOT EXISTS hisab_email_queue ON hisab.email_outbox(state,next_attempt);
+ALTER TABLE hisab.email_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE hisab.email_outbox ENABLE ROW LEVEL SECURITY;
