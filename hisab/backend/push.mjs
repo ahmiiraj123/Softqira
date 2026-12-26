@@ -48,7 +48,7 @@ export function createPush(pool,rawKeys=process.env.HISAB_VAPID_KEYS||''){
   return {ok:true,enabled:true};
  }
  async function unsubscribe(db,m){await db.query('UPDATE hisab.push_subscriptions SET active=false,updated_at=now() WHERE identity=$1 AND session_hash=$2 AND active',[m.id,m.sessionHash]);return {ok:true,enabled:false}}
- async function queue(db,identity,kind,event,family=null){
+ async function queue(db,identity,kind,event,family=null,openView=null){
   if(!ready||!KIND_TEXT[kind]||kind==='test')return;
   // Savepoint keeps a notification failure from interrupting the real ledger transaction.
   await db.query('SAVEPOINT hisab_push_queue');
@@ -56,14 +56,14 @@ export function createPush(pool,rawKeys=process.env.HISAB_VAPID_KEYS||''){
    await db.query(`INSERT INTO hisab.push_outbox(identity,endpoint_hash,kind,event_key,family)
      SELECT s.identity,s.endpoint_hash,$2,$3,$4 FROM hisab.push_subscriptions s
      WHERE s.identity=$1 AND s.active AND ${liveSession}
-     ON CONFLICT(endpoint_hash,event_key) DO NOTHING`,[identity,kind,kind+':'+event+':'+identity,family]);
+     ON CONFLICT(endpoint_hash,event_key) DO NOTHING`,[identity,kind,(openView==='recurring'?'recurring:':'')+kind+':'+event+':'+identity,family]);
    await db.query('RELEASE SAVEPOINT hisab_push_queue');
   }catch(e){await db.query('ROLLBACK TO SAVEPOINT hisab_push_queue');await db.query('RELEASE SAVEPOINT hisab_push_queue');console.error('Hisab push queue issue',e.code||e.name)}
  }
- async function send(s,kind,family=null){
+ async function send(s,kind,family=null,openView=null){
   const checked=validSubscription({endpoint:s.endpoint,keys:{p256dh:s.p256dh,auth:s.auth}});
   // Intentionally omit names, amounts and notes from lock-screen payloads.
-  const payload=JSON.stringify({title:'Hisab',body:KIND_TEXT[kind]||'You have a new family ledger update.',url:liveUrl,kind,...(family?{circle:family}:{})});
+  const payload=JSON.stringify({title:'Hisab',body:KIND_TEXT[kind]||'You have a new family ledger update.',url:liveUrl,kind,...(family?{circle:family}:{}),...(openView==='recurring'?{open:'recurring'}:{})});
   try{
    await webpush.sendNotification({endpoint:checked.endpoint,keys:{p256dh:checked.p256dh,auth:checked.auth}},payload,
     {TTL:kind==='test'?120:86400,urgency:kind==='approval_required'?'high':'normal',timeout:7000,contentEncoding:'aes128gcm',vapidDetails:{subject:PUSH_SUBJECT,publicKey:keys.publicKey,privateKey:keys.privateKey}});
@@ -89,11 +89,11 @@ export function createPush(pool,rawKeys=process.env.HISAB_VAPID_KEYS||''){
      ((q.state='queued' AND q.next_attempt<=now()) OR (q.state='sending' AND q.lease_until<now()))
     ORDER BY q.created_at FOR UPDATE OF q SKIP LOCKED LIMIT 12)
     UPDATE hisab.push_outbox q SET state='sending',attempts=q.attempts+1,lease_until=now()+interval '90 seconds'
-    FROM picked WHERE q.id=picked.id RETURNING q.id,q.identity,q.endpoint_hash,q.kind,q.family`)).rows;
+    FROM picked WHERE q.id=picked.id RETURNING q.id,q.identity,q.endpoint_hash,q.kind,q.family,q.event_key`)).rows;
    await Promise.all(jobs.map(async j=>{
     // Recheck ownership and the session after claiming the job.
     const s=await one(pool,`SELECT s.* FROM hisab.push_subscriptions s WHERE s.endpoint_hash=$1 AND s.identity=$2 AND s.active AND ${liveSession}`,[j.endpoint_hash,j.identity]);
-    let result='expired';if(s){try{result=await send(s,j.kind,j.family)}catch{result='retry'}}
+    let result='expired';if(s){try{result=await send(s,j.kind,j.family,j.event_key.startsWith('recurring:')?'recurring':null)}catch{result='retry'}}
     if(result==='sent')await pool.query("UPDATE hisab.push_outbox SET state='sent',sent_at=now(),lease_until=NULL WHERE id=$1 AND state='sending'",[j.id]);
     else if(result==='expired')await pool.query("UPDATE hisab.push_outbox SET state='failed',lease_until=NULL WHERE id=$1 AND state='sending'",[j.id]);
     else await pool.query("UPDATE hisab.push_outbox SET state=CASE WHEN attempts>=4 THEN 'failed' ELSE 'queued' END,next_attempt=now()+make_interval(mins=>LEAST(30,attempts*2)),lease_until=NULL WHERE id=$1 AND state='sending'",[j.id]);
