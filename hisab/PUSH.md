@@ -1,0 +1,10 @@
+# Hisab Web Push and installation (v7)
+
+- Open Hisab and sign in. Choose **Enable notifications** in the reminder or Family → Push notifications.
+- On iPhone/iPad, install the Home Screen app first. Safari's Share → Add to Home Screen → Add (Open as Web App when offered) is shown in the privacy-redacted, user-supplied GIF. The supplied GIF has one frame; written instructions accompany it. On supported Chrome/Edge/Android browsers use the install button or browser menu.
+- Notification permissions are requested only after a user clicks Allow. Denied permission is managed in browser/device settings. Dismissing the in-app reminder snoozes it for a day; explicit disabling snoozes for seven days. You can enable or disable per device, or send a test notification in Family.
+- Push events: approval request, recipient-recorded payment, confirmed/rejected/cancelled payment, and a family member joining. Lock screen messages omit names, financial amounts, notes, and receipt details. Tap a notification to open the corresponding private ledger screen.
+- The backend uses VAPID and standard browser push services (no paid notification vendor). Delivery may be delayed or suppressed by browser or OS settings. A successful test response means the push provider accepted the message; actual display depends on the device.
+- Sessions scope device registrations; logout, expired sessions, and disable prevent further delivery. Provider responses 404/410 deactivate stale subscriptions. Failed delivery jobs retry on further API activity, with a 24-hour lifetime.
+- Apply additive migration `migration-005.sql` before deploying the backend. Server-only secret `HISAB_VAPID_KEYS` is a JSON object containing the persistent Web Push VAPID key pair. Never commit it. Preserve existing SMTP secrets. Rotating the VAPID key requires users to re-enable notifications.
+- Build backend using `npm install` and `npm run build` inside `backend/`; zip the bundled `index.mjs` for Neon Functions. Frontend service worker cache is version 7.

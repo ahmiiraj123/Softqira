@@ -2,9 +2,11 @@ import pg from 'pg';
 import nodemailer from 'nodemailer';
 import {randomBytes,createHash,scrypt as scryptCb,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
+import {createPush} from './push.mjs';
 const scrypt=promisify(scryptCb);
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:10000,idleTimeoutMillis:30000});
 pool.on('error',()=>console.error('Hisab idle DB connection error'));
+const push=createPush(pool);
 const origin='https://ahmiiraj123.github.io';
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const token=()=>randomBytes(32).toString('hex');
@@ -62,6 +64,7 @@ async function prepareEmail(db,identity,email){
  return {verified:false,queued:mailReady};
 }
 async function notice(db,identity,kind,entry){
+ await push.queue(db,identity,kind,entry);
  const p=await one(db,'SELECT email FROM hisab.email_profiles WHERE identity=$1 AND email IS NOT NULL AND verified_at IS NOT NULL AND notifications',[identity]);if(!p)return;
  const e=await one(db,`SELECT e.kind,e.currency,e.amount,to_char(e.occurred,'DD Mon YYYY') AS payment_date,e.status,s.name AS sender_name,r.name AS recipient_name FROM hisab.entries e JOIN hisab.members s ON s.id=e.sender AND s.family=e.family JOIN hisab.members r ON r.id=e.recipient AND r.family=e.family WHERE e.id=$1 AND $2 IN (e.sender,e.recipient)`,[entry,identity]);
  if(!e||!mailText[kind])return;
@@ -148,7 +151,7 @@ if(a==='join_circle'){
   await lock(c,inv);
   const joined=await claim(c,acc,inv.family,false);
   await c.query('UPDATE hisab.invites SET used_by=$1 WHERE hash=$2 AND used_by IS NULL',[m.id,h]);
-  await audit(c,joined,'member_joined');return {ok:true,id:inv.family};
+  await audit(c,joined,'member_joined');const peers=await rows(c,'SELECT id FROM hisab.members WHERE family=$1 AND id<>$2',[inv.family,m.id]);for(const peer of peers)await push.queue(c,peer.id,'member_joined',m.id);return {ok:true,id:inv.family};
  });
 }
 if(a==='request_email'){
@@ -156,16 +159,20 @@ if(a==='request_email'){
  return transaction(c=>prepareEmail(c,m.id,email));
 }
 if(a==='email_notifications'){if(typeof b.enabled!=='boolean')err('Invalid preference.');await pool.query("INSERT INTO hisab.email_profiles(identity,notifications) VALUES($1,$2) ON CONFLICT(identity) DO UPDATE SET notifications=EXCLUDED.notifications",[m.id,b.enabled]);return {ok:true}}
+if(a==='push_subscribe'){await limit('push-subscribe:'+m.id,20,3600);return transaction(c=>push.subscribe(c,m,b.subscription));}
+if(a==='push_unsubscribe'){return push.unsubscribe(pool,m);}
+if(a==='push_test'){await limit('push-test:'+m.id,3,3600);return push.test(m);}
 if(a==='state'){
  const email=await emailState(pool,m.id);
- if(!m.family)return {family:null,members:[],entries:[],audit:[],email,me:{id:m.id,name:m.name,username:m.username,owner:false}};
+ const pushState=await push.state(m);
+ if(!m.family)return {family:null,members:[],entries:[],audit:[],email,push:pushState,me:{id:m.id,name:m.name,username:m.username,owner:false}};
  const family=await one(pool,'SELECT id,name FROM hisab.families WHERE id=$1',[m.family]);
  const members=await rows(pool,'SELECT id,name,username,owner FROM hisab.members WHERE family=$1 ORDER BY created_at',[m.family]);
  const entries=await rows(pool,`SELECT e.id,e.sender,e.recipient,e.creator,e.kind,e.currency,e.amount,e.note,to_char(e.occurred,'YYYY-MM-DD') AS occurred,e.status,e.receipt IS NOT NULL AS has_receipt,e.created_at,e.decided_at,COALESCE((SELECT json_agg(json_build_object('member',p.member,'decision',p.decision,'at',p.created_at)) FROM hisab.approvals p WHERE p.entry=e.id),'[]') AS approvals FROM hisab.entries e WHERE e.family=$1 ORDER BY e.created_at DESC`,[m.family]);
  const auditLog=await rows(pool,`SELECT a.actor,a.entry,CASE WHEN a.event='transaction_rejected' AND e.status='cancelled' AND a.actor=e.creator AND e.creator=e.sender THEN 'transaction_cancelled' ELSE a.event END AS event,a.created_at FROM hisab.audit a LEFT JOIN hisab.entries e ON e.id=a.entry AND e.family=a.family WHERE a.family=$1 ORDER BY a.id DESC LIMIT 100`,[m.family]);
- return {family,members,entries,audit:auditLog,email,me:{id:m.id,name:m.name,username:m.username,owner:m.owner}};
+ return {family,members,entries,audit:auditLog,email,push:pushState,me:{id:m.id,name:m.name,username:m.username,owner:m.owner}};
 }
-if(a==='logout'){await pool.query(m.standalone?'UPDATE hisab.account_sessions SET revoked=true WHERE hash=$1':'UPDATE hisab.sessions SET revoked=true WHERE hash=$1',[m.sessionHash]);return {ok:true}}
+if(a==='logout'){await pool.query(m.standalone?'UPDATE hisab.account_sessions SET revoked=true WHERE hash=$1':'UPDATE hisab.sessions SET revoked=true WHERE hash=$1',[m.sessionHash]);await push.unsubscribe(pool,m).catch(()=>{});return {ok:true}}
 if(!m.family)err('Create or join a family circle first.',403);
 if(a==='invite'){if(!m.owner)err('Only the family owner can invite members.',403);return transaction(async c=>{await lock(c,m);const code=token();await c.query('INSERT INTO hisab.invites(hash,family,creator) VALUES($1,$2,$3)',[hash(code),m.family,m.id]);await audit(c,m,'invite_created');return {code}})}
 if(a==='rename'){const name=str(b.name,50);await pool.query('UPDATE hisab.members SET name=$1 WHERE id=$2 AND family=$3',[name,m.id,m.family]);await audit(pool,m,'name_changed');return {ok:true}}
@@ -215,8 +222,8 @@ const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Header
 const respond=(value,status=200)=>Response.json(value,{status,headers});
 if(requestOrigin&&requestOrigin!==origin)return respond({error:'Origin not permitted.'},403);
 if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
-if(req.method==='GET'){try{await pool.query('SELECT 1');return respond({ok:true,service:'Hisab'})}catch{return respond({error:'Database temporarily unavailable.'},503)}}
+if(req.method==='GET'){try{await pool.query('SELECT 1');return respond({ok:true,service:'Hisab',pushConfigured:push.ready})}catch{return respond({error:'Database temporarily unavailable.'},503)}}
 if(req.method!=='POST')return respond({error:'Method not allowed.'},405);
-try{if(!req.headers.get('content-type')?.startsWith('application/json'))err('JSON required.',415);const len=Number(req.headers.get('content-length'));if(len>750000)err('Request too large.',413);if(!req.body)err('Missing request.');const reader=req.body.getReader(),chunks=[];let size=0;while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>750000){await reader.cancel();err('Request too large.',413)}chunks.push(Buffer.from(value))}let b;try{b=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{err('Invalid request.')}if(!b||typeof b!=='object'||Array.isArray(b))err('Invalid request.');const result=await action(req,b);if(['signup','request_email','add','decision'].includes(b.action))await flushMail(true);else if(b.action==='state')await flushMail(false);return respond(result)}
+try{if(!req.headers.get('content-type')?.startsWith('application/json'))err('JSON required.',415);const len=Number(req.headers.get('content-length'));if(len>750000)err('Request too large.',413);if(!req.body)err('Missing request.');const reader=req.body.getReader(),chunks=[];let size=0;while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>750000){await reader.cancel();err('Request too large.',413)}chunks.push(Buffer.from(value))}let b;try{b=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{err('Invalid request.')}if(!b||typeof b!=='object'||Array.isArray(b))err('Invalid request.');const result=await action(req,b);if(['add','decision','join_circle'].includes(b.action)){await Promise.all([flushMail(true),push.flush(true)])}else if(['signup','request_email'].includes(b.action))await flushMail(true);else if(b.action==='state')await Promise.all([flushMail(false),push.flush(false)]);return respond(result)}
 catch(e){if(e.status)return respond({error:e.message},e.status);if(e.code==='23505')return respond({error:'Username is taken, or this code has already been used.'},409);console.error('Hisab request failed',e.code||e.name);return respond({error:'Something went wrong. Please retry.'},500)}
 }};

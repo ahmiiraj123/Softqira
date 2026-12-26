@@ -282,3 +282,32 @@ dialog{background:#161d31;color:var(--ink);border-color:#3f4a64}
  .bottom-nav .nav-add{background:#b19bff;color:#17112b;flex:0 0 60px;font-size:.72rem;border-radius:13px}
 }
 @media(max-width:355px){.main{padding-left:12px;padding-right:12px}.wallet-action{font-size:.73rem;gap:4px}.balance-amount{font-size:2.75rem}.balance-card{padding:17px 14px}.pay-row{gap:8px}.payment-avatar{width:34px;height:34px}.pay-value .linkbtn{font-size:.66rem}}
+
+/* Install Hisab and notification permission controls */
+.install-button{white-space:nowrap;min-height:40px;padding:8px 12px!important;gap:6px!important;border-color:#5c4d86!important;color:#ded2ff!important;background:#251e3d!important;font-size:.78rem!important}
+.install-button .icon{width:17px;height:17px}
+.install-button[hidden]{display:none!important}
+.auth-install{display:flex;justify-content:center;margin-top:15px}
+.auth-install:empty{display:none}
+.auth-install .install-button{width:100%;min-height:46px}
+.push-card{padding:20px}
+.push-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.push-card-actions .button{flex:1;min-width:130px}
+.push-card-actions:empty{display:none}
+.push-privacy{display:flex;align-items:flex-start;gap:7px;margin-top:13px;line-height:1.5}
+.push-privacy .icon{height:15px;width:15px;margin-top:2px}
+.permission-content{display:grid;gap:13px;margin-top:18px;color:#e7eaf8;line-height:1.5}
+.permission-icon{width:58px;height:58px;background:#352950;border:1px solid #665288;border-radius:17px;display:grid;place-items:center;color:#cfbfff}
+.permission-icon .icon{width:30px;height:30px}
+.permission-content .button{min-height:48px}
+.install-guide-layout{display:grid;gap:15px;margin-top:16px}
+.install-guide-media{margin:0;display:grid;place-items:center;gap:7px;background:#0a1020;border:1px solid #303d57;border-radius:15px;padding:10px}
+.install-guide-media img{display:block;max-width:100%;width:auto;height:min(43dvh,390px);object-fit:contain;border-radius:10px}
+.install-guide-media figcaption{font-size:.72rem;color:#acb8d1;text-align:center}
+.install-guide-text p{font-size:.86rem}
+.install-steps{font-size:.82rem;line-height:1.55;color:#cbd4e8;padding-left:20px;margin:12px 0}
+.install-steps li{padding-left:3px;margin-bottom:6px}
+.install-guide-text .button{margin-top:9px}
+@media(min-width:650px){dialog:has(.install-guide-layout){width:min(94vw,660px)}.install-guide-layout{grid-template-columns: minmax(0,.86fr) minmax(0,1fr);align-items:center}.install-guide-media img{height:min(55dvh,420px)}}
+@media(max-width:760px){.header-actions:has(.install-button) .circle-label{display:none}.header-actions .install-button{padding:8px 10px!important;min-height:38px}.push-card{padding:16px}.install-guide-layout{gap:12px}.install-guide-media img{height:min(38dvh,340px)}}
+@media(max-width:355px){.install-button{padding:8px 7px!important;font-size:.71rem!important}.install-button .icon{width:15px;height:15px}}
