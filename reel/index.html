@@ -289,7 +289,7 @@ async function record(){
  await new Promise(r=>{const tick=()=>{const t=ac.currentTime-t0;reel.draw(Math.min(935,Math.floor(t*30)));say(`Recording… ${Math.min(100,Math.round(t/31.2*100))}%. Keep this screen open.`);if(t>=31.2)return r();requestAnimationFrame(tick)};tick()});
  rec.stop();await done;ac.close();const ext=type.includes('mp4')?'mp4':'webm';return{blob:new Blob(parts,{type:'video/'+ext}),ext}}
 let result=null;
-async function deliver(){const name=`${clean().first_name}-intro.${result.ext}`.replace(/[^\p{L}\p{N}.-]+/gu,'-');
+async function deliver(){if(!window.SoftqiraGate||!await window.SoftqiraGate.authorizeSave('reel'))return;const name=`${clean().first_name}-intro.${result.ext}`.replace(/[^\p{L}\p{N}.-]+/gu,'-');
  if(window.claude?.use){const d=await claude.use('downloads');if(!d)return say('Saving is not available in this view. Open the page in a desktop browser while signed in.');
   try{await d.save({filename:name,data:result.blob});say('Video saved.')}catch(e){say('The video was not saved. Press "Save video" to try again.')}}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(result.blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('Video ready in your downloads.')}}
@@ -305,3 +305,5 @@ $('form').addEventListener('input',()=>{result=null;$('save').textContent='Make 
 (async()=>{try{await Promise.all([document.fonts.load('800 40px P'),document.fonts.load('500 40px P')])}catch(e){}
  rebuild();$('play').disabled=$('save').disabled=false;say(window.claude?'Add your photo, then press Play preview.':'Add your photo, then press Play preview.')})();
 </script>
+
+<script defer src="../assets/platform.js"></script><script defer src="../assets/reel-gate.js"></script>

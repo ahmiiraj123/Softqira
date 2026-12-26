@@ -1,0 +1,1 @@
+document.addEventListener('DOMContentLoaded',()=>window.SoftqiraGate?.guard('reel'));
