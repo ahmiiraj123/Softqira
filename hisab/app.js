@@ -7,11 +7,52 @@ const canPush=()=>isSecureContext&&'serviceWorker'in navigator&&'PushManager'in 
 const perm=()=>('Notification'in window?Notification.permission:'unsupported');
 const installIcon='<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>';
 function installButton(extra=''){return inApp()?'':'<button class="button outline install-button '+extra+'" type="button" data-install-guide>'+installIcon+'<span>Install app</span></button>'}
+// Optional foreground-only notification tone. Browser/device settings still control OS push audio.
+let soundContext=null;
+const soundSupported=()=>typeof (window.AudioContext||window.webkitAudioContext)==='function';
+function soundKey(){const account=data?.me?.accountId||data?.me?.id;return account?'hisab.notification.sound.'+account:null}
+function soundEnabled(){try{const key=soundKey();return !!key&&localStorage.getItem(key)==='on'}catch{return false}}
+async function unlockSound(){
+ if(!soundSupported())return false;
+ try{if(!soundContext||soundContext.state==='closed')soundContext=new (window.AudioContext||window.webkitAudioContext)();
+ if(soundContext.state!=='running')await soundContext.resume();
+ return soundContext.state==='running'}catch{return false}
+}
+function playHisabChime(){
+ if(soundContext?.state!=='running')return false;
+ try{const t=soundContext.currentTime;
+ for(const [freq,offset,duration] of [[740,0,.12],[990,.13,.19]]){
+ const oscillator=soundContext.createOscillator(),gain=soundContext.createGain(),start=t+offset;
+ oscillator.type='sine';oscillator.frequency.value=freq;
+ gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(.10,start+.022);
+ gain.gain.exponentialRampToValueAtTime(.001,start+duration);
+ oscillator.connect(gain);gain.connect(soundContext.destination);oscillator.onended=()=>{oscillator.disconnect();gain.disconnect()};
+ oscillator.start(start);oscillator.stop(start+duration+.015);
+ }return true}catch{return false}
+}
+async function enableSound(){
+ const key=soundKey(),own=session;if(!key||!own)return;
+ if(!await unlockSound()||own!==session||key!==soundKey()){notify('Sound could not start. Tap Enable & preview again.');return}
+ try{localStorage.setItem(key,'on')}catch{notify('Sound preference could not be saved on this device.');return}
+ playHisabChime();updatePwaCard();notify('In-app notification sound enabled on this device.');
+}
+function disableSound(){const key=soundKey();if(key)try{localStorage.removeItem(key)}catch{notify('Sound preference could not be changed.');return}updatePwaCard();notify('In-app notification sound disabled.')}
+function soundControls(){
+ if(!soundSupported())return '';
+ const enabled=soundEnabled();
+ return '<div class="push-sound"><div><h3>In-app notification sound</h3><p class="small muted">Optional Hisab chime while the app is open and active. Closed or locked-screen alerts use your device’s notification sound. Tap once inside Hisab after reopening to allow audio.</p></div><div class="push-card-actions"><button class="button outline" data-sound-enable>'+ico('bell')+' '+(enabled?'Play preview':'Enable &amp; preview')+'</button>'+(enabled?'<button class="button outline" data-sound-disable>Disable sound</button>':'')+'</div></div>';
+}
+function unlockPreferredSound(){if(session&&soundEnabled()&&soundContext?.state!=='running')void unlockSound()}
+function handleForegroundPush(event){
+ if(event.data?.type!=='HISAB_FOREGROUND_PUSH'||!session||!data?.push?.enabled||!pwaLocalEnabled||perm()!=='granted'||!soundEnabled()||document.hidden)return;
+ if(event.source?.scriptURL&&event.source.scriptURL!==new URL('./sw.js',location.href).href)return;
+ playHisabChime();
+}
 function notificationCard(){
  const configured=data?.push?.configured===true,enabled=!!(data?.push?.enabled&&pwaLocalEnabled&&perm()==='granted'),blocked=perm()==='denied';
  const text=enabled?'Payment requests, decisions and family updates are enabled for this device.':!configured?'Push service is not ready yet. Email preferences are unchanged.':isIOS()&&!inApp()?'Install Hisab on your Home Screen to receive notifications on iPhone or iPad.':blocked?'Notifications are blocked in your device or browser settings. Allow them there, then return to Hisab.':!canPush()?'Your current browser cannot receive Web Push. Open Hisab in a compatible browser or install it.':'Turn on alerts for payments and family updates, even when Hisab is closed.';
  const button=enabled?'<button class="button outline" data-push-test>Send test notification</button><button class="button outline danger-text" data-push-disable>Disable on this device</button>':isIOS()&&!inApp()?'<button class="button primary wide" data-install-guide>'+installIcon+' Install app</button>':configured&&canPush()?'<button class="button primary wide" data-push-enable>'+ico('bell')+' '+(blocked?'Notification settings':'Enable notifications')+'</button>':'';
- return '<section class="card push-card" id="push-card"><div class="section-title"><h2>Push notifications</h2><span class="pill '+(enabled?'':'cancelled')+'">'+(enabled?'On':'Off')+'</span></div><p class="small muted">'+text+'</p><div class="push-card-actions">'+button+'</div><p class="small muted push-privacy">'+ico('shield')+' Payment amounts and names stay private inside Hisab.</p></section>';
+ return '<section class="card push-card" id="push-card"><div class="section-title"><h2>Push notifications</h2><span class="pill '+(enabled?'':'cancelled')+'">'+(enabled?'On':'Off')+'</span></div><p class="small muted">'+text+'</p><div class="push-card-actions">'+button+'</div>'+soundControls()+'<p class="small muted push-privacy">'+ico('shield')+' Payment amounts and names stay private inside Hisab.</p></section>';
 }
 function updatePwaCard(){const el=document.querySelector('#push-card');if(el)el.outerHTML=notificationCard()}
 function guideDialog(){
@@ -90,6 +131,8 @@ async function pwaClick(b){
  if(b.hasAttribute('data-native-install')){if(!deferredInstall){guideDialog();return true}const prompt=deferredInstall;deferredInstall=null;try{await prompt.prompt();const choice=await prompt.userChoice;if(choice.outcome==='accepted')notify('Hisab installed. Open it to enable notifications.');else notify('Installation not completed. You can try again later.')}catch{notify('Use your browser’s Install or Add to Home Screen option.')}if(modal.open&&content.querySelector('.install-guide-layout'))guideDialog();return true}
  if(b.hasAttribute('data-push-enable')){await enablePush(b);return true}
  if(b.hasAttribute('data-push-disable')){await disablePush(b);return true}
+ if(b.hasAttribute('data-sound-enable')){await enableSound();return true}
+ if(b.hasAttribute('data-sound-disable')){disableSound();return true}
  if(b.hasAttribute('data-push-test')){await testPush(b);return true}
  if(b.hasAttribute('data-push-later')){rememberPrompt();modal.close();return true}
  return false
@@ -274,7 +317,7 @@ function render(){
  if(!data)return;
  if(!data.family&&view!=='profile'){onboarding();return}
  const header=data.family?nav():'<header class="topbar"><div class="bar-inner">'+logo+'<button class="button outline" data-view="home">Circles</button></div></header>';
- app.innerHTML=header+'<main class="main">'+(syncError?'<div class="sync-warning">'+esc(syncError)+' <button class="linkbtn" data-refresh>Retry</button></div>':'')+(view==='profile'?profilePage():view==='recurring'?recurringView():view==='home'?home():view==='activity'?activity():family())+'<p class="small muted row-between"><span>'+ico('shield')+' Private family ledger</span><span>Synced '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</span></p></main>'+(data.family?bottom():'');wireEmail();if(view==='profile')wireProfile();afterRenderPwa();
+ app.innerHTML=header+'<main class="main'+(view==='activity'?' view-activity':'')+'">'+(syncError?'<div class="sync-warning">'+esc(syncError)+' <button class="linkbtn" data-refresh>Retry</button></div>':'')+(view==='profile'?profilePage():view==='recurring'?recurringView():view==='home'?home():view==='activity'?activity():family())+'<p class="small muted row-between"><span>'+ico('shield')+' Private family ledger</span><span>Synced '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</span></p></main>'+(data.family?bottom():'');wireEmail();if(view==='profile')wireProfile();afterRenderPwa();
 }
 function refresh(force=false,target=undefined){
  if(!session)return Promise.resolve(false);
@@ -334,6 +377,9 @@ modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundin
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue!==session){session=e.newValue||'';data=null;if(modal.open)modal.close();if(session)refresh(true);else authScreen()}});
 window.addEventListener('online',()=>{if(view!=='profile')refresh()});document.addEventListener('visibilitychange',()=>{if(view!=='profile'&&!document.hidden&&session&&(!data||data.family)&&!busy&&!switching&&!modal.open)refresh()});
 setInterval(()=>{if(view!=='profile'&&session&&data?.family&&!document.hidden&&!busy&&!switching&&!modal.open&&!document.activeElement?.closest('#email-form'))refresh()},30000);
+document.addEventListener('pointerdown',unlockPreferredSound,{capture:true,passive:true});
+document.addEventListener('keydown',unlockPreferredSound,{capture:true});
+navigator.serviceWorker?.addEventListener?.('message',handleForegroundPush);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(r=>{pwaWorker=r}).catch(()=>{});
 async function processVerification(code){if(!code)return;try{await api('verify_email',{code},'');notify('Email verified successfully.');if(session)await refresh(true)}catch(e){notify(errorText(e))}}
 window.addEventListener('hashchange',()=>{const p=new URLSearchParams(location.hash.slice(1));const code=p.get('invite'),verification=p.get('verify');if(verification){history.replaceState(null,'',location.pathname+location.search);processVerification(verification);return}if(code&&/^[a-f0-9]{48,64}$/.test(code)){pendingInvite=code;try{sessionStorage.setItem(INVITE_KEY,code)}catch{}history.replaceState(null,'',location.pathname+location.search);invitePrompted=false;if(data?.family){circleDialog('join')}else if(data)onboarding();else{authMode='signup';authScreen()}}});
