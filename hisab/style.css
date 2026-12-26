@@ -458,3 +458,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #admin-accounts{max-height:550px;overflow:auto;margin-top:10px}
 .whatsapp-card .form,.admin-grid .form{margin-top:15px}
 @media(max-width:760px){.user-circle{width:38px;height:38px;min-width:38px;min-height:38px}.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-grid{grid-template-columns:1fr}.person-chip{gap:4px}.mini-avatar{width:22px;height:22px}.people-pair{gap:4px}.tx-card .people-pair{display:flex;flex-wrap:wrap}.tx-card .person-chip{max-width:100%}}
+.member-picker{border:0;margin:0;min-width:0;padding:0}
+.member-picker legend{font-size:.88rem;font-weight:650;margin-bottom:8px}
+.member-choices{display:grid;gap:6px;max-height:220px;overflow:auto;padding:2px}
+.member-choice{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid var(--line);border-radius:12px;cursor:pointer;position:relative;background:#151e32}
+.member-choice input{position:absolute;opacity:0;width:1px;height:1px}
+.member-choice:has(input:checked){background:#282440;border-color:#a78bfa}
+.member-choice:has(input:focus-visible){outline:2px solid #b9a7ff;outline-offset:2px}
+.member-choice .avatar{width:32px;height:32px}
+.choice-name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.9rem;font-weight:650}
+.choice-check{display:grid;place-items:center;color:#cbb8ff;opacity:0}
+.member-choice:has(input:checked) .choice-check{opacity:1}
