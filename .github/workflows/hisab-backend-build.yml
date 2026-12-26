@@ -30,6 +30,36 @@ jobs:
         run: npm run build
       - name: Package function ZIP (index.mjs at archive root)
         run: zip -j hisab-function.zip index.mjs
+      - name: Deploy to Neon when deployment credential is configured
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        shell: bash
+        run: |
+          if [ -z "$NEON_API_KEY" ]; then
+            echo "NEON_API_KEY is not configured; deployment skipped. Build artifact remains available."
+            exit 0
+          fi
+          url="https://console.neon.tech/api/v2/projects/gentle-truth-22601769/branches/br-round-glitter-bg50tjd5/functions/hisab/deployments"
+          response=$(curl --fail-with-body --silent --show-error --request POST "$url" \
+            --header "Authorization: Bearer $NEON_API_KEY" \
+            --form "zip=@hisab-function.zip;type=application/zip" \
+            --form "runtime=nodejs24")
+          echo "$response" | jq '{id,status,runtime,environment,secrets}'
+          deployment_id=$(echo "$response" | jq -r '.deployment.id // .id')
+          for attempt in $(seq 1 30); do
+            state=$(curl --fail-with-body --silent --show-error "$url/../" \
+              --header "Authorization: Bearer $NEON_API_KEY" | jq -r '.active_deployment.status // .current_deployment.status // empty')
+            if [ "$state" = "completed" ]; then
+              echo "Neon deployment is active."
+              exit 0
+            fi
+            if [ "$state" = "failed" ]; then
+              echo "Neon deployment failed."
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "Deployment accepted; status requires follow-up verification."
       - uses: actions/upload-artifact@v4
         with:
           name: hisab-neon-function
