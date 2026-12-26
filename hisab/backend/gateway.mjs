@@ -2,7 +2,7 @@ import {createCipheriv,createDecipheriv,randomBytes,createHash} from 'node:crypt
 const base='https://openwa-otp-672l.onrender.com/api/customer-v1';
 const fail=(message,status=400)=>{throw Object.assign(Error(message),{status})};
 const one=async(db,q,p=[]) => (await db.query(q,p)).rows[0];
-const keyValid=k=>typeof k==='string'&&/^sq_send_[A-Za-z0-9_-]{43}$/.test(k);
+const keyValid=k=>typeof k==='string'&&/^sq_app_[A-Za-z0-9_-]{43}$/.test(k);
 const idValid=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 export function phoneNumber(raw){
  const phone=typeof raw==='string'?raw.trim().replace(/[ ()-]/g,''):'';
@@ -15,7 +15,7 @@ function vaultKey(){
  return Buffer.from(key,'hex');
 }
 export function encryptKey(key){
- if(!keyValid(key))fail('Enter a messaging-enabled Softqira API key (sq_send_…).');
+ if(!keyValid(key))fail('Enter your Softqira application API key (sq_app_…).');
  const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',vaultKey(),iv);
  cipher.setAAD(Buffer.from('hisab-whatsapp-v1'));
  return [iv,cipher.update(key,'utf8'),cipher.final(),cipher.getAuthTag()].map(x=>x.toString('hex')).join('.');
@@ -36,7 +36,7 @@ export function createWhatsApp(pool,limit){
  async function config(){return one(pool,'SELECT encrypted_key,device_id,enabled,updated_at FROM hisab.gateway_settings WHERE singleton')}
  async function status(){const c=await config();return {configured:!!c,enabled:!!c?.enabled,deviceId:c?.device_id||null,updatedAt:c?.updated_at||null}}
  async function active(){const c=await config();if(!c?.enabled)fail('WhatsApp delivery is not configured yet.',503);return {key:decryptKey(c.encrypted_key),deviceId:c.device_id}}
- async function devices(key){if(!keyValid(key))fail('Enter a messaging-enabled Softqira API key (sq_send_…).');const r=await gateway(key,'/devices',null,12000);return (r.devices||[]).filter(x=>idValid(x.id)).map(x=>({id:x.id,label:String(x.label||'Device').slice(0,80),status:String(x.status||'unknown').slice(0,30)}))}
+ async function devices(key){if(!keyValid(key))fail('Enter your Softqira application API key (sq_app_…).');const r=await gateway(key,'/devices',null,12000);return (r.devices||[]).filter(x=>idValid(x.id)).map(x=>({id:x.id,label:String(x.label||'Device').slice(0,80),status:String(x.status||'unknown').slice(0,30)}))}
  async function adminDevices(raw){const c=await config(),key=raw|| (c?decryptKey(c.encrypted_key):'');return {devices:await devices(key)}}
  async function save(identity,b){
   const c=await config(),key=b.key|| (c?decryptKey(c.encrypted_key):'');
