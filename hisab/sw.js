@@ -1,4 +1,4 @@
-const CACHE='hisab-shell-v7',SHELL=['./','./index.html','./style.css?v=7','./app.js?v=7','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest','./safari-smooth-guide.gif'];
+const CACHE='hisab-shell-v8',SHELL=['./','./index.html','./style.css?v=8','./app.js?v=8','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest','./safari-smooth-guide.gif'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('hisab-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin||!e.request.url.startsWith(self.registration.scope))return;e.respondWith(fetch(e.request).then(r=>{if(r.ok&&SHELL.some(v=>new URL(v,self.registration.scope).href===e.request.url)){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}return r}).catch(async()=>await caches.match(e.request)||(e.request.mode==='navigate'?await caches.match('./index.html'):Response.error())))});
@@ -6,12 +6,13 @@ self.addEventListener('push',event=>{
  let payload={};try{payload=event.data?.json()||{}}catch{}
  const texts={approval_required:'A payment needs your confirmation.',receipt_recorded:'A payment has been recorded by the recipient.',payment_confirmed:'A payment has been confirmed.',payment_rejected:'A payment has been rejected.',payment_cancelled:'A pending payment has been cancelled.',member_joined:'A new member has joined your family circle.',test:'Your Hisab notifications are working.'};
  const kind=Object.hasOwn(texts,payload.kind)?payload.kind:'update';
- event.waitUntil(self.registration.showNotification('Hisab',{body:texts[kind]||'You have a new family ledger update.',icon:new URL('icon-192.png',self.registration.scope).href,badge:new URL('icon-192.png',self.registration.scope).href,data:{kind}}));
+ event.waitUntil(self.registration.showNotification('Hisab',{body:texts[kind]||'You have a new family ledger update.',icon:new URL('icon-192.png',self.registration.scope).href,badge:new URL('icon-192.png',self.registration.scope).href,data:{kind,circle:/^[0-9a-f-]{36}$/i.test(payload.circle||'')?payload.circle:null}}));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
  const target=new URL('./',self.registration.scope);
  const kind=event.notification.data?.kind;
+ const circle=event.notification.data?.circle;if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(circle||''))target.searchParams.set('circle',circle);
  if(kind==='member_joined')target.searchParams.set('open','family');
  else if(kind!=='test')target.searchParams.set('open','activity');
  event.waitUntil((async()=>{

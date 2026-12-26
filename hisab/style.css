@@ -311,3 +311,34 @@ dialog{background:#161d31;color:var(--ink);border-color:#3f4a64}
 @media(min-width:650px){dialog:has(.install-guide-layout){width:min(94vw,660px)}.install-guide-layout{grid-template-columns: minmax(0,.86fr) minmax(0,1fr);align-items:center}.install-guide-media img{height:min(55dvh,420px)}}
 @media(max-width:760px){.header-actions:has(.install-button) .circle-label{display:none}.header-actions .install-button{padding:8px 10px!important;min-height:38px}.push-card{padding:16px}.install-guide-layout{gap:12px}.install-guide-media img{height:min(38dvh,340px)}}
 @media(max-width:355px){.install-button{padding:8px 7px!important;font-size:.71rem!important}.install-button .icon{width:15px;height:15px}}
+
+/* v8: large, native, keyboard-accessible circle menu visible on every authenticated screen. */
+.circle-switcher{display:flex;align-items:center;gap:8px;min-width:0;max-width:240px;padding:0 9px;border:1px solid #34405a;border-radius:11px;background:#151c2f;color:#c4b5fd;flex:0 1 240px;}
+.circle-switcher>.icon{width:18px;height:18px;flex:none}
+.circle-switcher select{width:100%;min-width:0;color:#eeeef7;background:transparent;border:0;font-size:.84rem;font-weight:650;padding:9px 2px;min-height:42px;cursor:pointer;text-overflow:ellipsis}
+.circle-switcher select:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+.circle-switcher select option,.circle-switcher select optgroup{background:#151c2f;color:#eeeef7}
+.circle-switcher select:disabled{opacity:.65;cursor:wait}
+.circle-manage{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.circle-manage h2{font-size:1.05rem;margin-bottom:4px}
+.circle-actions{display:flex;gap:8px;flex-wrap:wrap}
+.circle-modal .circle-card{background:transparent;border:0;padding:0;box-shadow:none}
+.circle-modal .circle-card h2,.circle-modal .circle-icon{display:none}
+@media(max-width:760px){
+ .topbar .bar-inner:has(.circle-switcher){display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:10px 16px 9px}
+ .topbar .bar-inner:has(.circle-switcher) .header-actions{display:contents}
+ .topbar .bar-inner:has(.circle-switcher) .brand{grid-column:1;grid-row:1}
+ .topbar .bar-inner:has(.circle-switcher) .user-circle{grid-column:3;grid-row:1}
+ .topbar .bar-inner:has(.circle-switcher) .install-button{grid-column:2;grid-row:1}
+ .circle-switcher{grid-column:1/-1;grid-row:2;width:100%;max-width:none}
+ .circle-switcher select{min-height:40px;font-size:.9rem}
+ .circle-manage{flex-direction:column;align-items:stretch}
+ .circle-actions .button{flex:1;justify-content:center}
+}
+@media(min-width:761px) and (max-width:1000px){
+ .topbar .bar-inner{gap:10px;padding-left:16px;padding-right:16px}
+ .topbar .header-actions{min-width:0;gap:8px}
+ .topbar .top-add{display:none}
+ .circle-switcher{flex:1 1 190px;max-width:210px}
+ .desktop-nav button{padding-left:9px;padding-right:9px}
+}
