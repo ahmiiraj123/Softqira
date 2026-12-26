@@ -3,6 +3,7 @@ import nodemailer from 'nodemailer';
 import {randomBytes,createHash,scrypt as scryptCb,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 import {createPush} from './push.mjs';
+import {createWhatsApp} from './gateway.mjs';
 import {validScheduleDate,localDay,onOrAfter,nextOccurrence,photoData} from './recurring.mjs';
 const scrypt=promisify(scryptCb);
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:10000,idleTimeoutMillis:30000});
@@ -23,6 +24,7 @@ const one=async(db,sql,values=[]) => (await db.query(sql,values)).rows[0];
 const rows=async(db,sql,values=[]) => (await db.query(sql,values)).rows;
 async function transaction(fn){const c=await pool.connect();try{await c.query('BEGIN');const result=await fn(c);await c.query('COMMIT');return result}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}}
 async function limit(scope,n,seconds=60){let result=await one(pool,`INSERT INTO hisab.rate_limits(scope,bucket) VALUES($1,floor(extract(epoch from now())/$2::int)::bigint) ON CONFLICT(scope,bucket) DO UPDATE SET count=hisab.rate_limits.count+1 RETURNING count`,[scope+':'+seconds,seconds]);if(result.count>n)err('Too many requests. Please try again shortly.',429)}
+const whatsapp=createWhatsApp(pool,limit);
 async function session(db,id,standalone=false){const key=token();await db.query(standalone?'INSERT INTO hisab.account_sessions(hash,account) VALUES($1,$2)':'INSERT INTO hisab.sessions(hash,member) VALUES($1,$2)',[hash(key),id]);return key}
 async function authenticate(req){
  const key=req.headers.get('authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];if(!key)err('Sign in to continue.',401);
@@ -67,6 +69,7 @@ async function prepareEmail(db,identity,email){
 async function notice(db,identity,kind,entry){
  const target=await one(db,'SELECT COALESCE(account_identity,id) AS identity,family FROM hisab.members WHERE id=$1',[identity]);if(!target)return;
  await push.queue(db,target.identity,kind,entry,target.family);
+ await whatsapp.queue(db,target.identity,kind,entry);
  const p=await one(db,'SELECT email FROM hisab.email_profiles WHERE identity=$1 AND email IS NOT NULL AND verified_at IS NOT NULL AND notifications',[target.identity]);if(!p)return;
  const e=await one(db,`SELECT e.kind,e.currency,e.amount,e.recurring_id,to_char(e.occurred,'DD Mon YYYY') AS payment_date,e.status,f.name AS family_name,s.name AS sender_name,r.name AS recipient_name FROM hisab.entries e JOIN hisab.families f ON f.id=e.family JOIN hisab.members s ON s.id=e.sender AND s.family=e.family JOIN hisab.members r ON r.id=e.recipient AND r.family=e.family WHERE e.id=$1 AND $2 IN (e.sender,e.recipient)`,[entry,identity]);
  if(!e||!mailText[kind])return;
@@ -104,6 +107,7 @@ async function flushMail(force=false){
 async function recurringNotice(db,member,kind,r,message){
  const target=await one(db,'SELECT COALESCE(account_identity,id) AS identity FROM hisab.members WHERE id=$1 AND family=$2',[member,r.family]);if(!target)return;
  await push.queue(db,target.identity,kind,r.id,r.family,'recurring');
+ await whatsapp.queue(db,target.identity,kind,'recurring:'+r.id);
  const p=await one(db,'SELECT email FROM hisab.email_profiles WHERE identity=$1 AND email IS NOT NULL AND verified_at IS NOT NULL AND notifications',[target.identity]);if(!p)return;
  const detail=await one(db,'SELECT f.name AS circle,s.name AS sender,r.name AS recipient FROM hisab.families f JOIN hisab.members s ON s.family=f.id AND s.id=$2 JOIN hisab.members r ON r.family=f.id AND r.id=$3 WHERE f.id=$1',[r.family,r.sender,r.recipient]);
  if(!detail)return;
@@ -157,6 +161,28 @@ async function processDue(family=null){
  return processed;
 }
 async function profileState(id){const p=await one(pool,'SELECT photo,completed_at FROM hisab.profiles WHERE identity=$1',[id]);return {photo:p?.photo||null,completed:!!p?.completed_at}}
+async function syncVersion(id){
+ const r=await one(pool,`WITH circles AS (SELECT family FROM hisab.members WHERE COALESCE(account_identity,id)=$1)
+ SELECT md5(jsonb_build_array(
+  (SELECT jsonb_agg(family ORDER BY family) FROM circles),
+  (SELECT jsonb_build_array(max(a.id),count(*)) FROM hisab.audit a JOIN circles c ON c.family=a.family),
+  (SELECT jsonb_agg(jsonb_build_array(m.id,m.name,p.updated_at) ORDER BY m.id) FROM hisab.members m JOIN circles c ON c.family=m.family LEFT JOIN hisab.profiles p ON p.identity=COALESCE(m.account_identity,m.id)),
+  (SELECT jsonb_build_array(updated_at) FROM hisab.profiles WHERE identity=$1),
+  (SELECT jsonb_build_array(email,verified_at,pending_email,notifications) FROM hisab.email_profiles WHERE identity=$1),
+  (SELECT updated_at FROM hisab.notification_preferences WHERE identity=$1),
+  (SELECT updated_at FROM hisab.whatsapp_profiles WHERE identity=$1),
+  (SELECT updated_at FROM hisab.gateway_settings WHERE singleton),
+  (SELECT count(*) FROM hisab.push_subscriptions WHERE identity=$1 AND active),
+  (SELECT count(*) FROM hisab.platform_admins WHERE identity=$1)
+ )::text) AS revision`,[id]);return r.revision;
+}
+async function isAdmin(id){return !!await one(pool,'SELECT 1 FROM hisab.platform_admins WHERE identity=$1',[id])}
+async function adminOverview(){
+ const counts=await one(pool,`SELECT ((SELECT count(*) FROM hisab.members WHERE account_identity IS NULL)+(SELECT count(*) FROM hisab.accounts WHERE claimed_at IS NULL))::int AS accounts,(SELECT count(*)::int FROM hisab.families) AS circles,(SELECT count(*)::int FROM hisab.entries) AS transactions,(SELECT count(*)::int FROM hisab.whatsapp_profiles WHERE enabled AND verified_at IS NOT NULL) AS whatsapp`);
+ const accounts=await rows(pool,`WITH a AS (SELECT id,name,username,created_at FROM hisab.members WHERE account_identity IS NULL UNION ALL SELECT id,name,username,created_at FROM hisab.accounts WHERE claimed_at IS NULL) SELECT a.id,a.name,a.username,a.created_at,p.photo,EXISTS(SELECT 1 FROM hisab.platform_admins x WHERE x.identity=a.id) AS admin FROM a LEFT JOIN hisab.profiles p ON p.identity=a.id ORDER BY a.created_at DESC LIMIT 100`);
+ const delivery=await rows(pool,"SELECT state,count(*)::int AS count FROM hisab.whatsapp_outbox GROUP BY state");
+ return {counts,accounts,delivery,gateway:await whatsapp.status()};
+}
 async function action(req,b){
 const a=b.action;
 if(a==='verify_email'){
@@ -185,6 +211,22 @@ if(a==='login'||a==='signup'){
 if(a==='setup'||a==='join')err('Hisab has changed. Refresh the page, sign up or sign in, then create or join your family circle.',409);
 const account=await authenticate(req);await limit('member:'+account.id,90);
 let m=account;
+if(a==='sync')return {revision:await syncVersion(account.id)};
+if(a==='notification_preferences'){
+ if(typeof b.pushEnabled!=='boolean')err('Invalid preference.');
+ await transaction(async c=>{await c.query('INSERT INTO hisab.notification_preferences(identity,push_enabled) VALUES($1,$2) ON CONFLICT(identity) DO UPDATE SET push_enabled=EXCLUDED.push_enabled,updated_at=now()',[account.id,b.pushEnabled]);if(!b.pushEnabled)await c.query("UPDATE hisab.push_outbox SET state='failed' WHERE identity=$1 AND state='queued'",[account.id])});return {ok:true};
+}
+if(a==='whatsapp_request')return whatsapp.request(account.id,b);
+if(a==='whatsapp_verify')return whatsapp.verify(account.id,b);
+if(a==='whatsapp_preference')return whatsapp.preference(account.id,b);
+if(['admin_overview','admin_gateway_devices','admin_gateway_save'].includes(a)){
+ if(!await isAdmin(account.id))err('Administrator access required.',403);
+ if(a==='admin_overview')return adminOverview();
+ await limit('admin-gateway:'+account.id,20,3600);
+ if(a==='admin_gateway_devices')return whatsapp.adminDevices(b.key);
+ return whatsapp.save(account.id,b);
+}
+
 async function addMembership(c,family,owner){
  // A stable per-account lock prevents simultaneous first joins/creates or duplicate memberships.
  const root=await one(c,'SELECT id,name,username,password_hash FROM hisab.members WHERE id=$1 AND account_identity IS NULL FOR UPDATE',[account.id]);
@@ -235,7 +277,7 @@ if(a==='join_circle'){
   await c.query('UPDATE hisab.invites SET used_by=$1 WHERE hash=$2 AND used_by IS NULL',[joined.id,h]);
   await audit(c,joined,'member_joined');
   const peers=await rows(c,'SELECT COALESCE(account_identity,id) AS identity FROM hisab.members WHERE family=$1 AND id<>$2',[inv.family,joined.id]);
-  for(const peer of peers)await push.queue(c,peer.identity,'member_joined',joined.id,inv.family);
+  for(const peer of peers){await push.queue(c,peer.identity,'member_joined',joined.id,inv.family);await whatsapp.queue(c,peer.identity,'member_joined',joined.id)}
   return {ok:true,id:inv.family};
  });
 }
@@ -262,18 +304,22 @@ if(b.circle!=null&&b.circle!==''){
  if(selected)m={...account,...selected};
 }
 if(a==='state'){
+ const revision=await syncVersion(account.id);
+ const notification=await one(pool,'SELECT push_enabled FROM hisab.notification_preferences WHERE identity=$1',[account.id]);
+ const preferences={pushEnabled:notification?.push_enabled!==false,whatsapp:await whatsapp.profile(account.id)};
+ const admin=await isAdmin(account.id);
  const email=await emailState(pool,account.id);
  const pushState=await push.state(account);
  const profile=await profileState(account.id);
  if(m.family)await processDue(m.family);
  const circles=await rows(pool,"SELECT f.id,f.name,cm.owner,((SELECT count(*)::int FROM hisab.entries e WHERE e.family=f.id AND e.recipient=cm.id AND e.status='pending')+(SELECT count(*)::int FROM hisab.recurring_payments r WHERE r.family=f.id AND r.approver=cm.id AND r.status='pending')) AS pending FROM hisab.members cm JOIN hisab.families f ON f.id=cm.family WHERE COALESCE(cm.account_identity,cm.id)=$1 ORDER BY cm.created_at,cm.id",[account.id]);
- if(!m.family)return {family:null,circles,members:[],entries:[],recurring:[],audit:[],email,profile,push:pushState,me:{id:m.id,accountId:account.id,name:m.name,username:account.username,owner:false}};
+ if(!m.family)return {family:null,circles,members:[],entries:[],recurring:[],audit:[],email,profile,push:pushState,preferences,admin,revision,me:{id:m.id,accountId:account.id,name:m.name,username:account.username,owner:false}};
  const family=await one(pool,'SELECT id,name FROM hisab.families WHERE id=$1',[m.family]);
  const members=await rows(pool,'SELECT cm.id,cm.name,root.username,cm.owner,p.photo FROM hisab.members cm JOIN hisab.members root ON root.id=COALESCE(cm.account_identity,cm.id) LEFT JOIN hisab.profiles p ON p.identity=root.id WHERE cm.family=$1 ORDER BY cm.created_at',[m.family]);
  const entries=await rows(pool,`SELECT e.id,e.sender,e.recipient,e.creator,e.kind,e.currency,e.amount,e.note,to_char(e.occurred,'YYYY-MM-DD') AS occurred,e.status,e.recurring_id,e.receipt IS NOT NULL AS has_receipt,e.created_at,e.decided_at,COALESCE((SELECT json_agg(json_build_object('member',p.member,'decision',p.decision,'at',p.created_at)) FROM hisab.approvals p WHERE p.entry=e.id),'[]') AS approvals FROM hisab.entries e WHERE e.family=$1 ORDER BY e.created_at DESC`,[m.family]);
  const auditLog=await rows(pool,`SELECT a.actor,a.entry,CASE WHEN a.event='transaction_rejected' AND e.status='cancelled' AND a.actor=e.creator AND e.creator=e.sender THEN 'transaction_cancelled' ELSE a.event END AS event,a.created_at FROM hisab.audit a LEFT JOIN hisab.entries e ON e.id=a.entry AND e.family=a.family WHERE a.family=$1 ORDER BY a.id DESC LIMIT 100`,[m.family]);
  const recurring=await rows(pool,'SELECT '+recurringColumns+' FROM hisab.recurring_payments WHERE family=$1 ORDER BY created_at DESC',[m.family]);
- return {family,circles,members,entries,recurring,audit:auditLog,email,profile,push:pushState,me:{id:m.id,accountId:account.id,name:m.name,username:account.username,owner:m.owner}};
+ return {family,circles,members,entries,recurring,audit:auditLog,email,profile,push:pushState,preferences,admin,revision,me:{id:m.id,accountId:account.id,name:m.name,username:account.username,owner:m.owner}};
 }
 
 if(!m.family)err('Create or join a family circle first.',403);
@@ -371,12 +417,12 @@ const respond=(value,status=200)=>Response.json(value,{status,headers});
 if(new URL(req.url).pathname==='/recurring-tick'){
  if(req.method!=='POST')return respond({error:'Method not allowed.'},405);
  const invocation=req.headers.get('x-neon-trigger-invocation-id');if(!invocation)return respond({error:'Trigger authentication required.'},401);
- try{const b=await req.json();if(b?.version!==1||b.invocation_id!==invocation||b.trigger?.type!=='schedule'||b.trigger?.name!=='hisab-recurring-hourly'||!b.data?.scheduled_at)return respond({error:'Invalid trigger delivery.'},401);const posted=await processDue();await Promise.all([flushMail(true),push.flush(true)]);console.log('Hisab recurring scheduler completed',posted);return respond({ok:true,posted})}catch(e){console.error('Hisab recurring scheduler failed',e.code||e.name);return respond({error:'Recurring scheduler failed.'},500)}
+ try{const b=await req.json();if(b?.version!==1||b.invocation_id!==invocation||b.trigger?.type!=='schedule'||b.trigger?.name!=='hisab-recurring-hourly'||!b.data?.scheduled_at)return respond({error:'Invalid trigger delivery.'},401);const posted=await processDue();await Promise.all([flushMail(true),push.flush(true),whatsapp.flush(true)]);console.log('Hisab recurring scheduler completed',posted);return respond({ok:true,posted})}catch(e){console.error('Hisab recurring scheduler failed',e.code||e.name);return respond({error:'Recurring scheduler failed.'},500)}
 }
 if(requestOrigin&&requestOrigin!==origin)return respond({error:'Origin not permitted.'},403);
 if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
-if(req.method==='GET'){try{await pool.query('SELECT 1');return respond({ok:true,service:'Hisab',pushConfigured:push.ready,multiCircle:true,recurringPayments:true,profiles:true})}catch{return respond({error:'Database temporarily unavailable.'},503)}}
+if(req.method==='GET'){try{await pool.query('SELECT 1');return respond({ok:true,service:'Hisab',pushConfigured:push.ready,multiCircle:true,recurringPayments:true,profiles:true,adminPanel:true,notificationPreferences:true,fastSync:true})}catch{return respond({error:'Database temporarily unavailable.'},503)}}
 if(req.method!=='POST')return respond({error:'Method not allowed.'},405);
-try{if(!req.headers.get('content-type')?.startsWith('application/json'))err('JSON required.',415);const len=Number(req.headers.get('content-length'));if(len>750000)err('Request too large.',413);if(!req.body)err('Missing request.');const reader=req.body.getReader(),chunks=[];let size=0;while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>750000){await reader.cancel();err('Request too large.',413)}chunks.push(Buffer.from(value))}let b;try{b=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{err('Invalid request.')}if(!b||typeof b!=='object'||Array.isArray(b))err('Invalid request.');const result=await action(req,b);if(['add','decision','join_circle','create_recurring','recurring_decision'].includes(b.action)){await Promise.all([flushMail(true),push.flush(true)])}else if(['signup','request_email'].includes(b.action))await flushMail(true);else if(b.action==='state')await Promise.all([flushMail(false),push.flush(false)]);return respond(result)}
+try{if(!req.headers.get('content-type')?.startsWith('application/json'))err('JSON required.',415);const len=Number(req.headers.get('content-length'));if(len>750000)err('Request too large.',413);if(!req.body)err('Missing request.');const reader=req.body.getReader(),chunks=[];let size=0;while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>750000){await reader.cancel();err('Request too large.',413)}chunks.push(Buffer.from(value))}let b;try{b=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{err('Invalid request.')}if(!b||typeof b!=='object'||Array.isArray(b))err('Invalid request.');const result=await action(req,b);if(['add','decision','join_circle','create_recurring','recurring_decision'].includes(b.action)){await Promise.all([flushMail(true),push.flush(true),whatsapp.flush(true)])}else if(['signup','request_email'].includes(b.action))await flushMail(true);else if(b.action==='state')await Promise.all([flushMail(false),push.flush(false),whatsapp.flush(false)]);return respond(result)}
 catch(e){if(e.status)return respond({error:e.message},e.status);if(e.code==='23505')return respond({error:'Username is taken, or this code has already been used.'},409);console.error('Hisab request failed',e.code||e.name);return respond({error:'Something went wrong. Please retry.'},500)}
 }};
