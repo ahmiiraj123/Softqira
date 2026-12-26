@@ -220,11 +220,12 @@ if(a==='notification_preferences'){
 if(a==='whatsapp_request')return whatsapp.request(account.id,b);
 if(a==='whatsapp_verify')return whatsapp.verify(account.id,b);
 if(a==='whatsapp_preference')return whatsapp.preference(account.id,b);
-if(['admin_overview','admin_gateway_devices','admin_gateway_save'].includes(a)){
+if(['admin_overview','admin_gateway_devices','admin_gateway_save','admin_gateway_test'].includes(a)){
  if(!await isAdmin(account.id))err('Administrator access required.',403);
  if(a==='admin_overview')return adminOverview();
  await limit('admin-gateway:'+account.id,20,3600);
  if(a==='admin_gateway_devices')return whatsapp.adminDevices(b.key);
+ if(a==='admin_gateway_test')return whatsapp.test(account.id,b);
  return whatsapp.save(account.id,b);
 }
 
@@ -422,7 +423,7 @@ if(new URL(req.url).pathname==='/recurring-tick'){
 }
 if(requestOrigin&&requestOrigin!==origin)return respond({error:'Origin not permitted.'},403);
 if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
-if(req.method==='GET'){try{await pool.query('SELECT 1');return respond({ok:true,service:'Hisab',pushConfigured:push.ready,multiCircle:true,recurringPayments:true,profiles:true,adminPanel:true,notificationPreferences:true,fastSync:true})}catch{return respond({error:'Database temporarily unavailable.'},503)}}
+if(req.method==='GET'){try{await pool.query('SELECT 1');return respond({ok:true,service:'Hisab',pushConfigured:push.ready,multiCircle:true,recurringPayments:true,profiles:true,adminPanel:true,notificationPreferences:true,fastSync:true,whatsappAppKeys:true,whatsappGatewayTest:true})}catch{return respond({error:'Database temporarily unavailable.'},503)}}
 if(req.method!=='POST')return respond({error:'Method not allowed.'},405);
 try{if(!req.headers.get('content-type')?.startsWith('application/json'))err('JSON required.',415);const len=Number(req.headers.get('content-length'));if(len>750000)err('Request too large.',413);if(!req.body)err('Missing request.');const reader=req.body.getReader(),chunks=[];let size=0;while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>750000){await reader.cancel();err('Request too large.',413)}chunks.push(Buffer.from(value))}let b;try{b=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{err('Invalid request.')}if(!b||typeof b!=='object'||Array.isArray(b))err('Invalid request.');const result=await action(req,b);if(['add','decision','join_circle','create_recurring','recurring_decision'].includes(b.action)){await Promise.all([flushMail(true),push.flush(true),whatsapp.flush(true)])}else if(['signup','request_email'].includes(b.action))await flushMail(true);else if(b.action==='state')await Promise.all([flushMail(false),push.flush(false),whatsapp.flush(false)]);return respond(result)}
 catch(e){if(e.status)return respond({error:e.message},e.status);if(e.code==='23505')return respond({error:'Username is taken, or this code has already been used.'},409);console.error('Hisab request failed',e.code||e.name);return respond({error:'Something went wrong. Please retry.'},500)}

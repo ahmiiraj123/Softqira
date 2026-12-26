@@ -26,6 +26,8 @@ jobs:
           cache-dependency-path: hisab/backend/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Test gateway contract
+        run: node --test gateway.test.mjs
       - name: Build Neon function bundle
         run: npm run build
       - name: Package function ZIP (index.mjs at archive root)
@@ -45,11 +47,13 @@ jobs:
             --form "zip=@hisab-function.zip;type=application/zip" \
             --form "runtime=nodejs24")
           echo "$response" | jq '{id,status,runtime,environment,secrets}'
-          deployment_id=$(echo "$response" | jq -r '.deployment.id // .id')
+          deployment_id=$(echo "$response" | jq -r '.data.id // .deployment.id // .id')
           for attempt in $(seq 1 30); do
-            state=$(curl --fail-with-body --silent --show-error "$url/../" \
-              --header "Authorization: Bearer $NEON_API_KEY" | jq -r '.active_deployment.status // .current_deployment.status // empty')
-            if [ "$state" = "completed" ]; then
+            function_state=$(curl --fail-with-body --silent --show-error "${url%/deployments}" \
+              --header "Authorization: Bearer $NEON_API_KEY")
+            active_id=$(echo "$function_state" | jq -r '(.data // .).active_deployment.id // empty')
+            state=$(echo "$function_state" | jq -r --arg id "$deployment_id" '(.data // .).current_deployment | select((.id|tostring)==$id) | .status // empty')
+            if [ "$active_id" = "$deployment_id" ]; then
               echo "Neon deployment is active."
               exit 0
             fi
@@ -59,7 +63,8 @@ jobs:
             fi
             sleep 10
           done
-          echo "Deployment accepted; status requires follow-up verification."
+          echo "Deployment was not confirmed active within the verification window."
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: hisab-neon-function

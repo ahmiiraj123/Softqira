@@ -2,7 +2,7 @@ import {createCipheriv,createDecipheriv,randomBytes,createHash} from 'node:crypt
 const base='https://openwa-otp-672l.onrender.com/api/customer-v1';
 const fail=(message,status=400)=>{throw Object.assign(Error(message),{status})};
 const one=async(db,q,p=[]) => (await db.query(q,p)).rows[0];
-const keyValid=k=>typeof k==='string'&&/^(?:sq_send_|sq_app_)[A-Za-z0-9_-]{43}$/.test(k);
+const keyValid=k=>typeof k==='string'&&/^sq_app_[A-Za-z0-9_-]{43}$/.test(k);
 const idValid=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 export function phoneNumber(raw){
  const phone=typeof raw==='string'?raw.trim().replace(/[ ()-]/g,''):'';
@@ -15,7 +15,7 @@ function vaultKey(){
  return Buffer.from(key,'hex');
 }
 export function encryptKey(key){
- if(!keyValid(key))fail('Enter a messaging-enabled Softqira API key (sq_send_…).');
+ if(!keyValid(key))fail('Enter the application API key (sq_app_…) from your gateway workspace. Workspace keys cannot send messages.');
  const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',vaultKey(),iv);
  cipher.setAAD(Buffer.from('hisab-whatsapp-v1'));
  return [iv,cipher.update(key,'utf8'),cipher.final(),cipher.getAuthTag()].map(x=>x.toString('hex')).join('.');
@@ -27,16 +27,19 @@ export function decryptKey(ciphertext){
 }
 async function gateway(key,path,body,timeout=33000){
  let res,r;
- try{res=await fetch(base+path,{method:body?'POST':'GET',headers:{'x-api-key':key,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(timeout)});r=await res.json()}catch{fail('WhatsApp gateway did not respond. Please try later.',503)}
- if(!res.ok||!r?.ok)fail(res.status===401?'Gateway API key is invalid or revoked.':res.status===403?'Gateway key lacks messaging access.':res.status===429?'WhatsApp gateway limit reached. Try later.':res.status===400&&path==='/otp/verify'?'Invalid or expired verification code.':'WhatsApp gateway is not ready or the device is offline.',res.status===400?400:res.status===429?429:502);
+ try{res=await fetch(base+path,{method:body?'POST':'GET',headers:{'x-api-key':key,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(timeout)});r=await res.json()}catch{fail(body&&path!=='/otp/verify'?'WhatsApp submission could not be confirmed. Check your gateway before trying again.':'WhatsApp gateway did not respond. Please try later.',503)}
+ if(!res.ok||!r?.ok){
+  const messages={401:'Gateway application key is invalid or revoked.',403:'Gateway application is disabled or lacks messaging access.',404:'The assigned WhatsApp device is unavailable.',409:'The application or assigned WhatsApp device is not ready. Check the gateway workspace.',429:'WhatsApp gateway limit reached. Try later.',504:'WhatsApp submission timed out. Delivery is unknown; check the gateway before retrying.',503:'WhatsApp gateway is temporarily unavailable.'};
+  fail(res.status===400&&path==='/otp/verify'?'Invalid or expired verification code.':messages[res.status]||'WhatsApp gateway could not complete the request. Check the assigned device.',[400,409,429,503,504].includes(res.status)?res.status:502);
+ }
  return r;
 }
 const messages={approval_required:'A payment or recurring schedule needs your approval.',receipt_recorded:'A payment has been recorded.',payment_confirmed:'A payment or recurring schedule was confirmed.',payment_rejected:'A payment or recurring schedule was rejected.',payment_cancelled:'A pending payment or schedule was cancelled.',member_joined:'A new member joined your family circle.'};
 export function createWhatsApp(pool,limit){
  async function config(){return one(pool,'SELECT encrypted_key,device_id,enabled,updated_at FROM hisab.gateway_settings WHERE singleton')}
  async function status(){const c=await config();return {configured:!!c,enabled:!!c?.enabled,deviceId:c?.device_id||null,updatedAt:c?.updated_at||null}}
- async function active(){const c=await config();if(!c?.enabled)fail('WhatsApp delivery is not configured yet.',503);return {key:decryptKey(c.encrypted_key),deviceId:c.device_id}}
- async function devices(key){if(!keyValid(key))fail('Enter a messaging-enabled Softqira API key (sq_send_…).');const r=await gateway(key,'/devices',null,12000);return (r.devices||[]).filter(x=>idValid(x.id)).map(x=>({id:x.id,label:String(x.label||'Device').slice(0,80),status:String(x.status||'unknown').slice(0,30)}))}
+ async function active(){const c=await config();if(!c?.enabled)fail('WhatsApp delivery is not configured yet.',503);const key=decryptKey(c.encrypted_key);if(!keyValid(key))fail('An administrator must replace the saved workspace key with an application key (sq_app_…).',503);return {key,deviceId:c.device_id}}
+ async function devices(key){if(!keyValid(key))fail('Enter the application API key (sq_app_…) from your gateway workspace. Workspace keys cannot send messages.');const {app}=await gateway(key,'/app',null,15000);if(!idValid(app?.deviceId))fail('This application has no assigned WhatsApp device.',502);const r=await gateway(key,'/devices',null,12000);const d=(r.devices||[]).find(x=>x.id===app.deviceId);if(!d)fail('The assigned device is not available. Check your application settings.',502);return [{id:d.id,label:String(d.label||'Device').slice(0,80),status:String(app.deviceStatus==='connected'&&d.status!=='connected'?d.status:app.deviceStatus||d.status||'unknown').slice(0,30)}]}
  async function adminDevices(raw){const c=await config(),key=raw|| (c?decryptKey(c.encrypted_key):'');return {devices:await devices(key)}}
  async function save(identity,b){
   const c=await config(),key=b.key|| (c?decryptKey(c.encrypted_key):'');
@@ -44,9 +47,18 @@ export function createWhatsApp(pool,limit){
   if(c&&!b.enabled&&!b.key&&c.device_id===b.deviceId){
    await pool.query('UPDATE hisab.gateway_settings SET enabled=false,updated_at=now(),updated_by=$1 WHERE singleton',[identity]);return status();
   }
-  const list=await devices(key);if(!list.some(d=>d.id===b.deviceId))fail('The selected device is not available for this key.');
+  const list=await devices(key);const chosen=list.find(d=>d.id===b.deviceId);if(!chosen)fail('The selected device is not assigned to this application.');if(b.enabled&&chosen.status!=='connected')fail('Connect the assigned WhatsApp device in your gateway before enabling delivery. You can save it as paused.',409);
   const encrypted=encryptKey(key);
   await pool.query(`INSERT INTO hisab.gateway_settings(singleton,encrypted_key,device_id,enabled,updated_by) VALUES(true,$1,$2,$3,$4) ON CONFLICT(singleton) DO UPDATE SET encrypted_key=EXCLUDED.encrypted_key,device_id=EXCLUDED.device_id,enabled=EXCLUDED.enabled,updated_at=now(),updated_by=EXCLUDED.updated_by`,[encrypted,b.deviceId,b.enabled,identity]);return status();
+ }
+ async function test(id,b){
+  if(b.consent!==true)fail('Confirm that you want a test message on your own verified WhatsApp number.');
+  const p=await one(pool,'SELECT phone FROM hisab.whatsapp_profiles WHERE identity=$1 AND verified_at IS NOT NULL AND enabled',[id]);
+  if(!p?.phone)fail('Verify your own WhatsApp number and enable notifications in Profile before testing.',409);
+  const c=await active();await limit('wa-test-account:'+id,3,3600);
+  const r=await gateway(c.key,'/messages',{phone:p.phone,deviceId:c.deviceId,consent:true,text:'Hisaab: Your WhatsApp gateway test message was submitted. No ledger data is included.'});
+  if(r.status!=='submitted'||!idValid(r.messageId))fail('Gateway did not confirm submission. Check your gateway before retrying.',502);
+  return {submitted:true};
  }
  async function profile(id){
   const [p,c]=await Promise.all([one(pool,'SELECT phone,enabled,verified_at,pending_phone,challenge_expires FROM hisab.whatsapp_profiles WHERE identity=$1',[id]),status()]);
@@ -89,17 +101,17 @@ export function createWhatsApp(pool,limit){
   try{
    const setting=await config();if(!setting?.enabled)return;
    await pool.query("UPDATE hisab.whatsapp_outbox SET state='unknown' WHERE state='sending' AND created_at<now()-interval '1 day'");
-   await pool.query("UPDATE hisab.whatsapp_outbox SET state='skipped' WHERE state='queued' AND created_at<=now()-interval '1 day'");const key=decryptKey(setting.encrypted_key);
+   await pool.query("UPDATE hisab.whatsapp_outbox SET state='skipped' WHERE state='queued' AND created_at<=now()-interval '1 day'");const key=decryptKey(setting.encrypted_key);if(!keyValid(key))return;
    const jobs=(await pool.query(`WITH picked AS (SELECT q.id FROM hisab.whatsapp_outbox q JOIN hisab.whatsapp_profiles p ON p.identity=q.identity AND p.phone=q.phone AND p.enabled AND p.verified_at IS NOT NULL WHERE q.state='queued' AND q.created_at>now()-interval '1 day' ORDER BY q.created_at FOR UPDATE OF q SKIP LOCKED LIMIT 3) UPDATE hisab.whatsapp_outbox q SET state='sending' FROM picked WHERE q.id=picked.id RETURNING q.id,q.identity,q.phone,q.kind`)).rows;
    await Promise.all(jobs.map(async j=>{
     let state='skipped';
     try{
      const p=await one(pool,'SELECT 1 FROM hisab.whatsapp_profiles WHERE identity=$1 AND phone=$2 AND verified_at IS NOT NULL AND enabled',[j.identity,j.phone]);
      if(p){await gateway(key,'/messages',{phone:j.phone,deviceId:setting.device_id,consent:true,text:'Hisab: '+messages[j.kind]+' Open your private ledger: https://ahmiiraj123.github.io/Softqira/hisab/'},12000);state='submitted'}
-    }catch(e){state=e.status===503?'unknown':'failed'}
+    }catch(e){state=[503,504].includes(e.status)?'unknown':'failed'}
     await pool.query("UPDATE hisab.whatsapp_outbox SET state=$2,sent_at=CASE WHEN $2='submitted' THEN now() ELSE NULL END WHERE id=$1 AND state='sending'",[j.id,state]);
    }));
   }catch(e){console.warn('Hisab WhatsApp delivery unavailable',e.code||e.name)}finally{flushing=false}
  }
- return {status,adminDevices,save,profile,request,verify,preference,queue,flush};
+ return {status,adminDevices,save,test,profile,request,verify,preference,queue,flush};
 }
