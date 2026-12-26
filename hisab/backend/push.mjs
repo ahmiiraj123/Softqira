@@ -55,7 +55,7 @@ export function createPush(pool,rawKeys=process.env.HISAB_VAPID_KEYS||''){
   try{
    await db.query(`INSERT INTO hisab.push_outbox(identity,endpoint_hash,kind,event_key,family)
      SELECT s.identity,s.endpoint_hash,$2,$3,$4 FROM hisab.push_subscriptions s
-     WHERE s.identity=$1 AND s.active AND ${liveSession}
+     WHERE s.identity=$1 AND s.active AND COALESCE((SELECT p.push_enabled FROM hisab.notification_preferences p WHERE p.identity=s.identity),true) AND ${liveSession}
      ON CONFLICT(endpoint_hash,event_key) DO NOTHING`,[identity,kind,(openView==='recurring'?'recurring:':'')+kind+':'+event+':'+identity,family]);
    await db.query('RELEASE SAVEPOINT hisab_push_queue');
   }catch(e){await db.query('ROLLBACK TO SAVEPOINT hisab_push_queue');await db.query('RELEASE SAVEPOINT hisab_push_queue');console.error('Hisab push queue issue',e.code||e.name)}
@@ -76,7 +76,7 @@ export function createPush(pool,rawKeys=process.env.HISAB_VAPID_KEYS||''){
  }
  async function test(m){
   if(!ready)throw Object.assign(Error('Push service is not ready.'),{status:503});
-  const s=await one(pool,`SELECT s.* FROM hisab.push_subscriptions s WHERE s.identity=$1 AND s.session_hash=$2 AND s.active AND ${liveSession} ORDER BY s.updated_at DESC LIMIT 1`,[m.id,m.sessionHash]);
+  const s=await one(pool,`SELECT s.* FROM hisab.push_subscriptions s WHERE s.identity=$1 AND s.session_hash=$2 AND s.active AND COALESCE((SELECT p.push_enabled FROM hisab.notification_preferences p WHERE p.identity=s.identity),true) AND ${liveSession} ORDER BY s.updated_at DESC LIMIT 1`,[m.id,m.sessionHash]);
   if(!s)throw Object.assign(Error('Enable notifications on this device first.'),{status:409});
   const r=await send(s,'test');return {accepted:r==='sent',expired:r==='expired'};
  }
@@ -85,14 +85,14 @@ export function createPush(pool,rawKeys=process.env.HISAB_VAPID_KEYS||''){
    await pool.query("UPDATE hisab.push_outbox SET state='failed',lease_until=NULL WHERE state IN ('queued','sending') AND expires_at<=now()");
    const jobs=(await pool.query(`WITH picked AS (
     SELECT q.id FROM hisab.push_outbox q JOIN hisab.push_subscriptions s ON s.endpoint_hash=q.endpoint_hash AND s.identity=q.identity
-    WHERE q.expires_at>now() AND q.attempts<4 AND s.active AND ${liveSession} AND
+    WHERE q.expires_at>now() AND q.attempts<4 AND s.active AND COALESCE((SELECT p.push_enabled FROM hisab.notification_preferences p WHERE p.identity=s.identity),true) AND ${liveSession} AND
      ((q.state='queued' AND q.next_attempt<=now()) OR (q.state='sending' AND q.lease_until<now()))
     ORDER BY q.created_at FOR UPDATE OF q SKIP LOCKED LIMIT 12)
     UPDATE hisab.push_outbox q SET state='sending',attempts=q.attempts+1,lease_until=now()+interval '90 seconds'
     FROM picked WHERE q.id=picked.id RETURNING q.id,q.identity,q.endpoint_hash,q.kind,q.family,q.event_key`)).rows;
    await Promise.all(jobs.map(async j=>{
     // Recheck ownership and the session after claiming the job.
-    const s=await one(pool,`SELECT s.* FROM hisab.push_subscriptions s WHERE s.endpoint_hash=$1 AND s.identity=$2 AND s.active AND ${liveSession}`,[j.endpoint_hash,j.identity]);
+    const s=await one(pool,`SELECT s.* FROM hisab.push_subscriptions s WHERE s.endpoint_hash=$1 AND s.identity=$2 AND s.active AND COALESCE((SELECT p.push_enabled FROM hisab.notification_preferences p WHERE p.identity=s.identity),true) AND ${liveSession}`,[j.endpoint_hash,j.identity]);
     let result='expired';if(s){try{result=await send(s,j.kind,j.family,j.event_key.startsWith('recurring:')?'recurring':null)}catch{result='retry'}}
     if(result==='sent')await pool.query("UPDATE hisab.push_outbox SET state='sent',sent_at=now(),lease_until=NULL WHERE id=$1 AND state='sending'",[j.id]);
     else if(result==='expired')await pool.query("UPDATE hisab.push_outbox SET state='failed',lease_until=NULL WHERE id=$1 AND state='sending'",[j.id]);
