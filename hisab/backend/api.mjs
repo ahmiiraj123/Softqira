@@ -1,3 +1,4 @@
+// Neon deployment pipeline: build this entrypoint into the function's index.mjs bundle.
 import pg from 'pg';
 import nodemailer from 'nodemailer';
 import {randomBytes,createHash,scrypt as scryptCb,timingSafeEqual} from 'node:crypto';
