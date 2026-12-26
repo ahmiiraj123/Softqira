@@ -1,0 +1,38 @@
+name: Build Hisab Neon Function
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "hisab/backend/**"
+      - ".github/workflows/hisab-backend-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hisab/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: hisab/backend/package.json
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Neon function bundle
+        run: npm run build
+      - name: Package function ZIP (index.mjs at archive root)
+        run: zip -j hisab-function.zip index.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hisab-neon-function
+          path: hisab/backend/hisab-function.zip
+          if-no-files-found: error
+          retention-days: 3
