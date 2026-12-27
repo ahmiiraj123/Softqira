@@ -5,3 +5,6 @@
 
 .reel-thumbnail{height:200px;border-radius:12px;background:radial-gradient(circle at 70% 20%,#5d4382,#17243c 65%);display:grid;place-items:center;margin-bottom:18px}.reel-thumbnail svg{width:60px;height:90px;color:#9aeaff}
 .admin-list .admin-item[hidden],#admin-search-wrap[hidden]{display:none!important}.brand img{width:auto;max-width:120px;max-height:42px;object-fit:contain}.admin-section>.btn{margin:12px 8px 12px 0}.modal-panel textarea,.modal-panel select{width:100%;background:#0a1324;color:#edf3ff;border:1px solid #3b4862;border-radius:10px;padding:10px}#admin-search-wrap{max-width:520px}.admin-item{overflow-wrap:anywhere}
+/* Central account navigation: image or initials, without expanding the header. */
+#account.sq-account{display:inline-flex;align-items:center;gap:8px;padding:5px 9px 5px 5px;max-width:160px;min-height:44px;white-space:nowrap}.sq-account-avatar{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;object-fit:cover;background:#3d3c59;border:1px solid #a2b1de66;color:#eeeaff;font-size:.75rem;font-weight:800}.sq-account-name{overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(max-width:480px){#account.sq-account{max-width:44px;width:44px;height:44px;justify-content:center;padding:4px}.sq-account-name{display:none}}
