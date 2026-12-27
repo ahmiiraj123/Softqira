@@ -1,1 +1,0 @@
-{"id":"./","name":"Barberz","short_name":"Barberz","start_url":"./","scope":"./","display":"standalone","theme_color":"#10110f","background_color":"#10110f","icons":[{"src":"barberz-push-192.png","sizes":"192x192","type":"image/png"},{"src":"barberz-push-512.png","sizes":"512x512","type":"image/png"}],"launch_handler":{"client_mode":["navigate-existing","auto"]}}

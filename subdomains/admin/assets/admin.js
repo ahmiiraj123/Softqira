@@ -16,10 +16,10 @@ function renderAppDirectory(c){
  };
  const map=new Map((c.projects||[]).map(p=>[p.id,p]));
  for(const [id,k] of Object.entries(known))map.set(id,{id,...map.get(id),...k});
- for(const [id,app] of map){
+ for(const [id,app] of map){if(["gym","barberz","table-thyme","schools-erp","blood-link","bitepilot","restaurants","schools","bloodlink","hello-world"].includes(id))continue;
   const row=el('article','admin-item hub-app'),d=el('div'),action=el('div','hub-actions');
   d.append(el('strong','',app.name||id),el('small','',app.url||'No public URL assigned'),el('small','',app.stage||'Managed separately'));
-  for(const [title,url] of [['Open app',app.url],['App admin',({'kamyti':'kamyti-admin.html','hisaab':'hisaab-admin.html','gym':'gym-admin.html','barberz':'barberz-admin.html','table-thyme':'restaurants-admin.html','schools-erp':'schools-admin.html','blood-link':'bloodlink-admin.html','bitepilot':'bitepilot-admin.html'})[id]?new URL(({'kamyti':'kamyti-admin.html','hisaab':'hisaab-admin.html','gym':'gym-admin.html','barberz':'barberz-admin.html','table-thyme':'restaurants-admin.html','schools-erp':'schools-admin.html','blood-link':'bloodlink-admin.html','bitepilot':'bitepilot-admin.html'})[id],location.origin).href:app.admin]])if(url){let u;try{u=new URL(url);if(u.protocol!=='https:'||u.username||u.password)continue}catch{continue}const a=el('a','btn quiet',title+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';action.append(a)}
+  for(const [title,url] of [['Open app',app.url],['App admin',({'kamyti':'kamyti-admin.html','hisaab':'hisaab-admin.html'})[id]?new URL(({'kamyti':'kamyti-admin.html','hisaab':'hisaab-admin.html'})[id],location.origin).href:app.admin]])if(url){let u;try{u=new URL(url);if(u.protocol!=='https:'||u.username||u.password)continue}catch{continue}const a=el('a','btn quiet',title+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';action.append(a)}
   action.append(git(app,'project'));row.append(d,el('span','status',app.admin?'Own admin':'Separate access'),action);target.append(row);
  }
 }
