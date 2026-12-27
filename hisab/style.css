@@ -586,7 +586,7 @@ dialog::backdrop{background:#060917a6;backdrop-filter:blur(9px);-webkit-backdrop
 .bottom-nav button:not(.nav-add),.bottom-nav button.active{border-radius:999px}
 .desktop-nav,.currency,.tabs{position:relative;isolation:isolate}
 .filters,.direction-switch{position:relative;isolation:isolate}
-.liquid-track>.liquid-indicator{position:absolute;display:block;pointer-events:none;z-index:0;border-radius:999px;box-sizing:border-box;background:var(--violet-glass);border:1px solid #e1d5ff70;box-shadow:inset 0 1px 2px #fff8,0 2px 9px #aa8cf83b;will-change:left,top,width,height}
+.liquid-track>.liquid-indicator{position:absolute;display:block;pointer-events:none;z-index:0;border-radius:999px;box-sizing:border-box;background:var(--violet-glass);border:1px solid #e1d5ff70;box-shadow:inset 0 1px 2px #fff8,0 2px 9px #aa8cf83b;transform-origin:0 0;will-change:transform}
 .liquid-track>button,.liquid-track>label{z-index:1;position:relative}
 .liquid-track>button:not(.nav-add){border:1px solid transparent;border-radius:999px}
 .liquid-track>button.selected,.liquid-track>button.active{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:#171127}
@@ -602,4 +602,18 @@ dialog::backdrop{background:#060917a6;backdrop-filter:blur(9px);-webkit-backdrop
  .pref-switch:before{transition:transform .34s cubic-bezier(.22,.9,.25,1.15),width .22s ease}
  .pref-switch:active:not(:disabled):before{width:24px}
  .pref-switch:checked:active:not(:disabled):before{transform:translateX(14px)}
+}
+
+/* v18: compositor-only glass motion and lighter mobile blur. */
+@media(prefers-reduced-motion:no-preference){
+ .main.glass-enter,.circle-wrap.glass-enter,.auth-wrap{animation-duration:.21s}
+ dialog[open]{animation-duration:.21s}
+ button,.button,.close,.circle-switcher{transition-duration:.15s}
+ .liquid-track>button:not(.nav-add){transition:color .12s ease,transform .12s ease}
+ .pref-switch:before{transition:transform .21s cubic-bezier(.2,.8,.3,1.08),width .14s ease}
+}
+@media(max-width:760px){
+ @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .bottom-nav,.topbar{backdrop-filter:blur(16px) saturate(155%);-webkit-backdrop-filter:blur(16px) saturate(155%)}
+ }
 }

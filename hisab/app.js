@@ -509,7 +509,10 @@ if(verifyCode)processVerification(verifyCode);
  const tracks=new Map(), reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const rect=(el)=>({x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight});
  const near=(a,b)=>a&&b&&['x','y','w','h'].every(k=>Math.abs(a[k]-b[k])<.75);
- const frame=(r,offset,easing)=>({left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',offset,easing});
+ const frame=(r,to,offset,easing)=>({
+  transform:'translate3d('+(r.x-to.x)+'px,'+(r.y-to.y)+'px,0) scale('+(r.w/to.w)+','+(r.h/to.h)+')',
+  offset,easing
+ });
  const mix=(a,b,t)=>a+(b-a)*t;
  function snapshot(state){
   if(!state?.indicator.isConnected||!state.group.offsetWidth)return null;
@@ -518,17 +521,20 @@ if(verifyCode)processVerification(verifyCode);
  }
  function animate(indicator,from,to){
   if(!from||near(from,to)||reduced.matches||!indicator.animate)return;
-  const ax=from.x,ar=ax+from.w,bx=to.x,br=bx+to.w;
-  const right=bx+to.w/2>=ax+from.w/2;
-  const horizontal=Math.abs(to.y-from.y)<Math.max(4,Math.min(to.h,from.h)/2);
-  const stretch=horizontal?{
-   x:right?mix(ax,bx,.20):mix(ax,bx,.78),
-   y:mix(from.y,to.y,.47),
-   w:right?mix(ar,br,.78)-mix(ax,bx,.20):mix(ar,br,.20)-mix(ax,bx,.78),
-   h:mix(from.h,to.h,.47)*.92
-  }:{x:mix(ax,bx,.47),y:mix(from.y,to.y,.47),w:mix(from.w,to.w,.47)*1.06,h:mix(from.h,to.h,.47)};
-  const settle={x:mix(ax,bx,.95),y:mix(from.y,to.y,.95),w:to.w*1.025,h:to.h*.98};
-  indicator.animate([frame(from,0,'cubic-bezier(.22,.75,.2,1)'),frame(stretch,.38,'cubic-bezier(.2,.8,.2,1)'),frame(settle,.79,'ease-out'),frame(to,1,'linear')],{duration:440,fill:'none'});
+  // Only animate composited transforms. Layout is measured once, then stays fixed.
+  const ax=from.x+from.w/2,bx=to.x+to.w/2,ay=from.y+from.h/2,by=to.y+to.h/2;
+  const dx=bx-ax,dy=by-ay,horizontal=Math.abs(dx)>=Math.abs(dy);
+  const distance=Math.hypot(dx,dy),boost=Math.min(.32,distance/Math.max(to.w,1)*.16);
+  const w=mix(from.w,to.w,.55)*(horizontal?1+boost:1.025);
+  const h=mix(from.h,to.h,.55)*(horizontal?.95:1+Math.min(.16,boost));
+  const stretch={x:mix(ax,bx,.57)-w/2,y:mix(ay,by,.57)-h/2,w,h};
+  const settle={x:to.x+to.w*.015,y:to.y-to.h*.018,w:to.w*.985,h:to.h*1.036};
+  indicator.animate([
+   frame(from,to,0,'cubic-bezier(.2,.75,.3,1)'),
+   frame(stretch,to,.38,'cubic-bezier(.15,.85,.25,1)'),
+   frame(settle,to,.83,'ease-out'),
+   frame(to,to,1,'linear')
+  ],{duration:260,fill:'none'});
  }
  function sync(force=false){
   for(const name of names){
@@ -562,7 +568,7 @@ if(verifyCode)processVerification(verifyCode);
   const group=e.target.closest?.('.'+names.join(',.'));
   if(!group)return;
   const name=names.find(n=>group.classList.contains(n)),s=tracks.get(name);
-  if(s){s.snapshot=snapshot(s);if(s.snapshot)setTimeout(()=>{if(tracks.get(name)===s)delete s.snapshot},500)}
+  if(s){s.snapshot=snapshot(s);if(s.snapshot)setTimeout(()=>{if(tracks.get(name)===s)delete s.snapshot},300)}
  }
  document.addEventListener('click',remember,true);
  document.addEventListener('change',e=>{if(e.target.closest?.('.direction-switch'))sync()});
