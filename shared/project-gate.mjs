@@ -8,5 +8,3 @@ if(typeof data?.locked!=='boolean'){const r=await fetchStatus(endpoint,{headers:
 if(data.locked)return notice(true);const response=await env.ASSETS.fetch(request);if((response.headers.get('content-type')||'').includes('text/html')){const h=new Headers(response.headers);h.set('cache-control','no-store');return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h})}return response;
 }catch{return notice(false)}}}
 }
-
-export default makeGate("bitepilot");
