@@ -13,3 +13,6 @@ alter table sq_items add column if not exists password_hash text;
 create table if not exists sq_pages(id text primary key,status text not null check(status in ('open','off','maintenance')),message text not null default '');
 create table if not exists sq_unlocks(token_hash text primary key,item_id text not null,password_version text not null,expires_at timestamptz not null);
 create table if not exists sq_ad_codes(id uuid primary key default gen_random_uuid(),page text not null,title text not null,code text not null,height int not null,active boolean default true,created_at timestamptz default now());
+
+create table if not exists sq_cms(kind text not null,id text not null,data jsonb not null default '{}',deleted boolean not null default false,primary key(kind,id));
+create table if not exists sq_invites(id uuid primary key default gen_random_uuid(),email text not null,name text not null,role text not null check(role in ('user','admin')),token_hash text unique not null,expires_at timestamptz not null,used boolean not null default false,created_at timestamptz default now());
