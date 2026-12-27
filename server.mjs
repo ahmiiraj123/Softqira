@@ -19,7 +19,7 @@ for(const method of ['get','post','patch','delete'])app[method]=(path,...handler
  async function next(){const h=chain[i++];if(h)await h(req,res,next)}
  await next();return response||c.json({error:'No response'},500);
 });
-router.use('*',async(c,next)=>{const o=c.req.header('Origin');const allowed=new Set(['https://ahmiiraj123.github.io','https://softqira.pages.dev','https://softqira.com','https://www.softqira.com',process.env.SSO_ORIGIN].filter(Boolean));if(o&&!allowed.has(o))return c.json({error:'Origin not allowed'},403);if(o)c.header('Access-Control-Allow-Origin',o);c.header('Access-Control-Allow-Headers','Content-Type, Authorization, X-Tool-Grant');c.header('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');c.header('Cache-Control','no-store');c.header('Vary','Origin');c.header('X-Content-Type-Options','nosniff');if(c.req.method==='OPTIONS')return c.body(null,204);await next()});
+router.use('*',async(c,next)=>{const o=c.req.header('Origin');const allowed=new Set(['https://ahmiiraj123.github.io','https://softqira.pages.dev','https://softqira.com','https://www.softqira.com',process.env.SSO_ORIGIN,process.env.SSO_TOOLS_ORIGIN].filter(Boolean));if(o&&!allowed.has(o))return c.json({error:'Origin not allowed'},403);if(o)c.header('Access-Control-Allow-Origin',o);c.header('Access-Control-Allow-Headers','Content-Type, Authorization, X-Tool-Grant');c.header('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');c.header('Cache-Control','no-store');c.header('Vary','Origin');c.header('X-Content-Type-Options','nosniff');if(c.req.method==='OPTIONS')return c.body(null,204);await next()});
 router.onError((e,c)=>{console.error('Softqira API',e.code||e.name);return c.json({error:'Request could not be completed. Please try again.'},500)});
 const q=(sql,params=[])=>db.query(sql,params);
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -65,11 +65,11 @@ const requireAdmin=(req,res,next)=>req.user.role==='admin'?next():res.status(403
 async function session(u,res){let t=randomBytes(32).toString('hex');await q("insert into sq_sessions(token_hash,user_id,expires_at) values($1,$2,now()+interval '24 hours')",[hash(t),u.id]);res.json({token:t,user:publicUser(u)})}
 async function pass(p,salt){return (await scrypt(p,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024})).toString('hex')}
 
-const cfgSso=()=>({issuer:process.env.SSO_ISSUER,clientId:process.env.SSO_CLIENT_ID,resource:process.env.SSO_RESOURCE,redirectUri:process.env.SSO_REDIRECT_URI,jwksUrl:process.env.SSO_ISSUER+'/.well-known/jwks.json'});
+const cfgSso=(origin)=>({issuer:process.env.SSO_ISSUER,clientId:process.env.SSO_CLIENT_ID,resource:process.env.SSO_RESOURCE,redirectUri:origin===process.env.SSO_TOOLS_ORIGIN?process.env.SSO_TOOLS_REDIRECT_URI:process.env.SSO_REDIRECT_URI,jwksUrl:process.env.SSO_ISSUER+'/.well-known/jwks.json'});
 async function ssoSession(u,res){const t=randomBytes(32).toString('hex');await q("INSERT INTO sq_sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '1 hour')",[hash(t),u.id]);return res.json({token:t,user:publicUser(u)})}
 for(const path of ['start','finish','link','create'])app.post('/api/auth/softqira/'+path,rate,wrap(async(req,res)=>{
- if(process.env.SSO_ENABLED!=='true'||req.get('origin')!==process.env.SSO_ORIGIN)return res.status(403).json({error:'Softqira central sign-in not available for this address.'});
- const b=req.body,cfg=cfgSso();
+ if(process.env.SSO_ENABLED!=='true'||![process.env.SSO_ORIGIN,process.env.SSO_TOOLS_ORIGIN].filter(Boolean).includes(req.get('origin')))return res.status(403).json({error:'Softqira central sign-in not available for this address.'});
+ const b=req.body,cfg=cfgSso(req.get('origin'));
  try{
   if(path==='start')return res.json(await startAuthorization(db,cfg,b.binding));
   if(path==='finish'){
