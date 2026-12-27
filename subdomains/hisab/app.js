@@ -145,7 +145,9 @@ const API='https://br-round-glitter-bg50tjd5-hisab.compute.c-9.eu-central-1.aws.
 const KEY='hisab.family.session.v1',app=document.querySelector('#app'),modal=document.querySelector('#modal'),content=document.querySelector('#modal-content'),toast=document.querySelector('#toast');
 let session='';try{session=localStorage.getItem(KEY)||''}catch{}
 const launchParams=new URLSearchParams(location.search),launchView=launchParams.get('open');
-const initialView=()=>['activity','family','recurring','profile','admin'].includes(launchView)?launchView:'home';
+const initialView=()=>HisabRoutes.initial(location);
+function syncPageRoute(next,push=false){const path=HisabRoutes.target(location,next);if(!path||location.pathname===path)return;if(push){history.replaceState({hisabView:HisabRoutes.pathView(location)||initialView()},'',location.href);history.pushState({hisabView:next},'',path)}else history.replaceState({hisabView:next},'',path+location.search+location.hash);}
+function restoreSsoPage(){const v=HisabRoutes.safeView(sessionStorage.getItem('hisab_sso_return_view'));sessionStorage.removeItem('hisab_sso_return_view');if(v){view=v;syncPageRoute(v)}else view=initialView();}
 const ACTIVE_CIRCLE_KEY='hisab.active.circle.v8',circleIdPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 let launchCircle=circleIdPattern.test(launchParams.get('circle')||'')?launchParams.get('circle'):null,invitePrompted=false,refreshTask=null,switching=false;
 function savedCircle(){try{return localStorage.getItem(ACTIVE_CIRCLE_KEY)||null}catch{return null}}
@@ -180,14 +182,14 @@ async function api(action,payload={},token=session){
 function errorText(e){return e.name==='TimeoutError'||e.name==='AbortError'?'Connection timed out. Please retry.':e.message||'Unable to connect.'}
 
 const HISAB_SSO_ORIGIN='https://ahmiiraj123.github.io',HISAB_SSO_PATH='/Softqira/hisab/',HISAB_SSO_ISSUER='https://ep-spring-star-bhp21vck.neonauth.c-10.eu-central-1.aws.neon.tech';
-const canSso=()=>((location.origin===HISAB_SSO_ORIGIN&&(location.pathname===HISAB_SSO_PATH||location.pathname===HISAB_SSO_PATH+'index.html'))||(location.origin==='https://hisab.softqira.com'&&(location.pathname==='/'||location.pathname==='/index.html')));
+const canSso=()=>((location.origin===HISAB_SSO_ORIGIN&&(location.pathname===HISAB_SSO_PATH||location.pathname===HISAB_SSO_PATH+'index.html'))||(location.origin==='https://hisab.softqira.com'&&(location.pathname==='/'||location.pathname==='/index.html'||!!HisabRoutes.pathView(location))));
 async function startCentral(button=null,silent=false){
  if(!canSso()||busy||session)return;busy=true;if(button)button.disabled=true;
- try{const binding=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');sessionStorage.setItem('hisab_sso_binding',binding);if(silent)sessionStorage.setItem('hisab_sso_silent','1');else{sessionStorage.removeItem('hisab_sso_silent');sessionStorage.removeItem('hisab_sso_signedout')} 
+ try{const binding=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');sessionStorage.setItem('hisab_sso_binding',binding);sessionStorage.setItem('hisab_sso_return_view',HisabRoutes.pathView(location)||initialView());if(silent)sessionStorage.setItem('hisab_sso_silent','1');else{sessionStorage.removeItem('hisab_sso_silent');sessionStorage.removeItem('hisab_sso_signedout')} 
  const result=await api('sso_start',{binding},'');const u=new URL(result.url);if(u.origin!==HISAB_SSO_ISSUER||u.pathname!=='/neondb/auth/oauth2/authorize')throw Error('Invalid sign-in destination.');if(silent)u.searchParams.set('prompt','none');location.assign(u.href)}
  catch(e){sessionStorage.removeItem('hisab_sso_binding');busy=false;authScreen(silent?'':errorText(e))}
 }
-async function acceptCentral(r){if(!r.token)throw Error('Unable to open this account.');saveSession(r.token);sessionStorage.removeItem('hisab_sso_binding');view=initialView();await refresh(true);notify('Signed in with Softqira.')}
+async function acceptCentral(r){if(!r.token)throw Error('Unable to open this account.');saveSession(r.token);sessionStorage.removeItem('hisab_sso_binding');restoreSsoPage();await refresh(true);notify('Signed in with Softqira.')}
 function centralLink(grant,binding,create=false,error=''){
  let fields=create?'<label class="field">Your name<input name="name" autocomplete="name" maxlength="50" required></label><label class="field">Choose username<input name="username" autocomplete="username" minlength="3" maxlength="40" required></label>':'<label class="field">Existing Hisaab username or verified email<input name="username" autocomplete="username" maxlength="254" required></label><label class="field">Existing Hisaab password<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>';
  app.innerHTML='<main class="auth"><div class="auth-wrap"><div class="auth-hero">'+logo+'<h1>'+(create?'Create Hisaab profile':'Link existing Hisaab account')+'</h1><p>Your existing family circles, balances and access will stay unchanged.</p></div><div class="card auth-card"><form id="central-link-form" class="form">'+fields+'<div class="message error" role="alert" '+(error?'':'hidden')+'>'+esc(error)+'</div><button type="submit" class="button primary wide">'+(create?'Create profile':'Verify and link')+'</button></form><button type="button" class="button wide" id="central-switch">'+(create?'I have a Hisaab account':'I am new to Hisaab')+'</button><button type="button" class="button wide" id="central-cancel">Cancel</button></div></div></main>';
@@ -200,7 +202,7 @@ async function finishCentral(){
  const silent=sessionStorage.getItem('hisab_sso_silent')==='1';sessionStorage.removeItem('hisab_sso_silent');history.replaceState(null,'',location.pathname+location.hash);
  if(session){sessionStorage.removeItem('hisab_sso_binding');refresh(true);return}
  busy=true;try{if(!p.get('code')||!p.get('state')||p.has('error'))throw Error('Central sign-in was cancelled.');const result=await api('sso_finish',{binding,code:p.get('code'),state:p.get('state')},'');if(result.linkRequired&&result.grant)centralLink(result.grant,binding);else await acceptCentral(result);}
- catch(e){sessionStorage.removeItem('hisab_sso_binding');authScreen(silent?'':errorText(e))}finally{busy=false}
+ catch(e){sessionStorage.removeItem('hisab_sso_binding');restoreSsoPage();authScreen(silent?'':errorText(e))}finally{busy=false}
 }
 
 function authScreen(error=''){
@@ -426,6 +428,7 @@ var lastGlassView='';
 function render(){
  if(!data)return;
  if(view==='admin'&&!data.admin)view='profile';
+ syncPageRoute(view);
  if(!data.family&&view!=='profile'&&view!=='admin'&&view!=='notifications'){onboarding();return}
  const header=data.family?nav():'<header class="topbar"><div class="bar-inner">'+logo+'<div class="header-actions">'+inboxBell()+'<button class="button outline" data-view="home">Circles</button></div></div></header>';
  const animate=lastGlassView!==view;lastGlassView=view;
@@ -474,7 +477,7 @@ async function mutate(a,p={}){if(busy)return;busy=true;try{let result=await api(
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(await pwaClick(b))return;if(b.hasAttribute('data-close')){modal.close();return}if(b.dataset.auth){authMode=b.dataset.auth;authScreen();return}if(b.hasAttribute('data-refresh')){await refresh(true);return}if(b.hasAttribute('data-logout')){if(!await confirmAction('Sign out of Hisab on this device?'))return;try{if(session)await api('logout')}catch(e){if(!await confirmAction('The server could not revoke this session. Clear the local login anyway?'))return}await clearLocalPush();clearSession();sessionStorage.setItem('hisab_sso_signedout','1');authMode='login';if(canSso())location.assign('https://br-sweet-art-bhqxcw1e-accounts.compute.c-10.eu-central-1.aws.neon.tech/logout?return='+ (location.origin==='https://hisab.softqira.com'?'hisab-domain':'hisab'));else{authScreen();notify('Signed out.')}return}if(!data||switching)return;
 if(b.hasAttribute('data-inbox-index')){await openInboxItem(Number(b.dataset.inboxIndex));return}
 if(b.hasAttribute('data-inbox-read')){await markInboxUpdatesRead();return}
-if(b.dataset.view&&['home','activity','family','profile','recurring','admin','notifications'].includes(b.dataset.view)){if(b.dataset.view==='admin'&&!data.admin)return;settingsDirty=false;view=b.dataset.view;filter='all';render();if(view==='admin')void loadAdmin();window.scrollTo(0,0);return}
+if(b.dataset.view&&['home','activity','family','profile','recurring','admin','notifications'].includes(b.dataset.view)){if(b.dataset.view==='admin'&&!data.admin)return;settingsDirty=false;view=b.dataset.view;filter='all';syncPageRoute(view,true);render();if(view==='admin')void loadAdmin();window.scrollTo(0,0);return}
 if(!data.family)return;
 if(b.hasAttribute('data-add-member')){
  showModal('Add a family member','<form class="form" id="add-member-form"><label class="field">Exact Hisaab username<input name="username" required minlength="3" maxlength="40" autocomplete="off" placeholder="username"></label><p class="small muted">Only add someone who agrees to join. They will be able to see this family ledger.</p><button type="submit" class="button primary wide">Add member</button></form>');
@@ -524,6 +527,7 @@ document.addEventListener('keydown',unlockPreferredSound,{capture:true});
 navigator.serviceWorker?.addEventListener?.('message',handleForegroundPush);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(r=>{pwaWorker=r}).catch(()=>{});
 async function processVerification(code){if(!code)return;try{await api('verify_email',{code},'');notify('Email verified successfully.');if(session)await refresh(true)}catch(e){notify(errorText(e))}}
+window.addEventListener('popstate',()=>{const next=HisabRoutes.pathView(location);if(!next)return;view=next;filter='all';settingsDirty=false;if(data){render();if(view==='admin')void loadAdmin();window.scrollTo(0,0)}else if(!session)authScreen()});
 window.addEventListener('hashchange',()=>{const p=new URLSearchParams(location.hash.slice(1));const code=p.get('invite'),verification=p.get('verify');if(verification){history.replaceState(null,'',location.pathname+location.search);processVerification(verification);return}if(code&&/^[a-f0-9]{48,64}$/.test(code)){pendingInvite=code;try{sessionStorage.setItem(INVITE_KEY,code)}catch{}history.replaceState(null,'',location.pathname+location.search);invitePrompted=false;if(data?.family){circleDialog('join')}else if(data)onboarding();else{authMode='signup';authScreen()}}});
 void finishCentral();
 if(verifyCode)processVerification(verifyCode);
