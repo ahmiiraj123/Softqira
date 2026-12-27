@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
+import path from 'node:path';
+const canonical='https://www.softqira.com',expected={home:canonical+'/',tools:canonical+'/tools/',apps:canonical+'/apps',portfolio:canonical+'/portfolio',about:canonical+'/portfolio#about'};
+const publicPages=['index.html','apps.html','portfolio.html','profile.html','central-login.html','tools/index.html','subdomains/tools/index.html','subdomains/tools/reel/index.html','reel/index.html'];
+test('all public page desktop and mobile navigation have the same five real destinations and owner-only admin',async()=>{
+ for(const f of publicPages){
+ const text=await fs.readFile(f,'utf8');
+ for(const label of ['Main navigation','Mobile navigation']){
+   const nav=text.match(new RegExp('<nav[^>]*aria-label="'+label+'"[^>]*>[\\s\\S]*?<\\/nav>'))?.[0];assert.ok(nav,f+' '+label);
+   const links=Array.from(nav.matchAll(/<a\b([^>]*)>/g),m=>m[1]);
+   for(const [key,href] of Object.entries(expected))assert.ok(links.some(a=>a.includes('data-site-nav="'+key+'"')&&a.includes('href="'+href+'"')),f+' '+label+' '+key);
+   assert.equal(links.filter(a=>a.includes('data-site-nav=')).length,5,f+' '+label);
+   assert.ok(links.some(a=>a.includes('data-owner-nav')&&a.includes('hidden')&&a.includes('https://admin.softqira.com/')),f+' '+label+' owner');
+ }
+ }
+});
+test('all admin headers retain admin separation and provide a direct Back to Home link',async()=>{
+ const admin=['admin.html',...(await fs.readdir('subdomains/admin')).filter(f=>f.endsWith('.html')).map(f=>path.join('subdomains/admin',f))];
+ for(const f of admin){const html=await fs.readFile(f,'utf8');const h=html.match(/<header\b[\s\S]*?<\/header>/)?.[0];assert.ok(h,f);assert.match(h,/href="https:\/\/www\.softqira\.com\/"[^>]*>Back to Home<\/a>/);assert.match(h,/id="account"/);assert.doesNotMatch(h,/data-site-nav=/);}
+});
+test('route-based active selection handles direct reload, profile, and About hash/aliases',async()=>{
+ const src=await fs.readFile('shared/auth/platform.js','utf8');const start=src.indexOf('function publicNavRoute('),end=src.indexOf('function updatePublicNav(',start);assert.ok(start>=0&&end>start);
+ const c={};vm.runInNewContext(src.slice(start,end)+'\nthis.route=publicNavRoute;',c);
+ for(const [pathname,hash,origin,result] of [['/','',canonical,'home'],['/tools/','',canonical,'tools'],['/tools/reel','',canonical,'tools'],['/apps.html','',canonical,'apps'],['/portfolio','#services',canonical,'portfolio'],['/portfolio.html','#about',canonical,'about'],['/portfolio','#founder',canonical,'about'],['/about.html','',canonical,'about'],['/profile','',canonical,null],['/central-login','',canonical,null],['/','', 'https://tools.softqira.com','tools'],['/Softqira/apps.html','','https://ahmiiraj123.github.io','apps']])assert.equal(c.route(pathname,hash,origin),result,pathname+hash);
+ assert.match(src,/addEventListener\('hashchange',updatePublicNav\)/);
+ assert.match(src,/querySelectorAll\('\[data-owner-nav\]'\)/);
+});
+test('branding favicon upload/remove controls and field-specific patch preserve current logo',async()=>{
+ for(const f of ['admin.html','subdomains/admin/index.html','subdomains/admin/admin.html','subdomains/admin/tools-admin.html']){const s=await fs.readFile(f,'utf8');assert.match(s,/name="favicon" type="hidden"/);assert.match(s,/id="favicon-upload" type="file"/);assert.match(s,/id="favicon-preview"/);assert.match(s,/id="favicon-remove"/);}
+ const src=await fs.readFile('subdomains/admin/assets/admin.js','utf8');const start=src.indexOf('function brandingPayload('),end=src.indexOf('function renderFaviconPreview(',start);assert.ok(start>=0&&end>start);
+ const ctx={};vm.runInNewContext(src.slice(start,end)+'\nthis.payload=brandingPayload;',ctx);
+ const base={logo:'original-logo',favicon:'original-icon'};
+ const onlyIcon=ctx.payload({name:'Softqira',logo:base.logo,favicon:'new-icon'},base);assert.equal(onlyIcon.logo,undefined);assert.equal(onlyIcon.favicon,'new-icon');
+ const remove=ctx.payload({name:'Softqira',logo:base.logo,favicon:''},base);assert.equal(remove.logo,undefined);assert.equal(remove.favicon,null);
+ const onlyLogo=ctx.payload({name:'Softqira',logo:'new-logo',favicon:base.favicon},base);assert.equal(onlyLogo.logo,'new-logo');assert.equal(onlyLogo.favicon,undefined);
+});
+test('favicon accepts only bounded PNG data, not external tracking URLs',async()=>{
+ const src=await fs.readFile('shared/auth/platform.js','utf8');const start=src.indexOf('function validBrandFavicon('),end=src.indexOf('function applyFavicon(',start);assert.ok(start>=0&&end>start);
+ const ctx={atob};vm.runInNewContext(src.slice(start,end)+'\nthis.valid=validBrandFavicon;',ctx);
+ const png='data:image/png;base64,'+Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]).toString('base64');assert.equal(ctx.valid(png),png);
+ for(const raw of [null,'https://other.example/icon.png','data:image/png;base64,YQ==','data:image/jpeg;base64,YQ==','data:image/png;base64,'+'A'.repeat(40000)])assert.equal(ctx.valid(raw),null);
+});

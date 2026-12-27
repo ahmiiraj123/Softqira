@@ -11,3 +11,13 @@
 
 /* Database branding: never flash the embedded legacy logo before the API responds. */
 .brand>svg{display:none!important}.brand>img{display:block;flex:none}
+
+/* Identical public navigation and owner-only Admin links at every width. */
+#owner-nav[hidden],[data-owner-nav][hidden]{display:none!important}
+.top .shell:has(.sq-public-nav){gap:clamp(10px,2vw,23px)}.top nav.sq-public-nav{display:flex;align-items:center;gap:clamp(7px,1.2vw,18px);min-width:0;flex:1}.top nav.sq-public-nav a{white-space:nowrap;font-size:clamp(.74rem,1.5vw,.88rem);padding:7px 0}.top nav.sq-public-nav a.active{color:var(--cyan);font-weight:800}
+.mobile.sq-public-nav a{min-width:0;flex:1;text-align:center;white-space:nowrap}.mobile.sq-public-nav a.active{color:var(--cyan);font-weight:800}
+.sq-admin-header .shell{gap:clamp(10px,2vw,24px)}.sq-admin-header .admin-back-home{margin-inline-start:auto;white-space:nowrap;min-height:42px;display:inline-flex;align-items:center}.sq-admin-header #account{margin-inline-start:0!important;margin-left:0!important}
+.brand-favicon-controls{display:flex;align-items:center;gap:14px;margin:12px 0 17px;min-height:52px}.brand-favicon-controls #favicon-preview{display:flex;align-items:center;min-width:52px;min-height:48px}.brand-favicon-controls img{width:48px;height:48px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#0c1423;padding:5px}
+@media(max-width:900px){.top .shell:has(.sq-public-nav){height:64px;justify-content:space-between}.top nav.sq-public-nav{display:none}.mobile.sq-public-nav{display:flex;position:fixed;bottom:0;left:0;right:0;justify-content:space-around;background:#0b1222f5;backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:9px 7px max(9px,env(safe-area-inset-bottom));z-index:10}.mobile.sq-public-nav a{display:grid;justify-items:center;gap:3px;color:var(--muted);font-size:11px}.mobile.sq-public-nav a.active{color:var(--cyan)}.mobile.sq-public-nav svg{width:21px;height:21px}body:has(.mobile.sq-public-nav){padding-bottom:calc(70px + env(safe-area-inset-bottom))}}
+@media(max-width:480px){.sq-admin-header .shell{gap:7px}.sq-admin-header .eyebrow{display:none}.sq-admin-header .brand{white-space:nowrap}.sq-admin-header .admin-back-home{font-size:.75rem;padding-inline:9px}.mobile.sq-public-nav a{font-size:10px}}
+@media(max-width:350px){.mobile.sq-public-nav{padding-inline:3px}.mobile.sq-public-nav a{font-size:9px}}
