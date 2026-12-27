@@ -159,3 +159,19 @@ body.sq-admin-page{
 
 /* Align every menu row and icon in one consistent left column. */
 .sq-admin-page .admin-nav{align-items:stretch;text-align:left}.sq-admin-page .admin-nav a{width:100%;align-self:stretch;justify-content:flex-start;text-align:left;margin-inline:0}.sq-admin-page .admin-nav-label{align-self:stretch;text-align:left}
+
+/* Private enquiries inbox, aligned with the control centre. */
+.sq-admin-page .enquiry-panel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--admin-line);border-radius:12px;background:#111d30;padding:10px 13px;margin:12px 0}
+.sq-admin-page .enquiry-panel-toolbar p{margin:0;color:var(--admin-muted);font-size:.87rem}
+.sq-admin-page .enquiry-card{grid-template-columns:1fr;align-items:start;gap:11px}
+.sq-admin-page .enquiry-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sq-admin-page .enquiry-message{white-space:pre-wrap;overflow-wrap:anywhere;color:#deeafd;background:#0e1b2c;border:1px solid var(--admin-line);padding:11px 13px;border-radius:11px;font-size:.93rem;margin:0;line-height:1.5}
+.sq-admin-page .enquiry-details{border:1px solid var(--admin-line);border-radius:10px;padding:9px 12px;min-width:0}
+.sq-admin-page .enquiry-details summary{cursor:pointer;color:var(--admin-cyan);font-weight:700;font-size:.86rem;padding:5px 0}
+.sq-admin-page .enquiry-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:9px 0 0}
+.sq-admin-page .enquiry-detail-grid div{min-width:0}.sq-admin-page .enquiry-detail-grid dt{font-size:.74rem;color:var(--admin-muted)}.sq-admin-page .enquiry-detail-grid dd{font-size:.87rem;white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 0}
+.sq-admin-page .enquiry-card-controls{display:flex;flex-wrap:wrap;align-items:end;gap:9px;min-width:0}
+.sq-admin-page .enquiry-card-controls .field{margin:0;min-width:145px}.sq-admin-page .enquiry-card-controls .btn{margin:0;height:42px}
+.sq-admin-page .enquiry-card-controls .small{color:var(--admin-muted);font-size:.8rem;padding:9px 0;overflow-wrap:anywhere}
+.sq-admin-page #enquiry-load-more{margin-top:13px}
+@media(max-width:560px){.sq-admin-page .enquiry-detail-grid{grid-template-columns:1fr}.sq-admin-page .enquiry-card-controls label{flex:1}.sq-admin-page .enquiry-card-controls .btn{height:auto;min-height:44px}}

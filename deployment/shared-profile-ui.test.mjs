@@ -23,7 +23,7 @@ async function setup(origin='https://www.softqira.com') {
   const account=makeNode(),owner=makeNode(),store=new Map([['sq_session','test-session']]),requests=[],loc={origin,pathname:'/',search:'',hash:'',assign(v){this.next=v}};
   const doc={currentScript:{src:origin+'/assets/platform.js'},querySelector(s){return s==='#account'?account:s==='#owner-nav'?owner:null;},createElement:makeNode,addEventListener(){},querySelectorAll(){return []}};
   let profile={name:'Ada Test',username:'adatest',email:'ada@example.test',phone:'+440000000000',photo:'data:image/jpeg;base64,YQ=='};
-  const context=vm.createContext({document:doc,window:{},location:loc,URL,URLSearchParams,sessionStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},AbortSignal,fetch:async(url,opts)=>{requests.push({url,opts});if(url.endsWith('/me'))return {ok:true,json:async()=>({user:{name:'Ada',role:'admin',email:'ada@example.test'}})};
+  const context=vm.createContext({document:doc,window:{},location:loc,URL,URLSearchParams,sessionStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},AbortSignal,Headers,fetch:async(url,opts)=>{requests.push({url,opts});if(url.endsWith('/me'))return {ok:true,json:async()=>({user:{name:'Ada',role:'admin',email:'ada@example.test'}})};
     if(url.endsWith('/profile')){if(opts.method==='PATCH')profile={...profile,...JSON.parse(opts.body)};return {ok:true,json:async()=>({profile})}}
     return {ok:true,json:async()=>({})};},console:{warn(){}}});
   vm.runInContext(await fs.readFile('shared/auth/platform.js','utf8'),context);
@@ -35,11 +35,12 @@ test('authenticated shared profile fetch and mutation keep bearer auth, photo an
   const p=await S.getProfile();
   assert.equal(p.name,'Ada Test');
   assert.equal(account.children[0].src,'data:image/jpeg;base64,YQ==');
-  assert.equal(owner.hidden,false);
+  assert.equal(owner.hidden,true); // Admin access is through the dedicated profile card, not public navigation.
+  assert.equal(S.user.role,'admin');
   await S.saveProfile({name:'Ada Updated',photo:null});
   assert.equal(account.children[0].src,undefined);
   assert.equal(S.profile.name,'Ada Updated');
-  assert.equal(requests.find(r=>r.opts.method==='PATCH').opts.headers.Authorization,'Bearer test-session');
+  assert.equal(requests.find(r=>r.opts.method==='PATCH').opts.headers.get('Authorization'),'Bearer test-session');
   await S.openProfile();
   assert.equal(loc.next,'https://www.softqira.com/profile');
 });
@@ -47,4 +48,10 @@ test('untrusted profile-photo URL is never rendered',async()=>{
  const {S,account}=await setup();await S.check();
  await S.saveProfile({name:'Ada Test',photo:'https://evil.example/image.png'}).catch(()=>{});
  assert.ok(!account.children.some(n=>n.src==='https://evil.example/image.png'));
+});
+
+test('public catalog and appearance requests omit unnecessary auth and JSON headers',async()=>{
+ const {S,requests}=await setup(); await S.api('/catalog'); await S.api('/branding/appearance'); await S.api('/pages/home'); await S.api('/me');
+ for(const r of requests.slice(0,3)){assert.equal(r.opts.headers.has('Authorization'),false);assert.equal(r.opts.headers.has('Content-Type'),false)}
+ assert.equal(requests[3].opts.headers.get('Authorization'),'Bearer test-session');
 });
