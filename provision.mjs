@@ -10,6 +10,7 @@ export function toolRoute(path){
  if(!m)throw Error('Use tools/name.html or tools/name/index.html.');
  const slug=appSlug(m[1].toLowerCase().replaceAll('_','-'));return '/'+slug;
 }
+export function effectiveDeployment(p){return p.latest_deployment?.is_skipped===true?p.canonical_deployment:p.latest_deployment}
 export async function provision(cfg,input,api){
  const slug=input.repo==='Softqira'&&input.slug==='hisab'?'hisab':appSlug(input.slug),domain=slug+'.softqira.com',project=String(input.project||'');
  if(!label.test(project)||['softqira','softqira-admin','kamyti-softqira'].includes(project))throw Error('Choose an approved standalone Pages project.');
@@ -17,7 +18,7 @@ export async function provision(cfg,input,api){
  const zone=await api('GET',zonePath);
  if(zone.name!=='softqira.com'||zone.status!=='active')throw Error('Cloudflare DNS is not active yet.');
  const p=await api('GET',projectPath);
- if(p.name!==project||p.subdomain!==project+'.pages.dev'||p.source?.config?.owner!==cfg.owner||p.latest_deployment?.latest_stage?.status!=='success')throw Error('Choose an approved project with a successful deployment.');
+ if(p.name!==project||p.subdomain!==project+'.pages.dev'||p.source?.config?.owner!==cfg.owner||effectiveDeployment(p)?.latest_stage?.status!=='success')throw Error('Choose an approved project with a successful deployment.');
  const dnsPath=zonePath+'/dns_records',records=await api('GET',dnsPath+'?name='+encodeURIComponent(domain));
  if(!Array.isArray(records)||records.some(r=>r.name!==domain))throw Error('DNS response could not be verified.');
  if(records.some(r=>r.type!=='CNAME'||r.content.replace(/\.$/,'')!==p.subdomain||r.proxied)||records.length>1)throw Error('Existing DNS record conflict. No records were overwritten.');

@@ -49,3 +49,4 @@ test('active matching records are idempotent and ready',async()=>{
  const r=await provision(cfg,{slug:'launch',project:'sample-app'},p.api);
  assert.equal(r.status,'active');assert.equal(p.calls.filter(x=>x[0]==='POST').length,0);
 });
+test('skipped unrelated push must not mask the successful deployed site',async()=>{const p=provider({project:{name:'sample-app',subdomain:'sample-app.pages.dev',source:{config:{owner:'ahmiiraj123'}},latest_deployment:{is_skipped:true,latest_stage:{status:'idle'}},canonical_deployment:{latest_stage:{status:'success'}}},domain:{name:'launch.softqira.com',status:'active',verification_data:{status:'active'},validation_data:{status:'active'}},existing:[{name:'launch.softqira.com',type:'CNAME',content:'sample-app.pages.dev',proxied:false}]});assert.equal((await provision(cfg,{slug:'launch',project:'sample-app'},p.api)).status,'active');assert.equal(p.calls.filter(x=>x[0]==='POST').length,0)});
