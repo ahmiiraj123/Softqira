@@ -18,7 +18,7 @@ for(const method of ['get','post','patch','delete'])app[method]=(path,...handler
  async function next(){const h=chain[i++];if(h)await h(req,res,next)}
  await next();return response||c.json({error:'No response'},500);
 });
-router.use('*',async(c,next)=>{const o=c.req.header('Origin');if(o&&o!=='https://ahmiiraj123.github.io')return c.json({error:'Origin not allowed'},403);c.header('Access-Control-Allow-Origin','https://ahmiiraj123.github.io');c.header('Access-Control-Allow-Headers','Content-Type, Authorization, X-Tool-Grant');c.header('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');c.header('Cache-Control','no-store');c.header('Vary','Origin');c.header('X-Content-Type-Options','nosniff');if(c.req.method==='OPTIONS')return c.body(null,204);await next()});
+router.use('*',async(c,next)=>{const o=c.req.header('Origin');const allowed=new Set(['https://ahmiiraj123.github.io','https://softqira.pages.dev','https://softqira.com','https://www.softqira.com']);if(o&&!allowed.has(o))return c.json({error:'Origin not allowed'},403);if(o)c.header('Access-Control-Allow-Origin',o);c.header('Access-Control-Allow-Headers','Content-Type, Authorization, X-Tool-Grant');c.header('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');c.header('Cache-Control','no-store');c.header('Vary','Origin');c.header('X-Content-Type-Options','nosniff');if(c.req.method==='OPTIONS')return c.body(null,204);await next()});
 router.onError((e,c)=>{console.error('Softqira API',e.code||e.name);return c.json({error:'Request could not be completed. Please try again.'},500)});
 const q=(sql,params=[])=>db.query(sql,params);
 const hash=s=>createHash('sha256').update(s).digest('hex');
