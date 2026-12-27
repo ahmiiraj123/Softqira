@@ -201,8 +201,9 @@ async function ssoSession(id,db=pool){
  const k=token(),h=hash(k);await db.query(member?"INSERT INTO hisab.sessions(hash,member,expires_at) VALUES($1,$2,now()+interval '1 hour')":"INSERT INTO hisab.account_sessions(hash,account,expires_at) VALUES($1,$2,now()+interval '1 hour')",[h,id]);return {token:k}
 }
 async function ssoAction(req,b){
- const cfg={issuer:process.env.SSO_ISSUER,clientId:process.env.SSO_CLIENT_ID,resource:process.env.SSO_RESOURCE,redirectUri:process.env.SSO_REDIRECT_URI,jwksUrl:process.env.SSO_ISSUER+'/.well-known/jwks.json'};
- if(process.env.SSO_ENABLED!=='true'||req.headers.get('origin')!==process.env.SSO_ORIGIN)err('Softqira sign-in is unavailable on this address.',403);
+ const incoming=req.headers.get('origin'),isCustom=incoming==='https://hisab.softqira.com'&&process.env.SSO_CUSTOM_ORIGIN===incoming;
+ const cfg={issuer:process.env.SSO_ISSUER,clientId:process.env.SSO_CLIENT_ID,resource:process.env.SSO_RESOURCE,redirectUri:isCustom?process.env.SSO_CUSTOM_REDIRECT_URI:process.env.SSO_REDIRECT_URI,jwksUrl:process.env.SSO_ISSUER+'/.well-known/jwks.json'};
+ if(process.env.SSO_ENABLED!=='true'||(!isCustom&&incoming!==process.env.SSO_ORIGIN)||!cfg.redirectUri)err('Softqira sign-in is unavailable on this address.',403);
  await limit('sso-public',80);
  try{
   if(b.action==='sso_start')return startAuthorization(pool,cfg,b.binding);
@@ -503,7 +504,8 @@ err('Unknown action.',404)
 }
 export default {async fetch(req){
 const requestOrigin=req.headers.get('origin');
-const allowedOrigin=requestOrigin===process.env.SSO_ORIGIN?requestOrigin:origin;
+const customOrigin=requestOrigin==='https://hisab.softqira.com'&&process.env.SSO_CUSTOM_ORIGIN===requestOrigin;
+const allowedOrigin=requestOrigin===process.env.SSO_ORIGIN||customOrigin?requestOrigin:origin;
 const headers={'Access-Control-Allow-Origin':allowedOrigin,'Access-Control-Allow-Headers':'content-type,authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Vary':'Origin','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const respond=(value,status=200)=>Response.json(value,{status,headers});
 if(new URL(req.url).pathname==='/recurring-tick'){
@@ -511,7 +513,7 @@ if(new URL(req.url).pathname==='/recurring-tick'){
  const invocation=req.headers.get('x-neon-trigger-invocation-id');if(!invocation)return respond({error:'Trigger authentication required.'},401);
  try{const b=await req.json();if(b?.version!==1||b.invocation_id!==invocation||b.trigger?.type!=='schedule'||b.trigger?.name!=='hisab-recurring-hourly'||!b.data?.scheduled_at)return respond({error:'Invalid trigger delivery.'},401);const posted=await processDue();await Promise.all([flushMail(true),push.flush(true),whatsapp.flush(true)]);console.log('Hisab recurring scheduler completed',posted);return respond({ok:true,posted})}catch(e){console.error('Hisab recurring scheduler failed',e.code||e.name);return respond({error:'Recurring scheduler failed.'},500)}
 }
-if(requestOrigin&&requestOrigin!==origin&&requestOrigin!==process.env.SSO_ORIGIN)return respond({error:'Origin not permitted.'},403);
+if(requestOrigin&&requestOrigin!==origin&&requestOrigin!==process.env.SSO_ORIGIN&&!customOrigin)return respond({error:'Origin not permitted.'},403);
 if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
 if(req.method==='GET'){try{await pool.query('SELECT 1');return respond({ok:true,service:'Hisab',pushConfigured:push.ready,multiCircle:true,recurringPayments:true,profiles:true,adminPanel:true,notificationPreferences:true,fastSync:true,whatsappAppKeys:true,whatsappGatewayTest:true,notificationInbox:true,familyManagement:true})}catch{return respond({error:'Database temporarily unavailable.'},503)}}
 if(req.method!=='POST')return respond({error:'Method not allowed.'},405);

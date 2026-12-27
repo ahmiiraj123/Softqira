@@ -33,7 +33,7 @@ export function hostingConfig(cfg,job,meta,manifest){
 export async function prepareHosting(cfg,job,api,github=getRepoManifest){
  const {meta,manifest}=await github(job.repo,cfg.owner);
  const config=hostingConfig(cfg,job,meta,manifest),base='/accounts/'+cfg.account+'/pages/projects',path=base+'/'+job.project;
- const projects=await api('GET',base+'?per_page=100');
+ const projects=await api('GET',base);
  if(!Array.isArray(projects))throw Error('Cloudflare project list unavailable.');
  let p=projects.find(x=>x.name===job.project);
  if(!p){p=await api('POST',base,config);}

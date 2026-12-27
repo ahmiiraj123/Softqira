@@ -1,4 +1,5 @@
 import {repoName,publicRepos,prepareHosting} from './manifest.mjs';
+import {discoverMonorepo,prepareFolderHosting} from './monorepo.mjs';
 import {appSlug,provision,cloudflareClient} from './provision.mjs';
 import {startAuthorization,finishAuthorization,findLink,issueLinkGrant,consumeLinkGrant,linkVerified} from './identity.mjs';
 import { Hono } from 'hono';
@@ -47,8 +48,8 @@ async function discover(){
  if(refreshing)return refreshing;
  refreshing=(async()=>{try{
  const resp=await fetch('https://api.github.com/repos/ahmiiraj123/Softqira/git/trees/main?recursive=1',{headers:{'User-Agent':'Softqira catalog','Accept':'application/vnd.github+json'},signal:AbortSignal.timeout(7000)});if(!resp.ok)throw Error('GitHub catalog unavailable');
- const tree=await resp.json();cachedReels=[{name:'Founder intro',path:'reel/intro.html',id:'intro'},...tree.tree.filter(t=>t.type==='blob'&&/^reel\/templates\/[a-z0-9_-]+\.html$/i.test(t.path)).map(t=>({name:t.path.split('/').pop().replace(/\.html$/,'').replace(/[-_]/g,' '),path:t.path,id:t.path.split('/').pop().replace(/\.html$/,'')}))];let list=tree.tree.filter(t=>t.type==='blob'&&/^tools\/.+\.html$/.test(t.path)&&!/(?:\/_|\/(?:admin|login|settings)\.html$)/.test(t.path)).slice(0,100);
- const extra=await Promise.all(list.map(async t=>{try{const resp=await fetch('https://raw.githubusercontent.com/ahmiiraj123/Softqira/main/'+t.path.split('/').map(encodeURIComponent).join('/'),{signal:AbortSignal.timeout(5000)});if(!resp.ok)return null;const src=(await resp.text()).slice(0,30000);const meta=n=>{const tag=src.match(new RegExp('<meta\\s+[^>]*name=["\\\']'+n+'["\\\'][^>]*>','i'))?.[0];return tag?.match(/content=["']([^"']*)["']/i)?.[1]};if(meta('softqira-tool')==='false')return null;return {id:slug(t.path.replace(/^tools\//,'').replace(/\/index\.html$|\.html$/,'')),name:decode(src.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]||t.path.split('/').pop().replace('.html','')),description:decode(meta('description')||'Explore this Softqira tool.'),category:decode(meta('tool-category')||'Utilities'),path:t.path}}catch{return null}}));
+ const tree=await resp.json();cachedReels=[{name:'Founder intro',path:'reel/intro.html',id:'intro'},...tree.tree.filter(t=>t.type==='blob'&&/^reel\/templates\/[a-z0-9_-]+\.html$/i.test(t.path)).map(t=>({name:t.path.split('/').pop().replace(/\.html$/,'').replace(/[-_]/g,' '),path:t.path,id:t.path.split('/').pop().replace(/\.html$/,'')}))];let candidates=tree.tree.filter(t=>t.type==='blob'&&( /^tools\/[a-zA-Z0-9_-]+(?:\.html|\/index\.html)$/.test(t.path)||/^subdomains\/tools\/[a-zA-Z0-9_-]+(?:\.html|\/index\.html)$/.test(t.path))&&!/(?:\/_|\/(?:index|admin|login|settings|portfolio|about|reel)\.html$)/.test(t.path));const byRoute=new Map();for(const t of candidates){const normalized=t.path.replace(/^subdomains\/tools\//,'tools/');if(!byRoute.has(normalized)||t.path.startsWith('subdomains/'))byRoute.set(normalized,{...t,normalized})}let list=[...byRoute.values()].slice(0,100);
+ const extra=await Promise.all(list.map(async t=>{try{const resp=await fetch('https://raw.githubusercontent.com/ahmiiraj123/Softqira/main/'+t.path.split('/').map(encodeURIComponent).join('/'),{signal:AbortSignal.timeout(5000)});if(!resp.ok)return null;const src=(await resp.text()).slice(0,30000);const meta=n=>{const tag=src.match(new RegExp('<meta\\s+[^>]*name=["\\\']'+n+'["\\\'][^>]*>','i'))?.[0];return tag?.match(/content=["']([^"']*)["']/i)?.[1]};if(meta('softqira-tool')==='false')return null;return {id:slug(t.normalized.replace(/^tools\//,'').replace(/\/index\.html$|\.html$/,'')),name:decode(src.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]||t.path.split('/').pop().replace('.html','')),description:decode(meta('description')||'Explore this Softqira tool.'),category:decode(meta('tool-category')||'Utilities'),path:t.normalized,git:'https://github.com/ahmiiraj123/Softqira/edit/main/'+t.path.split('/').map(encodeURIComponent).join('/')} }catch{return null}}));
  cachedTools=[cachedTools[0],...extra.filter(Boolean)];await q('insert into sq_catalog_cache(id,tools) values(1,$1::jsonb) on conflict(id) do update set tools=excluded.tools',[JSON.stringify(cachedTools)]);
  }catch{let r=await q('select tools from sq_catalog_cache where id=1');if(r.rows[0]?.tools?.length)cachedTools=r.rows[0].tools}
  cacheTime=Date.now();return cachedTools})().finally(()=>refreshing=null);
@@ -171,7 +172,7 @@ app.get('/api/admin/hosting',wrap(async(req,res)=>{
  let hosting=[],zoneStatus='not configured',message='Cloudflare service access not configured.';
  if(cfReady()){
   try{
-   const api=cloudflareClient(process.env.SQ_CF_TOKEN),cfg=cfConfig(),[zone,pages]=await Promise.all([api('GET','/zones/'+cfg.zone),api('GET','/accounts/'+cfg.account+'/pages/projects?per_page=100')]);
+   const api=cloudflareClient(process.env.SQ_CF_TOKEN),cfg=cfConfig(),[zone,pages]=await Promise.all([api('GET','/zones/'+cfg.zone),api('GET','/accounts/'+cfg.account+'/pages/projects')]);
    zoneStatus=zone.status;hosting=(Array.isArray(pages)?pages:[]).filter(p=>p.source?.config?.owner===cfg.owner).map(p=>({name:p.name,repository:p.source.config.repo_name,subdomain:p.subdomain,domains:Array.isArray(p.domains)?p.domains.filter(v=>typeof v==='string'):[],status:p.latest_deployment?.latest_stage?.status||'not deployed',eligible:!['softqira','softqira-admin','kamyti-softqira'].includes(p.name)&&p.latest_deployment?.latest_stage?.status==='success'}));message=zoneStatus==='active'?'DNS ready. Select an already deployed Pages project.':'DNS activation pending.';
   }catch(e){zoneStatus='unavailable';message='Cloudflare could not be reached. Existing sites were not changed.';}
  }
@@ -182,8 +183,8 @@ async function runDomainJob(slug,actor){
  if(!claim)return (await q('SELECT slug,project,name,description,domain,status,error,updated_at,repo FROM sq_app_deployments WHERE slug=$1',[slug])).rows[0];
  try{
   if(!cfReady())throw Error('Cloudflare service access not configured.');
-  const api=cloudflareClient(process.env.SQ_CF_TOKEN);if(claim.repo){const zone=await api('GET','/zones/'+cfConfig().zone);if(zone.name!=='softqira.com'||zone.status!=='active')throw Error('Cloudflare DNS is not active yet.');const h=await prepareHosting(cfConfig(),claim,api);if(h.status!=='ready'){await q("UPDATE sq_app_deployments SET status='pending',error='Hosting build in progress.',lock_until=NULL,updated_at=now() WHERE slug=$1",[slug]);return (await q('SELECT slug,project,name,description,domain,status,error,updated_at,repo FROM sq_app_deployments WHERE slug=$1',[slug])).rows[0]}}
-  const result=await provision(cfConfig(),{slug:claim.slug,project:claim.project},api);
+  const api=cloudflareClient(process.env.SQ_CF_TOKEN);if(claim.repo){const zone=await api('GET','/zones/'+cfConfig().zone);if(zone.name!=='softqira.com'||zone.status!=='active')throw Error('Cloudflare DNS is not active yet.');const h=await (claim.repo==='Softqira'?prepareFolderHosting(cfConfig(),claim,api):prepareHosting(cfConfig(),claim,api));if(h.status!=='ready'){await q("UPDATE sq_app_deployments SET status='pending',error='Hosting build in progress.',lock_until=NULL,updated_at=now() WHERE slug=$1",[slug]);return (await q('SELECT slug,project,name,description,domain,status,error,updated_at,repo FROM sq_app_deployments WHERE slug=$1',[slug])).rows[0]}}
+  const result=await provision(cfConfig(),{slug:claim.slug,project:claim.project,repo:claim.repo},api);
   if(result.status==='active'){
    const check=await fetch('https://'+result.domain+'/',{method:'GET',redirect:'manual',signal:AbortSignal.timeout(12000)});if(check.status>=400)throw Error('HTTPS endpoint not ready; retry after certificate and app are ready.');
    const c=await db.connect();try{await c.query('BEGIN');
@@ -209,21 +210,38 @@ app.post('/api/admin/hosting',wrap(async(req,res)=>{
  await audit(req.user.id,'Requested app domain',slug+'.softqira.com');res.json({job:await runDomainJob(slug,req.user.id)});
 }));
 app.post('/api/admin/hosting/:slug/retry',wrap(async(req,res)=>{
- if(!await ownerFresh(req,res))return;let slug;try{slug=appSlug(req.params.slug)}catch(e){return res.status(400).json({error:e.message})}
+ if(!await ownerFresh(req,res))return;let slug;try{slug=req.params.slug==='hisab'&&(await q("SELECT 1 FROM sq_app_deployments WHERE slug='hisab' AND repo='Softqira'")).rowCount?'hisab':appSlug(req.params.slug)}catch(e){return res.status(400).json({error:e.message})}
  if(!cfReady())return res.status(503).json({error:'Cloudflare service access is not configured.'});
  if(!(await q('SELECT 1 FROM sq_app_deployments WHERE slug=$1',[slug])).rowCount)return res.status(404).json({error:'No matching job.'});
  res.json({job:await runDomainJob(slug,req.user.id)});
 }));
 
 
+async function queueFolderJobs(){
+ if(process.env.SQ_AUTO_FOLDERS!=='true'||!cfReady())return {queued:0,disabled:true};
+ const owners=(await q("SELECT u.id FROM sq_users u JOIN softqira_sso.profiles p ON p.user_id=u.id JOIN neon_auth.\"user\" n ON n.id::text=u.id::text WHERE u.role='admin' AND NOT u.banned AND u.email=$1 AND n.\"emailVerified\"=true",[process.env.OWNER_EMAIL||''])).rows;
+ if(owners.length!==1)throw Error('Verified platform owner not found.');
+ const owner=owners[0].id,folders=await discoverMonorepo(),api=cloudflareClient(process.env.SQ_CF_TOKEN),zone=await api('GET','/zones/'+cfConfig().zone);
+ if(zone.name!=='softqira.com'||zone.status!=='active')return {queued:0,blocked:'DNS zone inactive'};
+ let count=0;
+ for(const slug of folders){if(count>=3)break;if(projects.some(x=>x.id===slug)||(await q("SELECT 1 FROM sq_app_deployments WHERE slug=$1 UNION ALL SELECT 1 FROM sq_cms WHERE kind='project' AND id=$1",[slug])).rowCount)continue;
+ const domain=slug+'.softqira.com',records=await api('GET','/zones/'+cfConfig().zone+'/dns_records?name='+encodeURIComponent(domain));
+ if(!Array.isArray(records)||records.length!==0)continue;
+ const row=await q("INSERT INTO sq_app_deployments(slug,project,name,description,domain,created_by,repo) VALUES($1,$2,$3,$4,$5,$6,'Softqira') ON CONFLICT DO NOTHING RETURNING slug",[slug,'sq-'+slug,slug.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '),'Published from the Softqira monorepo.',domain,owner]);
+ if(row.rowCount){count++;await audit(owner,'Automatic folder launch requested',domain);}
+ }return {queued:count,scanned:folders.length};
+}
+app.post('/api/admin/hosting/scan-folders',wrap(async(req,res)=>{if(!await ownerFresh(req,res))return;const result=await queueFolderJobs();res.json(result)}));
+
 router.post('/internal/hosting-tick/:proof',async c=>{
  const supplied=c.req.param('proof')||'',expected=process.env.SQ_JOB_TICK_HASH||'';
  if(!/^[a-f0-9]{64}$/.test(supplied)||! /^[a-f0-9]{64}$/.test(expected)||!timingSafeEqual(Buffer.from(hash(supplied),'hex'),Buffer.from(expected,'hex'))||!c.req.header('x-neon-trigger-invocation-id'))return c.json({error:'Not found'},404);
  console.log('Softqira hosting reconciliation authorized');
  if(!cfReady())return c.json({ok:true,processed:0});
+ let scan={queued:0};try{scan=await queueFolderJobs();console.log('Softqira folder scan completed',JSON.stringify(scan))}catch(e){console.warn('Softqira folder scan unavailable',String(e.message||'').slice(0,120))}
  const batch=(await q("SELECT j.slug,j.created_by FROM sq_app_deployments j JOIN sq_users u ON u.id=j.created_by WHERE j.status='pending' AND j.created_at>now()-interval '48 hours' AND (j.lock_until IS NULL OR j.lock_until<now()) AND u.role='admin' AND NOT u.banned AND u.email=$1 ORDER BY j.updated_at LIMIT 3",[process.env.OWNER_EMAIL||''])).rows;
  let processed=0;for(const j of batch){await runDomainJob(j.slug,j.created_by);processed++;}
- return c.json({ok:true,processed});
+ return c.json({ok:true,processed,foldersQueued:scan.queued});
 });
 
 export default router;

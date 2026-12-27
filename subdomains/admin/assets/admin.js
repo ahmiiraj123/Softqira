@@ -24,6 +24,8 @@ function renderAppDirectory(c){
  }
 }
 let hostingPolling=null,hostingCurrent=null;
+const scanButton=document.getElementById('scan-folders');if(scanButton)scanButton.onclick=async()=>{scanButton.disabled=true;try{const r=await S.api('/admin/hosting/scan-folders',{method:'POST',body:'{}'});$('hosting-message').textContent=r.disabled?'Folder publishing disabled.':'Folder scan complete · '+(r.queued||0)+' new app(s) queued.';await loadHosting()}catch(e){$('hosting-message').textContent=e.message}finally{scanButton.disabled=false}};
+
 function refreshHostingMode(){const form=$('hosting-form'),mode=$('hosting-mode')?.value;const repo=mode==='repo';$('hosting-repo-field').hidden=!repo;$('hosting-existing-field').hidden=repo;$('hosting-repo').required=repo;$('hosting-project').required=!repo;const h=hostingCurrent;form.querySelector('button[type=submit]').disabled=!(h?.configured&&h.owner&&h.zoneStatus==='active'&&(repo||$('hosting-project').options.length>1));}
 $('hosting-mode').onchange=refreshHostingMode;
 $('hosting-load-repos').onclick=async()=>{const b=$('hosting-load-repos');b.disabled=true;try{const r=await S.api('/admin/hosting/repositories');let l=$('hosting-repo-list');l.replaceChildren();for(const x of r.repositories||[]){let o=el('option','');o.value=x.name;l.append(o)}$('hosting-message').textContent='Repository list loaded.'}catch(e){$('hosting-message').textContent=e.message}finally{b.disabled=false}};

@@ -11,7 +11,7 @@ export function toolRoute(path){
  const slug=appSlug(m[1].toLowerCase().replaceAll('_','-'));return '/'+slug;
 }
 export async function provision(cfg,input,api){
- const slug=appSlug(input.slug),domain=slug+'.softqira.com',project=String(input.project||'');
+ const slug=input.repo==='Softqira'&&input.slug==='hisab'?'hisab':appSlug(input.slug),domain=slug+'.softqira.com',project=String(input.project||'');
  if(!label.test(project)||['softqira','softqira-admin','kamyti-softqira'].includes(project))throw Error('Choose an approved standalone Pages project.');
  const zonePath='/zones/'+cfg.zone,projectPath='/accounts/'+cfg.account+'/pages/projects/'+project;
  const zone=await api('GET',zonePath);
