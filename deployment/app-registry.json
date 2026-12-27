@@ -9,11 +9,10 @@
     "gym",
     "bloodlink",
     "bitepilot",
-    "barberz"
-  ],
-  "migrationPending": [
+    "barberz",
     "callroom",
     "by-tahira-booking"
   ],
+  "migrationPending": [],
   "automatic": "Every new valid first-level subdomain folder with index.html is eligible. Apps listed as existing are either already connected or intentionally independent; don't automatically provision independent apps. Existing pending apps await origin checks."
 }
