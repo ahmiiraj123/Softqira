@@ -1,0 +1,6 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://ep-delicate-math-bgpnb89w.neonauth.c-9.eu-central-1.aws.neon.tech https://br-steep-rice-bgu8a7i3-gymapi.compute.c-9.eu-central-1.aws.neon.tech; frame-src https://ep-delicate-math-bgpnb89w.neonauth.c-9.eu-central-1.aws.neon.tech; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'

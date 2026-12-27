@@ -11,7 +11,6 @@
     "barberz",
     "schools",
     "bitepilot",
-    "gym",
     "callroom"
   ],
   "automatic": "Every new valid first-level folder inside subdomains with index.html is eligible. Existing imported apps retain app-specific authentication and databases; pending entries await origin and build checks."
