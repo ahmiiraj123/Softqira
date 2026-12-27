@@ -580,3 +580,26 @@ dialog::backdrop{background:#060917a6;backdrop-filter:blur(9px);-webkit-backdrop
  .chevron{transition:transform .22s var(--ease-out)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* v17: shared elastic glass selection. Absolute indicator preserves the rounded track geometry. */
+.bottom-nav{border-radius:999px;overflow:hidden}
+.bottom-nav button:not(.nav-add),.bottom-nav button.active{border-radius:999px}
+.desktop-nav,.currency,.tabs{position:relative;isolation:isolate}
+.filters,.direction-switch{position:relative;isolation:isolate}
+.liquid-track>.liquid-indicator{position:absolute;display:block;pointer-events:none;z-index:0;border-radius:999px;box-sizing:border-box;background:var(--violet-glass);border:1px solid #e1d5ff70;box-shadow:inset 0 1px 2px #fff8,0 2px 9px #aa8cf83b;will-change:left,top,width,height}
+.liquid-track>button,.liquid-track>label{z-index:1;position:relative}
+.liquid-track>button:not(.nav-add){border:1px solid transparent;border-radius:999px}
+.liquid-track>button.selected,.liquid-track>button.active{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:#171127}
+.bottom-nav.liquid-track>.liquid-indicator{background:linear-gradient(145deg,#7d69bd9c,#44375c9e);border:1px solid #d7c7ff52;box-shadow:inset 0 1px 2px #f6eaff55,0 2px 8px #09091c30}
+.bottom-nav.liquid-track>button.active{color:#fbf6ff}
+.bottom-nav.liquid-track>.nav-add{z-index:2}
+.direction-switch.liquid-track>label>span{border-radius:999px}
+.direction-switch.liquid-track>label>input:checked+span{background:transparent;border-color:transparent;box-shadow:none;color:#171127}
+.direction-switch.liquid-track>.liquid-indicator{box-shadow:inset 0 1px 2px #fff8,0 2px 9px #aa8cf833}
+.direction-switch span{border-radius:999px}
+@media(prefers-reduced-motion:no-preference){
+ .liquid-track>button:not(.nav-add):active{transform:scale(.97,.93)}
+ .pref-switch:before{transition:transform .34s cubic-bezier(.22,.9,.25,1.15),width .22s ease}
+ .pref-switch:active:not(:disabled):before{width:24px}
+ .pref-switch:checked:active:not(:disabled):before{transform:translateX(14px)}
+}

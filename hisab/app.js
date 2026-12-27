@@ -501,3 +501,76 @@ async function processVerification(code){if(!code)return;try{await api('verify_e
 window.addEventListener('hashchange',()=>{const p=new URLSearchParams(location.hash.slice(1));const code=p.get('invite'),verification=p.get('verify');if(verification){history.replaceState(null,'',location.pathname+location.search);processVerification(verification);return}if(code&&/^[a-f0-9]{48,64}$/.test(code)){pendingInvite=code;try{sessionStorage.setItem(INVITE_KEY,code)}catch{}history.replaceState(null,'',location.pathname+location.search);invitePrompted=false;if(data?.family){circleDialog('join')}else if(data)onboarding();else{authMode='signup';authScreen()}}});
 if(session)refresh(true);else authScreen();
 if(verifyCode)processVerification(verifyCode);
+
+
+// Liquid selection indicator: preserve the previous position across app re-renders.
+(()=>{
+ const names=['bottom-nav','desktop-nav','currency','tabs','filters','direction-switch'];
+ const tracks=new Map(), reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const rect=(el)=>({x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight});
+ const near=(a,b)=>a&&b&&['x','y','w','h'].every(k=>Math.abs(a[k]-b[k])<.75);
+ const frame=(r,offset,easing)=>({left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',offset,easing});
+ const mix=(a,b,t)=>a+(b-a)*t;
+ function snapshot(state){
+  if(!state?.indicator.isConnected||!state.group.offsetWidth)return null;
+  const i=state.indicator,g=state.group,ir=i.getBoundingClientRect(),gr=g.getBoundingClientRect();
+  return {x:ir.left-gr.left-g.clientLeft,y:ir.top-gr.top-g.clientTop,w:ir.width,h:ir.height};
+ }
+ function animate(indicator,from,to){
+  if(!from||near(from,to)||reduced.matches||!indicator.animate)return;
+  const ax=from.x,ar=ax+from.w,bx=to.x,br=bx+to.w;
+  const right=bx+to.w/2>=ax+from.w/2;
+  const horizontal=Math.abs(to.y-from.y)<Math.max(4,Math.min(to.h,from.h)/2);
+  const stretch=horizontal?{
+   x:right?mix(ax,bx,.20):mix(ax,bx,.78),
+   y:mix(from.y,to.y,.47),
+   w:right?mix(ar,br,.78)-mix(ax,bx,.20):mix(ar,br,.20)-mix(ax,bx,.78),
+   h:mix(from.h,to.h,.47)*.92
+  }:{x:mix(ax,bx,.47),y:mix(from.y,to.y,.47),w:mix(from.w,to.w,.47)*1.06,h:mix(from.h,to.h,.47)};
+  const settle={x:mix(ax,bx,.95),y:mix(from.y,to.y,.95),w:to.w*1.025,h:to.h*.98};
+  indicator.animate([frame(from,0,'cubic-bezier(.22,.75,.2,1)'),frame(stretch,.38,'cubic-bezier(.2,.8,.2,1)'),frame(settle,.79,'ease-out'),frame(to,1,'linear')],{duration:440,fill:'none'});
+ }
+ function sync(force=false){
+  for(const name of names){
+   const group=document.querySelector('.'+name);
+   const old=tracks.get(name);
+   if(!group||!group.offsetWidth){tracks.delete(name);continue}
+   const direction=name==='direction-switch',nav=name.endsWith('-nav');
+   const choices=Array.from(group.children).filter(el=>direction?el.matches('label'):el.matches('button:not(.nav-add)'));
+   const chosen=choices.find(el=>direction?el.querySelector('input:checked'):el.matches('.active,.selected'));
+   for(const el of choices){
+    if(!direction){
+     const attr=nav?'aria-current':'aria-pressed';
+     if(nav){if(el===chosen)el.setAttribute(attr,'page');else el.removeAttribute(attr)}
+     else el.setAttribute(attr,el===chosen?'true':'false');
+    }
+   }
+   if(!chosen){group.querySelector(':scope > .liquid-indicator')?.remove();group.classList.remove('liquid-track');tracks.delete(name);continue}
+   group.classList.add('liquid-track');
+   const target=rect(chosen),key=choices.indexOf(chosen);
+   let indicator=group.querySelector(':scope > .liquid-indicator');
+   if(indicator&&old?.group===group&&old?.key===key&&near(old.target,target)&&!force)continue;
+   const same=old&&old.key===key,from=old?.snapshot||snapshot(old)||old?.target;
+   if(!indicator){indicator=document.createElement('span');indicator.className='liquid-indicator';indicator.setAttribute('aria-hidden','true');group.prepend(indicator)}
+   indicator.getAnimations?.().forEach(a=>a.cancel());
+   Object.assign(indicator.style,{left:target.x+'px',top:target.y+'px',width:target.w+'px',height:target.h+'px'});
+   tracks.set(name,{group,indicator,key,target});
+   if(!force&&!same)animate(indicator,from,target);
+  }
+ }
+ function remember(e){
+  const group=e.target.closest?.('.'+names.join(',.'));
+  if(!group)return;
+  const name=names.find(n=>group.classList.contains(n)),s=tracks.get(name);
+  if(s){s.snapshot=snapshot(s);if(s.snapshot)setTimeout(()=>{if(tracks.get(name)===s)delete s.snapshot},500)}
+ }
+ document.addEventListener('click',remember,true);
+ document.addEventListener('change',e=>{if(e.target.closest?.('.direction-switch'))sync()});
+ const observer=new MutationObserver(records=>{
+  if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&!n.matches('.liquid-indicator'))))sync();
+ });
+ observer.observe(document.body,{childList:true,subtree:true});
+ window.addEventListener('resize',()=>sync(true),{passive:true});
+ reduced.addEventListener?.('change',()=>sync(true));
+ sync();
+})();
