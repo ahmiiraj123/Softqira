@@ -156,3 +156,6 @@ body.sq-admin-page{
 .sq-admin-page #favicon-preview{flex-wrap:wrap;justify-content:center;gap:7px;min-width:0}
 .sq-admin-page #favicon-preview small{font-size:.7rem;line-height:1.2}
 @media(max-width:560px){.sq-admin-page .brand-size-controls{grid-column:auto}.sq-admin-page .brand-size-grid{grid-template-columns:1fr}}
+
+/* Align every menu row and icon in one consistent left column. */
+.sq-admin-page .admin-nav{align-items:stretch;text-align:left}.sq-admin-page .admin-nav a{width:100%;align-self:stretch;justify-content:flex-start;text-align:left;margin-inline:0}.sq-admin-page .admin-nav-label{align-self:stretch;text-align:left}
