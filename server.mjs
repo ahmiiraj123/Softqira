@@ -1,4 +1,5 @@
-import {authorizeGithubPublisher} from './github-publisher.mjs';
+import {githubPublisherClaims} from './github-publisher.mjs';
+import {validateManifest} from './deployment/publisher-manifest.mjs';
 import {repoName,publicRepos,prepareHosting} from './manifest.mjs';
 import {discoverMonorepo,prepareFolderHosting} from './monorepo.mjs';
 import {appSlug,provision,cloudflareClient} from './provision.mjs';
@@ -48,6 +49,7 @@ async function discover(){
  if(Date.now()-cacheTime<300000)return cachedTools;
  if(refreshing)return refreshing;
  refreshing=(async()=>{try{
+ const stored=await q('SELECT manifest,commit_sha FROM sq_verified_publish_manifest WHERE id=1');if(stored.rows[0]){const m=validateManifest(stored.rows[0].manifest,stored.rows[0].commit_sha);cachedTools=m.tools;cachedReels=m.reels;cacheTime=Date.now();return cachedTools;}
  const resp=await fetch('https://api.github.com/repos/ahmiiraj123/Softqira/git/trees/main?recursive=1',{headers:{'User-Agent':'Softqira catalog','Accept':'application/vnd.github+json'},signal:AbortSignal.timeout(7000)});if(!resp.ok)throw Error('GitHub catalog unavailable');
  const tree=await resp.json();cachedReels=[{name:'Founder intro',path:'reel/intro.html',id:'intro'},...tree.tree.filter(t=>t.type==='blob'&&/^reel\/templates\/[a-z0-9_-]+\.html$/i.test(t.path)).map(t=>({name:t.path.split('/').pop().replace(/\.html$/,'').replace(/[-_]/g,' '),path:t.path,id:t.path.split('/').pop().replace(/\.html$/,'')}))];let candidates=tree.tree.filter(t=>t.type==='blob'&&( /^tools\/[a-zA-Z0-9_-]+(?:\.html|\/index\.html)$/.test(t.path)||/^subdomains\/tools\/[a-zA-Z0-9_-]+(?:\.html|\/index\.html)$/.test(t.path))&&!/(?:\/_|\/(?:index|admin|login|settings|portfolio|about|reel)\.html$)/.test(t.path));const byRoute=new Map();for(const t of candidates){const normalized=t.path.replace(/^subdomains\/tools\//,'tools/');if(!byRoute.has(normalized)||t.path.startsWith('subdomains/'))byRoute.set(normalized,{...t,normalized})}let list=[...byRoute.values()].slice(0,100);
  const extra=await Promise.all(list.map(async t=>{try{const resp=await fetch('https://raw.githubusercontent.com/ahmiiraj123/Softqira/main/'+t.path.split('/').map(encodeURIComponent).join('/'),{signal:AbortSignal.timeout(5000)});if(!resp.ok)return null;const src=(await resp.text()).slice(0,30000);const meta=n=>{const tag=src.match(new RegExp('<meta\\s+[^>]*name=["\\\']'+n+'["\\\'][^>]*>','i'))?.[0];return tag?.match(/content=["']([^"']*)["']/i)?.[1]};if(meta('softqira-tool')==='false')return null;return {id:slug(t.normalized.replace(/^tools\//,'').replace(/\/index\.html$|\.html$/,'')),name:decode(src.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]||t.path.split('/').pop().replace('.html','')),description:decode(meta('description')||'Explore this Softqira tool.'),category:decode(meta('tool-category')||'Utilities'),path:t.normalized,git:'https://github.com/ahmiiraj123/Softqira/edit/main/'+t.path.split('/').map(encodeURIComponent).join('/')} }catch{return null}}));
@@ -222,15 +224,16 @@ async function queueFolderJobs(){
  if(process.env.SQ_AUTO_FOLDERS!=='true'||!cfReady())return {queued:0,disabled:true};
  const owners=(await q("SELECT u.id FROM sq_users u JOIN softqira_sso.profiles p ON p.user_id=u.id JOIN neon_auth.\"user\" n ON n.id::text=u.id::text WHERE u.role='admin' AND NOT u.banned AND u.email=$1 AND n.\"emailVerified\"=true",[process.env.OWNER_EMAIL||''])).rows;
  if(owners.length!==1)throw Error('Verified platform owner not found.');
- const owner=owners[0].id,folders=await discoverMonorepo(),api=cloudflareClient(process.env.SQ_CF_TOKEN),zone=await api('GET','/zones/'+cfConfig().zone);
+ const source=(await q('SELECT manifest,commit_sha FROM sq_verified_publish_manifest WHERE id=1')).rows[0];
+ const owner=owners[0].id,folders=source?validateManifest(source.manifest,source.commit_sha).folders:await discoverMonorepo(),api=cloudflareClient(process.env.SQ_CF_TOKEN),zone=await api('GET','/zones/'+cfConfig().zone);
  if(zone.name!=='softqira.com'||zone.status!=='active')return {queued:0,blocked:'DNS zone inactive'};
  let count=0;
- for(const slug of folders){if(count>=3)break;if(projects.some(x=>x.id===slug)||(await q("SELECT 1 FROM sq_app_deployments WHERE slug=$1 UNION ALL SELECT 1 FROM sq_cms WHERE kind='project' AND id=$1",[slug])).rowCount)continue;
+ for(const slug of folders){if(count>=3)break;if((await q("SELECT 1 FROM sq_app_deployments WHERE slug=$1 UNION ALL SELECT 1 FROM sq_cms WHERE kind='project' AND id=$1",[slug])).rowCount)continue;
  const domain=slug+'.softqira.com',records=await api('GET','/zones/'+cfConfig().zone+'/dns_records?name='+encodeURIComponent(domain));
  if(!Array.isArray(records)||records.length!==0)continue;
  const row=await q("INSERT INTO sq_app_deployments(slug,project,name,description,domain,created_by,repo) VALUES($1,$2,$3,$4,$5,$6,'Softqira') ON CONFLICT DO NOTHING RETURNING slug",[slug,'sq-'+slug,slug.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '),'Published from the Softqira monorepo.',domain,owner]);
  if(row.rowCount){count++;await audit(owner,'Automatic folder launch requested',domain);}
- }return {queued:count,scanned:folders.length};
+ }return {queued:count,scanned:folders.length,source:source?'github-signed-manifest':'public-github-fallback'};
 }
 app.post('/api/admin/hosting/scan-folders',wrap(async(req,res)=>{if(!await ownerFresh(req,res))return;const result=await queueFolderJobs();res.json(result)}));
 
@@ -249,7 +252,11 @@ router.post('/internal/hosting-tick/:proof',async c=>{
  return reconcileHosting(c);
 });
 router.post('/internal/github-folder-push',async c=>{
- if(!await authorizeGithubPublisher(c.req.header('authorization')))return c.json({error:'Not found'},404);
+ const claim=await githubPublisherClaims(c.req.header('authorization'));if(!claim)return c.json({error:'Not found'},404);
+ if(!/^[1-9][0-9]{0,12}$/.test(String(claim.run_number||'')))return c.json({error:'Invalid workflow run'},400);
+ // Accept only the small sanitized catalog produced by this authorized checkout; never source code or secrets.
+ const reader=c.req.raw.body?.getReader();let chunks=[],size=0;try{if(!reader)throw Error('Missing manifest');for(;;){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>150000){await reader.cancel();return c.json({error:'Manifest too large'},413)}chunks.push(value)}const m=validateManifest(JSON.parse(Buffer.concat(chunks).toString('utf8')),claim.sha);await q("INSERT INTO sq_verified_publish_manifest(id,commit_sha,run_number,manifest) VALUES(1,$1,$2,$3::jsonb) ON CONFLICT(id) DO UPDATE SET commit_sha=excluded.commit_sha,run_number=excluded.run_number,manifest=excluded.manifest,updated_at=now() WHERE excluded.run_number>sq_verified_publish_manifest.run_number",[claim.sha,String(claim.run_number),JSON.stringify(m)]);cacheTime=0;console.log('Verified GitHub checkout manifest accepted',claim.sha,m.folders.length);}
+ catch(e){return c.json({error:'Invalid publisher manifest'},400)}finally{reader?.releaseLock()}
  return reconcileHosting(c);
 });
 

@@ -6,7 +6,7 @@ function renderAppDirectory(c){
  const target=empty($('admin-app-directory'));
  const known={
    kamyti:{name:'Kamyti',url:'https://kamyti.softqira.com/',admin:'https://kamyti.softqira.com/#admin'},
-   hisaab:{name:'Hisaab',url:'https://ahmiiraj123.github.io/Softqira/hisab/',admin:'https://ahmiiraj123.github.io/Softqira/hisab/?open=admin'},
+   hisaab:{name:'Hisaab',url:'https://hisab.softqira.com/',admin:'https://hisab.softqira.com/admin'},
    gym:{name:'Gym Management',url:'https://br-steep-rice-bgu8a7i3-gymapi.compute.c-9.eu-central-1.aws.neon.tech/'},
    barberz:{name:'Barberz',url:'https://ahmiiraj123.github.io/Barberz/',admin:'https://ahmiiraj123.github.io/Barberz/admin.html'},
    'table-thyme':{name:'Table & Thyme',url:'https://ahmiiraj123.github.io/Restaurants/',admin:'https://ahmiiraj123.github.io/Restaurants/admin.html'},

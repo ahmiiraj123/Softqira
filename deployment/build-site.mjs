@@ -14,7 +14,7 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug))
  await copyTree(path.join(root,'assets'),path.join(out,'assets'));await copyTree(path.join(root,'subdomains','tools'),out); // backwards-compatible reel/tools routes, then restore main homepage
  for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html'])await copyFile(path.join(root,name),path.join(out,name));
  await fs.writeFile(path.join(out,'app-directory.json'),JSON.stringify(await discoverApps(root)));
- await fs.writeFile(path.join(out,'_redirects'),'/admin.html https://admin.softqira.com/ 302\n/admin https://admin.softqira.com/ 302\n/hisab https://ahmiiraj123.github.io/Softqira/hisab/ 302\n/hisab/* https://ahmiiraj123.github.io/Softqira/hisab/:splat 302\n');
+ await fs.writeFile(path.join(out,'_redirects'),'/admin.html https://admin.softqira.com/ 302\n/admin https://admin.softqira.com/ 302\n/hisab https://hisab.softqira.com/ 302\n/hisab/* https://hisab.softqira.com/:splat 302\n');
  }else{if(!(await fs.stat(path.join(source,'index.html'))).isFile())throw Error('Website must contain index.html');await fs.mkdir(out,{recursive:true});await copyTree(source,out);}
  if(['admin','tools','main'].includes(slug)){await copyFile(path.join(root,'shared','auth','platform.js'),path.join(out,'assets','platform.js'));for(const f of ['platform.css','gate.css'])await copyFile(path.join(root,'shared','branding',f),path.join(out,'assets',f));}
  if(slug==='admin')await fs.writeFile(path.join(out,'_headers'),'/*\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n');

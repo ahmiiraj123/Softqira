@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS public.sq_verified_publish_manifest (id integer PRIMARY KEY CHECK (id=1),commit_sha text NOT NULL CHECK (commit_sha ~ '^[a-f0-9]{40}$'),run_number bigint NOT NULL CHECK (run_number>0),manifest jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now());
