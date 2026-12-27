@@ -215,4 +215,15 @@ app.post('/api/admin/hosting/:slug/retry',wrap(async(req,res)=>{
  res.json({job:await runDomainJob(slug,req.user.id)});
 }));
 
+
+router.post('/internal/hosting-tick/:proof',async c=>{
+ const supplied=c.req.param('proof')||'',expected=process.env.SQ_JOB_TICK_HASH||'';
+ if(!/^[a-f0-9]{64}$/.test(supplied)||! /^[a-f0-9]{64}$/.test(expected)||!timingSafeEqual(Buffer.from(hash(supplied),'hex'),Buffer.from(expected,'hex'))||!c.req.header('x-neon-trigger-invocation-id'))return c.json({error:'Not found'},404);
+ console.log('Softqira hosting reconciliation authorized');
+ if(!cfReady())return c.json({ok:true,processed:0});
+ const batch=(await q("SELECT j.slug,j.created_by FROM sq_app_deployments j JOIN sq_users u ON u.id=j.created_by WHERE j.status='pending' AND j.created_at>now()-interval '48 hours' AND (j.lock_until IS NULL OR j.lock_until<now()) AND u.role='admin' AND NOT u.banned AND u.email=$1 ORDER BY j.updated_at LIMIT 3",[process.env.OWNER_EMAIL||''])).rows;
+ let processed=0;for(const j of batch){await runDomainJob(j.slug,j.created_by);processed++;}
+ return c.json({ok:true,processed});
+});
+
 export default router;
