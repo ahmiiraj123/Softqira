@@ -1,0 +1,136 @@
+/* Desktop customer canvas; intentionally independent of the mobile and staff styles. */
+@media screen and (min-width: 961px) {
+  body.bz-studio-home {
+    --bz-desktop-width: 1320px;
+    --bz-desktop-gutter: clamp(22px, 3vw, 40px);
+  }
+  body.bz-studio-home .shell {
+    max-width: calc(var(--bz-desktop-width) + 2 * var(--bz-desktop-gutter));
+    padding: 16px var(--bz-desktop-gutter) 24px;
+  }
+  body.bz-studio-home header.topbar.bz-home-topbar {
+    max-width: none;
+    padding: 16px 0 20px;
+    gap: 22px;
+  }
+  body.bz-studio-home header.bz-home-topbar .brand { gap: 12px; }
+  body.bz-studio-home header.bz-home-topbar .brand h1 { font-size: 28px; }
+  body.bz-studio-home header.bz-home-topbar .brand p {
+    display: block;
+    font-size: 13px;
+    margin-top: 5px;
+  }
+  body.bz-studio-home header.bz-home-topbar .logo {
+    width: 48px; height: 48px; flex-basis: 48px; font-size: 22px;
+  }
+  body.bz-studio-home .bz-home-topbar .top-actions { gap: 12px; }
+  body.bz-studio-home .bz-home-topbar #shopStatus { font-size: 12px; padding: 7px 13px; }
+  body.bz-studio-home .bz-home-topbar .bz-home-menu-toggle,
+  body.bz-studio-home .ref-avatar { width: 46px; height: 46px; }
+  body.bz-studio-home .warm-home,
+  body.bz-studio-home .warm-page {
+    max-width: var(--bz-desktop-width);
+    padding: 28px 0 32px;
+    gap: 24px;
+  }
+  body.bz-studio-home .warm-greeting { gap: 16px; }
+  body.bz-studio-home .warm-greeting-avatar { width: 54px; height: 54px; flex-basis: 54px; }
+  body.bz-studio-home .warm-greeting small { font-size: 13px; }
+  body.bz-studio-home .warm-greeting h1 { font-size: 32px; }
+  body.bz-studio-home .warm-search { padding: 0 17px; border-radius: 13px; }
+  body.bz-studio-home .warm-search input { min-height: 49px; font-size: 15px; }
+  body.bz-studio-home .warm-hero {
+    min-height: clamp(290px, 25vw, 370px);
+    border-radius: 22px;
+  }
+  body.bz-studio-home .warm-hero-copy {
+    padding: clamp(30px, 4vw, 56px);
+    max-width: 58%;
+  }
+  body.bz-studio-home .warm-hero h2 {
+    max-width: 16ch;
+    font-size: clamp(36px, 3.6vw, 52px);
+    line-height: 1.07;
+    margin-bottom: 16px;
+  }
+  body.bz-studio-home .warm-hero p { font-size: 17px; margin-bottom: 22px; }
+  body.bz-studio-home .warm-hero .btn { min-height: 46px; padding: 12px 20px; }
+  body.bz-studio-home .warm-quick { gap: 20px; }
+  body.bz-studio-home .warm-quick-card,
+  body.bz-studio-home .warm-active-link {
+    padding: 20px;
+    min-height: 86px;
+    border-radius: 15px;
+    gap: 14px;
+  }
+  body.bz-studio-home .warm-quick-card > span {
+    width: 46px; height: 46px; flex-basis: 46px; border-radius: 12px;
+  }
+  body.bz-studio-home .warm-quick-card > span svg { width: 23px; height: 23px; }
+  body.bz-studio-home .warm-quick-card strong,
+  body.bz-studio-home .warm-active-link strong { font-size: 16px; }
+  body.bz-studio-home .warm-quick-card small,
+  body.bz-studio-home .warm-active-link small { font-size: 13px; }
+  /* If both optional sections are shown, the existing document order stays unchanged. */
+  body.bz-studio-home #studioStart:has(> #studioServices):has(> #warmBarbers) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  body.bz-studio-home #studioStart > * { grid-column: 1 / -1; }
+  body.bz-studio-home #studioStart:has(> #studioServices):has(> #warmBarbers) > #studioServices,
+  body.bz-studio-home #studioStart:has(> #studioServices):has(> #warmBarbers) > #warmBarbers {
+    grid-column: auto;
+    align-self: stretch;
+    align-content: start;
+  }
+  body.bz-studio-home #studioStart > .warm-section {
+    background: var(--bz-surface);
+    border: 1px solid var(--bz-border);
+    border-radius: 18px;
+    padding: clamp(18px, 2.4vw, 28px);
+    gap: 14px;
+    box-shadow: var(--bz-shadow);
+  }
+  body.bz-studio-home .warm-section-head h2 { font-size: 22px; }
+  body.bz-studio-home .warm-section-head a { font-size: 13px; gap: 5px; }
+  body.bz-studio-home .warm-service { padding: 12px 0; gap: 15px; }
+  body.bz-studio-home .warm-service-copy strong { font-size: 16px; }
+  body.bz-studio-home .warm-service-copy small { font-size: 13px; }
+  body.bz-studio-home .warm-add { width: 44px; height: 44px; flex-basis: 44px; }
+  body.bz-studio-home .warm-barbers { grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: 14px; }
+  body.bz-studio-home .warm-barber {
+    border: 1px solid var(--bz-border);
+    padding: 16px 8px;
+    gap: 9px;
+    border-radius: 12px;
+  }
+  body.bz-studio-home .warm-barber small { font-size: 11px; }
+  body.bz-studio-home .warm-page-head h1 { font-size: 34px; }
+  body.bz-studio-home .warm-page-head p { font-size: 15px; }
+  body.bz-studio-home .warm-availability { padding: 26px; border-radius: 18px; }
+  body.bz-studio-home .warm-availability strong { font-size: 48px; }
+  body.bz-studio-home .warm-chair-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  body.bz-studio-home .warm-chair-list > .warm-empty { grid-column: 1 / -1; }
+  body.bz-studio-home .warm-chair { padding: 20px; gap: 16px; }
+  body.bz-studio-home .warm-chair-name strong { font-size: 17px; }
+  body.bz-studio-home .warm-chair-bottom .btn { min-height: 42px; font-size: 13px; }
+  body.bz-studio-home .warm-chair-bottom > span,
+  body.bz-studio-home .warm-estimate small { font-size: 13px; }
+  body.bz-studio-home .warm-lookup,
+  body.bz-studio-home .warm-empty-booking { padding: 26px; }
+  /* Keep the familiar bottom navigation, but make its desktop targets comfortable. */
+  body.bz-studio-home .sq-bottom {
+    width: min(calc(100% - 2 * var(--bz-desktop-gutter)), var(--bz-desktop-width));
+    padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+    gap: 9px;
+  }
+  body.bz-studio-home .sq-bottom a {
+    min-height: 52px;
+    flex-direction: row;
+    gap: 10px;
+    font-size: 14px;
+  }
+}
