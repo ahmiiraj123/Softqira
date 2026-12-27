@@ -146,6 +146,8 @@ const KEY='hisab.family.session.v1',app=document.querySelector('#app'),modal=doc
 let session='';try{session=localStorage.getItem(KEY)||''}catch{}
 const launchParams=new URLSearchParams(location.search),launchView=launchParams.get('open');
 const initialView=()=>HisabRoutes.initial(location);
+const rememberedCurrency=()=>{try{const value=sessionStorage.getItem('hisab.currency');return ['GBP','PKR'].includes(value)?value:'GBP'}catch{return 'GBP'}};
+function saveCurrency(){try{sessionStorage.setItem('hisab.currency',currency)}catch{}}
 function syncPageRoute(next,push=false){const path=HisabRoutes.target(location,next);if(!path||location.pathname===path)return;if(push){history.replaceState({hisabView:HisabRoutes.pathView(location)||initialView()},'',location.href);history.pushState({hisabView:next},'',path)}else history.replaceState({hisabView:next},'',path+location.search+location.hash);}
 function restoreSsoPage(){const v=HisabRoutes.safeView(sessionStorage.getItem('hisab_sso_return_view'));sessionStorage.removeItem('hisab_sso_return_view');if(v){view=v;syncPageRoute(v)}else view=initialView();}
 const ACTIVE_CIRCLE_KEY='hisab.active.circle.v8',circleIdPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -154,7 +156,7 @@ function savedCircle(){try{return localStorage.getItem(ACTIVE_CIRCLE_KEY)||null}
 function rememberCircle(id){try{if(id)localStorage.setItem(ACTIVE_CIRCLE_KEY,id);else localStorage.removeItem(ACTIVE_CIRCLE_KEY)}catch{}}
 let adminData=null,syncChecking=false,lastFullSync=0,lastAdminSync=0,settingsDirty=false;
 const syncChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('hisab-sync-v11'):null;
-let data=null,view=initialView(),currency='GBP',filter='all',authMode='login',pendingInvite='',syncError='',busy=false,refreshing=false,toastTimer;
+let data=null,view=initialView(),currency=rememberedCurrency(),filter='all',authMode='login',pendingInvite='',syncError='',busy=false,refreshing=false,toastTimer;
 const INVITE_KEY='hisab.pending.invite.v2', params=new URLSearchParams(location.hash.slice(1)), verifyCode=params.get('verify');
 try{pendingInvite=sessionStorage.getItem(INVITE_KEY)||''}catch{}
 if(params.has('invite')){const code=params.get('invite');if(/^[a-f0-9]{48,64}$/.test(code)){pendingInvite=code;try{sessionStorage.setItem(INVITE_KEY,code)}catch{}}authMode='signup'}
@@ -427,6 +429,7 @@ function family(){return '<div class="headline"><div><h1>Your family</h1><p>Bala
 var lastGlassView='';
 function render(){
  if(!data)return;
+ saveCurrency();
  if(view==='admin'&&!data.admin)view='profile';
  syncPageRoute(view);
  if(!data.family&&view!=='profile'&&view!=='admin'&&view!=='notifications'){onboarding();return}
@@ -477,7 +480,7 @@ async function mutate(a,p={}){if(busy)return;busy=true;try{let result=await api(
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(await pwaClick(b))return;if(b.hasAttribute('data-close')){modal.close();return}if(b.dataset.auth){authMode=b.dataset.auth;authScreen();return}if(b.hasAttribute('data-refresh')){await refresh(true);return}if(b.hasAttribute('data-logout')){if(!await confirmAction('Sign out of Hisab on this device?'))return;try{if(session)await api('logout')}catch(e){if(!await confirmAction('The server could not revoke this session. Clear the local login anyway?'))return}await clearLocalPush();clearSession();sessionStorage.setItem('hisab_sso_signedout','1');authMode='login';if(canSso())location.assign('https://br-sweet-art-bhqxcw1e-accounts.compute.c-10.eu-central-1.aws.neon.tech/logout?return='+ (location.origin==='https://hisab.softqira.com'?'hisab-domain':'hisab'));else{authScreen();notify('Signed out.')}return}if(!data||switching)return;
 if(b.hasAttribute('data-inbox-index')){await openInboxItem(Number(b.dataset.inboxIndex));return}
 if(b.hasAttribute('data-inbox-read')){await markInboxUpdatesRead();return}
-if(b.dataset.view&&['home','activity','family','profile','recurring','admin','notifications'].includes(b.dataset.view)){if(b.dataset.view==='admin'&&!data.admin)return;settingsDirty=false;view=b.dataset.view;filter='all';syncPageRoute(view,true);render();if(view==='admin')void loadAdmin();window.scrollTo(0,0);return}
+if(b.dataset.view&&['home','activity','family','profile','recurring','admin','notifications'].includes(b.dataset.view)){if(b.dataset.view==='admin'&&!data.admin)return;settingsDirty=false;const target=HisabRoutes.target(location,b.dataset.view);if(target&&HisabRoutes.pathView(location)!==b.dataset.view){saveCurrency();location.assign(target);return}view=b.dataset.view;filter='all';syncPageRoute(view,true);render();if(view==='admin')void loadAdmin();window.scrollTo(0,0);return}
 if(!data.family)return;
 if(b.hasAttribute('data-add-member')){
  showModal('Add a family member','<form class="form" id="add-member-form"><label class="field">Exact Hisaab username<input name="username" required minlength="3" maxlength="40" autocomplete="off" placeholder="username"></label><p class="small muted">Only add someone who agrees to join. They will be able to see this family ledger.</p><button type="submit" class="button primary wide">Add member</button></form>');
@@ -495,7 +498,7 @@ if(b.dataset.recurringDecision){const [id,decision]=b.dataset.recurringDecision.
 if(b.hasAttribute('data-create-circle')){circleDialog('create');return}
 if(b.hasAttribute('data-join-circle')){circleDialog('join');return}
 if(b.dataset.view){view=b.dataset.view;filter='all';render();window.scrollTo(0,0);return}
-if(b.dataset.currency){currency=b.dataset.currency;render();return}
+if(b.dataset.currency){currency=b.dataset.currency;saveCurrency();render();return}
 if(b.dataset.filter){filter=b.dataset.filter;render();return}
 if(b.hasAttribute('data-pending')){view='activity';filter='mine';render();window.scrollTo(0,0);return}
 if(b.dataset.addDirection){addDialog(null,b.dataset.addDirection);return}
