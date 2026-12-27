@@ -1,3 +1,4 @@
+import {repoName,publicRepos,prepareHosting} from './manifest.mjs';
 import {appSlug,provision,cloudflareClient} from './provision.mjs';
 import {startAuthorization,finishAuthorization,findLink,issueLinkGrant,consumeLinkGrant,linkVerified} from './identity.mjs';
 import { Hono } from 'hono';
@@ -166,7 +167,7 @@ async function ownerFresh(req,res){
  return true;
 }
 app.get('/api/admin/hosting',wrap(async(req,res)=>{
- const jobs=(await q('SELECT slug,project,name,description,domain,status,error,updated_at FROM sq_app_deployments ORDER BY created_at DESC LIMIT 100')).rows;
+ const jobs=(await q('SELECT slug,project,name,description,domain,status,error,updated_at,repo FROM sq_app_deployments ORDER BY created_at DESC LIMIT 100')).rows;
  let hosting=[],zoneStatus='not configured',message='Cloudflare service access not configured.';
  if(cfReady()){
   try{
@@ -178,10 +179,11 @@ app.get('/api/admin/hosting',wrap(async(req,res)=>{
 }));
 async function runDomainJob(slug,actor){
  const claim=(await q("UPDATE sq_app_deployments SET lock_until=now()+interval '3 minutes' WHERE slug=$1 AND status<>'active' AND (lock_until IS NULL OR lock_until<now()) RETURNING *",[slug])).rows[0];
- if(!claim)return (await q('SELECT slug,project,name,description,domain,status,error,updated_at FROM sq_app_deployments WHERE slug=$1',[slug])).rows[0];
+ if(!claim)return (await q('SELECT slug,project,name,description,domain,status,error,updated_at,repo FROM sq_app_deployments WHERE slug=$1',[slug])).rows[0];
  try{
   if(!cfReady())throw Error('Cloudflare service access not configured.');
-  const result=await provision(cfConfig(),{slug:claim.slug,project:claim.project},cloudflareClient(process.env.SQ_CF_TOKEN));
+  const api=cloudflareClient(process.env.SQ_CF_TOKEN);if(claim.repo){const zone=await api('GET','/zones/'+cfConfig().zone);if(zone.name!=='softqira.com'||zone.status!=='active')throw Error('Cloudflare DNS is not active yet.');const h=await prepareHosting(cfConfig(),claim,api);if(h.status!=='ready'){await q("UPDATE sq_app_deployments SET status='pending',error='Hosting build in progress.',lock_until=NULL,updated_at=now() WHERE slug=$1",[slug]);return (await q('SELECT slug,project,name,description,domain,status,error,updated_at,repo FROM sq_app_deployments WHERE slug=$1',[slug])).rows[0]}}
+  const result=await provision(cfConfig(),{slug:claim.slug,project:claim.project},api);
   if(result.status==='active'){
    const check=await fetch('https://'+result.domain+'/',{method:'GET',redirect:'manual',signal:AbortSignal.timeout(12000)});if(check.status>=400)throw Error('HTTPS endpoint not ready; retry after certificate and app are ready.');
    const c=await db.connect();try{await c.query('BEGIN');
@@ -192,16 +194,17 @@ async function runDomainJob(slug,actor){
    }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}
   }else await q("UPDATE sq_app_deployments SET status='pending',error=NULL,lock_until=NULL,updated_at=now() WHERE slug=$1",[slug]);
  }catch(e){console.error('Domain job pending',e.code||e.name);await q("UPDATE sq_app_deployments SET status='blocked',error=$2,lock_until=NULL,updated_at=now() WHERE slug=$1",[slug,String(e.message||'Provisioning could not be verified.').slice(0,180)]);}
- return (await q('SELECT slug,project,name,description,domain,status,error,updated_at FROM sq_app_deployments WHERE slug=$1',[slug])).rows[0];
+ return (await q('SELECT slug,project,name,description,domain,status,error,updated_at,repo FROM sq_app_deployments WHERE slug=$1',[slug])).rows[0];
 }
+app.get('/api/admin/hosting/repositories',wrap(async(req,res)=>{if(!isOwner(req.user))return res.status(403).json({error:'Owner access required.'});try{return res.json({repositories:await publicRepos('ahmiiraj123')})}catch(e){return res.status(503).json({error:'GitHub repository list unavailable.'})}}));
 app.post('/api/admin/hosting',wrap(async(req,res)=>{
  if(!await ownerFresh(req,res))return;
  if(!cfReady())return res.status(503).json({error:'Cloudflare service access is not configured.'});
  let slug;try{slug=appSlug(req.body.slug)}catch(e){return res.status(400).json({error:e.message})}
- const name=clean(req.body.name,100),description=clean(req.body.description,500),project=clean(req.body.project,63);
+ const name=clean(req.body.name,100),description=clean(req.body.description,500);let project=clean(req.body.project,63),repo=null;if(req.body.mode==='repo'){try{repo=repoName(req.body.repo);if(slug.length>60)throw Error('Choose a subdomain shorter than 61 characters.');project='sq-'+slug}catch(e){return res.status(400).json({error:e.message})}}
  if(!name||!/^[a-z0-9][a-z0-9-]{0,62}$/.test(project)||['softqira','softqira-admin','kamyti-softqira'].includes(project))return res.status(400).json({error:'Select a standalone Pages project and name.'});
  if(projects.some(p=>p.id===slug)||(await q("SELECT 1 FROM sq_cms WHERE kind='project' AND id=$1",[slug])).rowCount)return res.status(409).json({error:'A portfolio listing already uses that name.'});
- const created=(await q("INSERT INTO sq_app_deployments(slug,project,name,description,domain,created_by) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING slug",[slug,project,name,description,slug+'.softqira.com',req.user.id])).rowCount;
+ const created=(await q("INSERT INTO sq_app_deployments(slug,project,name,description,domain,created_by,repo) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING RETURNING slug",[slug,project,name,description,slug+'.softqira.com',req.user.id,repo])).rowCount;
  if(!created)return res.status(409).json({error:'There is already a provisioning job for this subdomain.'});
  await audit(req.user.id,'Requested app domain',slug+'.softqira.com');res.json({job:await runDomainJob(slug,req.user.id)});
 }));

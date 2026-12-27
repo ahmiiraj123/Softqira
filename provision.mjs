@@ -31,7 +31,7 @@ export async function provision(cfg,input,api){
 }
 export function cloudflareClient(token){return async(method,path,body)=>{
  if(typeof token!=='string'||!token)throw Error('Cloudflare credentials are not configured.');
- const res=await fetch('https://api.cloudflare.com/client/v4'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000),redirect:'error'});
+ const res=await fetch('https://api.cloudflare.com/client/v4'+path,{method,headers:{Authorization:'Bearer '+token,...(body instanceof FormData?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:body instanceof FormData?body:JSON.stringify(body),signal:AbortSignal.timeout(15000),redirect:'error'});
  let value;try{value=await res.json()}catch{throw Error('Cloudflare returned an invalid response.');}
  if(!res.ok||value.success!==true)throw Error('Cloudflare could not complete the operation (HTTP '+res.status+').');
  return value.result;

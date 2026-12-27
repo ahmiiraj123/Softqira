@@ -23,13 +23,17 @@ function renderAppDirectory(c){
   action.append(git(app,'project'));row.append(d,el('span','status',app.admin?'Own admin':'Separate access'),action);target.append(row);
  }
 }
-let hostingPolling=null;
+let hostingPolling=null,hostingCurrent=null;
+function refreshHostingMode(){const form=$('hosting-form'),mode=$('hosting-mode')?.value;const repo=mode==='repo';$('hosting-repo-field').hidden=!repo;$('hosting-existing-field').hidden=repo;$('hosting-repo').required=repo;$('hosting-project').required=!repo;const h=hostingCurrent;form.querySelector('button[type=submit]').disabled=!(h?.configured&&h.owner&&h.zoneStatus==='active'&&(repo||$('hosting-project').options.length>1));}
+$('hosting-mode').onchange=refreshHostingMode;
+$('hosting-load-repos').onclick=async()=>{const b=$('hosting-load-repos');b.disabled=true;try{const r=await S.api('/admin/hosting/repositories');let l=$('hosting-repo-list');l.replaceChildren();for(const x of r.repositories||[]){let o=el('option','');o.value=x.name;l.append(o)}$('hosting-message').textContent='Repository list loaded.'}catch(e){$('hosting-message').textContent=e.message}finally{b.disabled=false}};
+
 async function loadHosting(){
  const msg=$('hosting-message'),list=$('admin-hosting-projects'),jobs=$('admin-hosting-jobs'),form=$('hosting-form'),select=$('hosting-project');
  if(!msg||!list||!form)return;
  clearTimeout(hostingPolling);
  try{
-  const h=await S.api('/admin/hosting');msg.textContent=h.message+' · '+String(h.zoneStatus).toUpperCase();msg.dataset.state=h.zoneStatus;
+  const h=await S.api('/admin/hosting');hostingCurrent=h;msg.textContent=h.message+' · '+String(h.zoneStatus).toUpperCase();msg.dataset.state=h.zoneStatus;
   const prior=select.value;select.replaceChildren();let placeholder=el('option','','Select a deployed Pages project');placeholder.value='';select.append(placeholder);
   empty(list);for(const p of h.hosting||[]){
     let row=el('div','admin-item'),d=el('div');d.append(el('strong','',p.name),el('small','',p.repository||'Repository'),el('small','',(p.domains||[]).join(' · ')));
@@ -38,11 +42,11 @@ async function loadHosting(){
   }
   if(!h.hosting.length)list.append(el('p','','Hosting projects will appear when Cloudflare access is available.'));
   if([...select.options].some(x=>x.value===prior))select.value=prior;
-  form.querySelector('button[type=submit]').disabled=!(h.configured&&h.owner&&h.zoneStatus==='active'&&select.options.length>1);
+  refreshHostingMode();
   form.querySelector('button[type=submit]').textContent=h.owner?'Publish app & connect domain':'Owner access required';
   empty(jobs);for(const j of h.jobs||[]){
    const d=el('div'),row=el('div','admin-item'),act=el('div','hub-actions');
-   d.append(el('strong','',j.name),el('small','',j.domain),el('small','',j.error||('Updated '+new Date(j.updated_at).toLocaleString())));
+   d.append(el('strong','',j.name),el('small','',j.repo?'GitHub: '+j.repo:j.project),el('small','',j.domain),el('small','',j.error||('Updated '+new Date(j.updated_at).toLocaleString())));
    if(j.status==='active'){const a=el('a','btn primary','Open app ↗');a.href='https://'+j.domain+'/';a.target='_blank';a.rel='noopener noreferrer';act.append(a)}
    else if(h.owner&&h.configured&&h.zoneStatus==='active'){act.append(btn('Retry / check DNS',()=>write('/hosting/'+encodeURIComponent(j.slug)+'/retry','POST',{}),'btn quiet'))}
    row.append(d,el('span','status',j.status),act);jobs.append(row);
@@ -53,7 +57,7 @@ async function loadHosting(){
 }
 $('hosting-form').onsubmit=async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type=submit]'),v=Object.fromEntries(new FormData(f));v.slug=v.slug.trim().toLowerCase();
- if(!confirm('Publish '+v.name+' from '+v.project+' at https://'+v.slug+'.softqira.com? No existing DNS records will be overwritten.'))return;
+ if(!confirm('Publish '+v.name+' from '+(v.mode==='repo'?v.repo:v.project)+' at https://'+v.slug+'.softqira.com? No existing DNS records will be overwritten.'))return;
  b.disabled=true;try{const r=await write('/hosting','POST',v);$('hosting-message').textContent='Provisioning: '+r.job.status;f.reset();await load()}catch(err){$('hosting-message').textContent=err.message;await loadHosting()}
 };
 
