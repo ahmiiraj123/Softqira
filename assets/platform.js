@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const script=document.currentScript,base=new URL('../',script.src),API=location.hostname.endsWith('onrender.com')?location.origin:'https://softqira-platform.onrender.com';
+const script=document.currentScript,base=new URL('../',script.src),API="https://br-sweet-art-bhqxcw1e-platform.compute.c-10.eu-central-1.aws.neon.tech";
 let token=sessionStorage.getItem('sq_session')||'',me=null,pending=null;
 const $=(s,p=document)=>p.querySelector(s),el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const url=p=>new URL(p,base).href;

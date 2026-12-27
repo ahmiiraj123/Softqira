@@ -1,18 +1,20 @@
 {
   "name": "softqira-platform",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
-    "start": "node server.mjs",
-    "check": "node --check server.mjs"
+    "check": "node --check server.mjs",
+    "build": "esbuild server.mjs --bundle --platform=node --format=esm --target=node24 --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=build/index.mjs"
   },
   "dependencies": {
-    "express": "4.21.2",
-    "pg": "8.16.3",
-    "express-rate-limit": "7.5.0"
+    "hono": "^4.11.0",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }
