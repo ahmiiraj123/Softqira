@@ -486,3 +486,97 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .profile-card .contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px;padding-top:20px;border-top:1px solid var(--line,#354050)}
 .profile-contact{min-width:0}.profile-contact h3{font-size:14px;margin:0}.profile-contact .form{margin-top:10px;gap:9px}.profile-contact .section-title{min-height:24px}.profile-contact summary{cursor:pointer;margin-top:8px}.contact-number{font-size:16px;font-weight:600;margin:8px 0}.notification-prefs{margin-top:18px}.notification-prefs h2{margin-bottom:10px}.pref-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 0;border-bottom:1px solid var(--line,#354050);cursor:pointer}.pref-row:last-of-type{border-bottom:0}.pref-row>span{display:grid;gap:4px}.pref-switch{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 46px;width:46px;height:26px;border-radius:30px;background:#697483;border:1px solid transparent;cursor:pointer;transition:background .2s}.pref-switch:before{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}.pref-switch:checked{background:#16865f}.pref-switch:checked:before{transform:translateX(20px)}.pref-switch:focus-visible{outline:2px solid #8cc9ff;outline-offset:3px}.pref-switch:disabled{opacity:.5;cursor:not-allowed}.family-owner-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.family-danger{margin:16px 0}.family-danger p{margin:8px 0 14px}.family-danger .button{width:auto}.member-row .danger-text{flex-shrink:0}
 @media(max-width:600px){.profile-card .contact-grid{grid-template-columns:1fr;gap:20px}.family-owner-actions{justify-content:flex-start}.family-grid .section-title{flex-wrap:wrap}}
+
+/* Hisaab Liquid Glass — v16. Solid financial content; glass for controls. */
+:root{
+ --bg:#080d1c;--paper:#141b2e;--ink:#f7f5ff;--muted:#aeb9d0;--line:#313b54;
+ --green:#c0aaff;--accent:#c0aaff;--light:#2b2546;--dark:#33294d;
+ --positive:#87edb7;--negative:#ff9da9;--gold:#ffdb95;--radius:22px;
+ --glass:linear-gradient(145deg,rgba(121,128,165,.30),rgba(30,37,60,.72) 48%,rgba(80,75,119,.31));
+ --glass-edge:#a3a7d047;--glass-shadow:inset 0 1px 1px #f0edff30,inset 0 -1px 1px #b6a2fb19,0 5px 16px #0003;
+ --violet-glass:linear-gradient(165deg,#e3d8ff 0%,#b4a0f7 33%,#9680e1 66%,#b7a1f4 100%);
+ --ease-out:cubic-bezier(.2,.8,.2,1);
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,ui-sans-serif,sans-serif;
+}
+body{background:radial-gradient(ellipse at 50% 0%,#1a1936 0%,transparent 42%),var(--bg);background-attachment:fixed}
+.brand{gap:8px;letter-spacing:-.055em;font-weight:750;color:#f9f7ff}
+.logo{display:block;flex:none;width:42px;height:42px;border-radius:11px;background:transparent url("icon.svg") center/contain no-repeat;box-shadow:none;font-size:0;color:transparent}
+.brand .dot{display:none}
+.topbar{background:#0d1224da;border-color:#b8b8e01e;box-shadow:0 6px 24px #0002}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .topbar{background:#0b1122b8;backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%)}
+}
+.desktop-nav,.tabs,.currency{border:1px solid var(--glass-edge);background:#10172bc9;border-radius:99px;box-shadow:inset 0 1px 3px #0004;padding:4px}
+.desktop-nav button,.tabs button,.currency button{border-radius:99px;color:#b8c1d8;font-weight:640}
+.desktop-nav .active,.tabs .selected,.currency .selected,.filters .selected{background:var(--violet-glass);color:#171127;border:1px solid #e1d5ff70;box-shadow:inset 0 1px 2px #fff8,0 2px 9px #aa8cf83b}
+.circle-switcher,.inbox-bell,.user-circle,.button.outline,.button.secondary,.wallet-action,.quick-action,.close,.filters button:not(.selected){background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);color:var(--ink)}
+.circle-switcher{border-radius:99px;padding-inline:12px}.circle-switcher select{color:var(--ink)}
+.inbox-bell,.user-circle,.close{border-radius:50%}.inbox-badge{border-color:#0e1425}
+.main{gap:22px;padding-top:27px}.headline h1{font-weight:760;letter-spacing:-.045em}.headline .eyebrow{color:#c2b1f1}
+.card,.tx-card,.inbox-row{background:var(--paper);border-color:#30394f;border-radius:22px;box-shadow:0 6px 20px #00000010}
+.balance-card{background:linear-gradient(145deg,#201e39,#151c31 63%,#192039);border:1px solid #6f658f;box-shadow:inset 0 1px 0 #e8dbff19,0 12px 30px #0003;border-radius:26px}
+.balance-card:after{width:140px;height:140px;top:-57px;right:-35px;border-color:#b8acf42e;box-shadow:0 0 0 14px #b8acf409,0 0 0 30px #b8acf405}
+.balance-card .balance-amount{position:relative;z-index:1}.balance-caption{color:#c9c5dc}.balance-amount.positive{color:var(--positive)}.balance-amount.negative{color:var(--negative)}
+.balance-foot{border-color:#c2b5e630}.balance-foot strong{font-weight:740}
+.balance-currency{border-radius:99px;background:#34314c;border-color:#74688e55}
+.wallet-actions{gap:9px}.wallet-action,.button{border-radius:99px;min-height:46px}
+.button.compact{min-height:39px}
+.button.primary,.wallet-action.receive-money,.bottom-nav .nav-add{color:#17112c;background:var(--violet-glass);border:1px solid #e6d8ff91;box-shadow:inset 0 1px 2px #fff9,inset 0 -1px 3px #7258b477,0 5px 13px #a58aff26}
+.button.primary:hover,.wallet-action.receive-money:hover{background:linear-gradient(165deg,#f0e8ff,#cab6ff 48%,#ac97f5)}
+.button.danger{border:1px solid #b65d744e;background:#4a293e;color:#ffd1d8;border-radius:99px}
+.button:disabled,.wallet-action:disabled{opacity:.55}
+.approval-strip{border-radius:18px;background:#262238;border-color:#66557f}.approval-icon{color:#ffdb95;background:#463747;border-radius:13px}
+.action-icon,.tx-icon,.pay-icon,.recurring-summary-icon,.inbox-row-icon,.circle-icon{border-radius:14px;border:1px solid #b9a4fa1c}
+.payment-avatar,.avatar{border-radius:50%}
+.pill{border-radius:99px;padding:5px 9px}.pill.pending{color:#ffe1a4;background:#493726}
+.section-title{margin-bottom:12px}.section-title h2{font-size:1.13rem}
+.filters button{border-radius:99px;min-height:42px}.tx-card.needs-action{border-color:#8b6749;background:#221f2e}
+.field input,.field select,.field textarea{border-radius:15px;background:#0e1528;border-color:#414b66;min-height:48px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#bba7ff}
+.auth{background:radial-gradient(ellipse at 50% 13%,#4f3c7a36,transparent 43%),radial-gradient(ellipse at 90% 100%,#6b50a735,transparent 42%),#080d1c}
+.auth-wrap{max-width:440px}.auth-hero{text-align:center;padding:0 4px 24px}
+.auth-hero .brand{flex-direction:column;justify-content:center;gap:11px;margin:0 auto 28px;font-size:2.15rem}
+.auth-hero .logo{width:100px;height:100px;border-radius:25px;filter:drop-shadow(0 10px 28px #9e80ff28)}
+.auth-hero h1{font-size:clamp(1.95rem,5vw,2.35rem);line-height:1.13}.auth-hero p{margin:11px auto 0;max-width:330px}
+.auth-card{background:#141b2eea;padding:24px;border-color:#77719644;border-radius:26px;box-shadow:0 18px 44px #0003}
+.auth .form .button.primary{min-height:52px}.auth-foot{color:#a9b6d2}
+.circle-card{border-radius:24px}.circle-card .circle-icon{background:linear-gradient(135deg,#554672,#28233f);border-color:#a99bd858}
+dialog{background:#171e32;border:1px solid #a9a3cc65;border-radius:28px;box-shadow:inset 0 1px 1px #eee4ff26,0 30px 80px #0009;padding:24px}
+dialog::backdrop{background:#060917a6;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.modal-title h2{font-size:1.33rem}.direction-switch span{border-radius:15px}.direction-switch input:checked+span{background:#43345d;color:#f0e9ff;box-shadow:inset 0 1px 1px #dfc9ff38;border-color:#bba7ff}
+.optional-details,.member-choice,.schedule-details{border-radius:15px}.entry-confirmation{border-radius:15px}
+.profile-avatar{border:2px solid #bda9f3;box-shadow:0 0 0 5px #ab96f51d}
+.pref-switch{background:#454b60;border-color:#aeb3ca35;box-shadow:inset 0 1px 4px #0005}.pref-switch:checked{background:#258a65;border-color:#98e9ba45}.pref-switch:before{box-shadow:0 2px 4px #0004}
+#toast{background:#302846ee;border:1px solid #cab7ff55;border-radius:99px;box-shadow:0 8px 28px #0007}
+.loading .logo{width:72px;height:72px}.loading .brand{flex-direction:column;gap:10px}
+@media(max-width:760px){
+ .topbar .bar-inner{padding-top:calc(10px + env(safe-area-inset-top));gap:9px}.topbar .brand{font-size:1.55rem}.topbar .logo{width:36px;height:36px}
+ .main{padding:18px 16px calc(116px + env(safe-area-inset-bottom));gap:17px}
+ .headline h1{font-size:1.95rem}.balance-card{padding:20px 17px 17px;border-radius:25px}
+ .balance-amount{font-size:3.1rem}.wallet-action{font-size:.81rem;min-height:48px}
+ .card,.tx-card{border-radius:20px}.section-title h2{font-size:1.08rem}
+ .bottom-nav{left:12px;right:12px;bottom:calc(9px + env(safe-area-inset-bottom));border:1px solid #aeb0d459;background:linear-gradient(155deg,#41485ee8,#1d253bea 50%,#30364eea);border-radius:36px;box-shadow:inset 0 1px 2px #e7e6ff45,inset 0 -1px 2px #bda9ff1c,0 9px 35px #0008;padding:6px 8px;min-height:68px;gap:2px}
+ .bottom-nav button{border-radius:28px;min-height:54px;padding:6px 4px;color:#bdc6df;font-weight:650}
+ .bottom-nav .active{background:linear-gradient(145deg,#7d69bd8c,#44375c9e);color:#fbf6ff;border:1px solid #d7c7ff43;box-shadow:inset 0 1px 1px #f6eaff40}
+ .bottom-nav .nav-add{flex:0 0 56px;min-height:56px;width:56px;border-radius:50%;display:grid;place-items:center;padding:0}
+ .bottom-nav .nav-add .nav-icon{width:29px;height:29px}.bottom-nav .nav-add span{display:none}
+ @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.bottom-nav{background:linear-gradient(155deg,#58617c91,#1c233cc7 52%,#45476089);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%)}}
+ dialog{width:calc(100vw - 18px);max-height:90dvh;padding:20px;border-radius:26px}
+ #toast{bottom:calc(94px + env(safe-area-inset-bottom))}
+ .auth-hero .brand{margin-bottom:23px}.auth-hero .logo{width:91px;height:91px}.auth{padding:20px}.auth-card{padding:19px}
+}
+@media(max-width:355px){.main{padding-inline:12px}.balance-amount{font-size:2.7rem}.wallet-action{font-size:.73rem}.topbar .brand{font-size:1.4rem}.topbar .logo{width:32px;height:32px}.bottom-nav{left:8px;right:8px}}
+@keyframes glass-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sheet-enter{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes glass-pulse{0%,100%{transform:scale(.98);opacity:.8}50%{transform:scale(1.035);opacity:1}}
+@keyframes toast-enter{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:no-preference){
+ button,.button,.pref-switch,.pref-switch:before,.close,.circle-switcher{transition:background .22s var(--ease-out),border-color .22s var(--ease-out),box-shadow .22s var(--ease-out),transform .22s var(--ease-out),color .22s var(--ease-out)}
+ button:not(:disabled):active,.button:active{transform:scale(.965)}
+ .main.glass-enter,.circle-wrap.glass-enter,.auth-wrap{animation:glass-enter .36s var(--ease-out) both}
+ dialog[open]{animation:sheet-enter .29s var(--ease-out) both}
+ .loading .logo{animation:glass-pulse 1.6s ease-in-out infinite}
+ #toast.visible{animation:toast-enter .24s var(--ease-out) both}
+ .chevron{transition:transform .22s var(--ease-out)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
