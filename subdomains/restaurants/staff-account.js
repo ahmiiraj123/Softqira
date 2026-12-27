@@ -46,7 +46,7 @@
     if(!window.confirm('Send a password reset link to your signed-in address: '+email+'?'))return;
     reset.disabled=true;message('Sending password reset link…');
     try{
-     const redirectTo=new URL('admin.html',location.href).href;
+     const redirectTo='https://ahmiiraj123.github.io/Restaurants/admin.html';
      const result=await db.auth.resetPasswordForEmail(email,{redirectTo});
      message(result.error?'Could not send the link. Please try again.':'Password reset link sent. Check your inbox.');
     }catch(e){message('Could not send the link. Please try again.')}
