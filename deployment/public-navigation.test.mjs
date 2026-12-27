@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 const canonical='https://www.softqira.com',expected={home:canonical+'/',tools:canonical+'/tools/',apps:canonical+'/apps',portfolio:canonical+'/portfolio',about:canonical+'/portfolio#about'};
 const publicPages=['index.html','apps.html','portfolio.html','profile.html','central-login.html','tools/index.html','subdomains/tools/index.html','subdomains/tools/reel/index.html','reel/index.html'];
-test('all public page desktop and mobile navigation have the same five real destinations and owner-only admin',async()=>{
+test('all public page desktop and mobile navigation have the same five real destinations, without an Admin navigation item',async()=>{
  for(const f of publicPages){
  const text=await fs.readFile(f,'utf8');
  for(const label of ['Main navigation','Mobile navigation']){
@@ -13,7 +13,7 @@ test('all public page desktop and mobile navigation have the same five real dest
    const links=Array.from(nav.matchAll(/<a\b([^>]*)>/g),m=>m[1]);
    for(const [key,href] of Object.entries(expected))assert.ok(links.some(a=>a.includes('data-site-nav="'+key+'"')&&a.includes('href="'+href+'"')),f+' '+label+' '+key);
    assert.equal(links.filter(a=>a.includes('data-site-nav=')).length,5,f+' '+label);
-   assert.ok(links.some(a=>a.includes('data-owner-nav')&&a.includes('hidden')&&a.includes('https://admin.softqira.com/')),f+' '+label+' owner');
+   assert.ok(!links.some(a=>a.includes('data-owner-nav')||a.includes('https://admin.softqira.com/')),f+' '+label+' Admin belongs only in profile');
  }
  }
 });
@@ -42,4 +42,11 @@ test('favicon accepts only bounded PNG data, not external tracking URLs',async()
  const ctx={atob};vm.runInNewContext(src.slice(start,end)+'\nthis.valid=validBrandFavicon;',ctx);
  const png='data:image/png;base64,'+Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]).toString('base64');assert.equal(ctx.valid(png),png);
  for(const raw of [null,'https://other.example/icon.png','data:image/png;base64,YQ==','data:image/jpeg;base64,YQ==','data:image/png;base64,'+'A'.repeat(40000)])assert.equal(ctx.valid(raw),null);
+});
+
+test('only the verified admin sees dedicated profile administration card',async()=>{
+ const html=await fs.readFile('profile.html','utf8'),js=await fs.readFile('assets/profile.js','utf8');
+ assert.ok(html.includes('id="profile-admin-panel" hidden'));
+ assert.ok(html.includes('id="profile-admin-link" href="https://admin.softqira.com/"'));
+ assert.ok(js.includes(" $('profile-admin-panel').hidden=S.user?.role!=='admin'".trim()));
 });
