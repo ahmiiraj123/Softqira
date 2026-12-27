@@ -620,3 +620,28 @@ dialog::backdrop{background:#060917a6;backdrop-filter:blur(9px);-webkit-backdrop
 
 /* Native navigation links retain existing button appearance. */
 a[data-page-link]{color:inherit;text-decoration:none;cursor:pointer}a[data-page-link]:focus-visible{outline:2px solid #72e8ff;outline-offset:3px}a.user-circle{display:inline-flex;align-items:center;justify-content:center}
+
+
+/* Profile — compact account layout, consistent with Hisaab Liquid Glass. */
+.profile-layout{width:min(780px,100%);margin-inline:auto;display:grid;gap:18px;min-width:0}
+.profile-layout .profile-head{margin:0;gap:12px;align-items:center}
+.profile-head .eyebrow,.profile-kicker{font-size:.69rem;letter-spacing:.13em;font-weight:750;color:#cfbafa;margin:0 0 7px}
+.profile-layout .profile-card{max-width:none;padding:0;overflow:hidden;margin:0}
+.profile-layout .profile-card .form{margin:0;gap:0}
+.profile-identity{background:linear-gradient(135deg,#332b50,#1c233b 68%);display:flex;align-items:center;gap:24px;padding:26px;border-bottom:1px solid var(--line)}
+.profile-identity-copy{min-width:0;flex:1;overflow-wrap:anywhere}
+.profile-identity h2{font-size:clamp(1.3rem,4vw,1.75rem);line-height:1.12;margin:5px 0 4px;letter-spacing:-.035em}.profile-identity-copy>p{margin:4px 0;color:var(--muted)}
+.profile-layout .profile-photo-actions{margin-top:14px}.profile-layout .profile-photo-actions .button{min-height:44px}
+.profile-photo-note{margin-top:10px!important;line-height:1.45}
+.profile-layout .profile-avatar{width:102px;height:102px;box-shadow:0 0 0 6px #cbbaff15}
+.profile-details,.profile-contact-card,.profile-layout .notification-prefs,.profile-layout .profile-signout{padding:23px}
+.profile-section-heading{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.profile-section-heading h2,.profile-signout h2{font-size:1.03rem;margin:0 0 4px}.profile-section-heading p,.profile-signout p{margin:0}
+.profile-section-icon{width:42px;height:42px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-edge);color:#cbb8ff;display:grid;place-items:center;flex:none}
+.profile-field-grid,.profile-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.profile-details .button.primary{margin-top:18px}.profile-contact-grid .profile-contact{background:#10172a;border:1px solid var(--line);padding:16px;border-radius:16px}
+.profile-layout .notification-prefs{margin:0}.profile-layout .notification-prefs h2{font-size:1.03rem}.profile-layout .pref-row{min-height:64px}
+.profile-layout .pref-switch{flex-basis:48px;width:48px;height:28px}.profile-layout .pref-switch:before{width:20px;height:20px}
+.profile-signout{display:flex;align-items:center;justify-content:space-between;gap:14px}.profile-signout .button{flex:none}
+@media(max-width:600px){.profile-layout{gap:14px}.profile-field-grid,.profile-contact-grid{grid-template-columns:1fr;gap:12px}.profile-identity{padding:20px 16px;gap:14px;align-items:flex-start}.profile-layout .profile-avatar{width:76px;height:76px}.profile-details,.profile-contact-card,.profile-layout .notification-prefs,.profile-layout .profile-signout{padding:17px}.profile-photo-actions{gap:6px}.profile-photo-actions .button{padding-inline:12px}.profile-head .eyebrow{margin-bottom:5px}.profile-head h1{font-size:1.8rem}}
+@media(max-width:350px){.profile-identity{flex-direction:column}.profile-head .button{flex:none}}
