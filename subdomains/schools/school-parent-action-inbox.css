@@ -1,0 +1,16 @@
+.parent-action-inbox-message:empty { display: none; }
+.parent-action-inbox-grid {
+ display: grid;
+ grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr));
+ align-items: start;
+ gap: 1rem;
+}
+.parent-action-inbox-lane { border-top: .2rem solid #39766d; padding: clamp(.85rem,2vw,1.25rem); }
+.parent-action-inbox-lane h2 { margin: 0 0 .55rem; }
+.parent-action-inbox-list { list-style: none; padding: 0; margin: 0 0 1rem; }
+.parent-action-inbox-list li { overflow-wrap: anywhere; padding: .8rem 0; border-bottom: 1px solid var(--line,#e1e9f0); }
+.parent-action-inbox-list li:first-child { padding-top: .25rem; }
+.parent-action-inbox-list :is(h3,p) { margin: 0 0 .25rem; }
+.parent-action-inbox-amount { color: var(--ink,#172438); font-weight: 700; }
+.parent-action-inbox-lane button,.parent-action-inbox-refresh { min-height: 44px; }
+.parent-action-inbox-refresh { justify-self: start; grid-column: 1 / -1; }

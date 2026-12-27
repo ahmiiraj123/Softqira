@@ -1,0 +1,42 @@
+/* Customer-only Barberz refresh. No behavioral changes. */
+body.bz-customer-refresh{--bg:#f4f2ec;--panel:#fffdfa;--ink:#18231d;--muted:#515d54;--line:#dadfd4;--lime:#dff38a;--shadow:0 10px 26px #1b2a1b0b;background:radial-gradient(ellipse at 86% 1%,#e4ead7 0%,transparent 31rem),var(--bg);font-size:15px}
+.bz-customer-refresh .shell{max-width:1192px;padding:clamp(12px,3vw,32px)}
+.bz-customer-refresh .topbar{border-bottom:1px solid #cbd4c8;padding:2px 0 16px;margin-bottom:clamp(16px,3vw,30px);gap:12px}
+.bz-customer-refresh .brand{min-width:0;gap:10px}
+.bz-customer-refresh .brand h1{font-size:22px;letter-spacing:-.045em;overflow-wrap:anywhere}
+.bz-customer-refresh .brand p{line-height:1.25}
+.bz-customer-refresh .logo{background:#233a2c;color:#e8f4c2;border-radius:12px;flex:none}
+.bz-customer-refresh .pill{background:#e5eddb;color:#2e4e35;border-color:#ccd9c5;font-weight:750}
+.bz-customer-refresh .btn{min-height:44px;font-weight:780;border-radius:11px}
+.bz-customer-refresh .btn-light{background:#f3f5ec;border-color:#d6ddd1}
+.bz-customer-refresh .btn-dark{background:#244535}
+.bz-customer-refresh .btn:focus-visible,.bz-customer-refresh .xbtn:focus-visible{outline:3px solid #58966e;outline-offset:3px}
+.bz-customer-refresh .customer-hero{isolation:isolate;background:radial-gradient(ellipse at 99% 105%,#476443 0%,transparent 57%),linear-gradient(115deg,#102820,#1a372b 68%,#254738);padding:clamp(24px,6vw,68px);border:1px solid #183d2e;border-radius:clamp(17px,2.8vw,30px);min-height:280px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;box-shadow:0 18px 48px #1a312522}
+.bz-customer-refresh .customer-hero:after{z-index:-1;inset:0 0 0 auto;width:62%;height:100%;border-radius:0;background:repeating-linear-gradient(128deg,transparent 0 15px,#cbe88a20 15px 16px);mask-image:linear-gradient(90deg,transparent,#000);pointer-events:none}
+.bz-customer-refresh .customer-hero h2{font-family:Georgia,serif;font-weight:500;font-size:clamp(37px,6.5vw,75px);line-height:.99;letter-spacing:-.045em;margin:10px 0 4px;max-width:660px;text-wrap:balance}
+.bz-customer-refresh .customer-hero p{color:#dfe8db;font-size:clamp(14px,1.5vw,17px);margin:11px 0 20px}
+.bz-customer-refresh .customer-hero .eyebrow{border:1px solid #9cc3a367;border-radius:99px;padding:5px 9px}
+.bz-customer-refresh .btn-lime{background:#dff38a;color:#1a2a1e}
+.bz-customer-refresh .stat,.bz-customer-refresh .chair,.bz-customer-refresh .panel,.bz-customer-refresh .ticket{border-radius:18px}
+.bz-customer-refresh .stat{background:linear-gradient(180deg,#fffdf8,#f6f7ee);padding:clamp(11px,2vw,19px)}
+.bz-customer-refresh .stat strong,.bz-customer-refresh .ticket-num,.bz-customer-refresh .client-block .num{color:#244535;font-variant-numeric:tabular-nums}
+.bz-customer-refresh .stat strong{font-size:clamp(19px,3vw,30px);overflow-wrap:anywhere;line-height:1.15}
+.bz-customer-refresh .section-title h3{font-size:clamp(21px,3vw,29px);font-family:Georgia,serif;font-weight:600;color:#203b2e}
+.bz-customer-refresh .chair{background:linear-gradient(180deg,#fffdfa 0%,#f8faef 100%)}
+.bz-customer-refresh .chair .client-block,.bz-customer-refresh .notice{background:#ebf1e2}
+.bz-customer-refresh .queue-badge{background:#e2ebd7;color:#294930}
+.bz-customer-refresh .status-unavailable{color:#514f47}
+.bz-customer-refresh .account-prompt,.bz-customer-refresh .active-bookings-panel,.bz-customer-refresh #bzPushControls:not([hidden]){background:#fbfcf5;border:1px solid #ccd9c7;border-radius:15px}
+.bz-customer-refresh #bzPushControls:not([hidden]){padding:12px}
+.bz-customer-refresh .modal-backdrop{background:#0f221cc9}
+.bz-customer-refresh .modal,.bz-customer-refresh #bzPushDialog{background:#fffdf7;color:#18231d;border-radius:22px}
+.bz-customer-refresh .modal{max-height:88dvh}
+.bz-customer-refresh .xbtn{min-width:44px;min-height:44px}
+.bz-customer-refresh .field input,.bz-customer-refresh .field select{min-height:46px;font-size:16px;background:#fffef9;border-color:#ced8c9}
+.bz-customer-refresh .check-service{min-height:46px}
+.bz-customer-refresh .check-service:has(:checked){background:#edf3e4;border-color:#7ba287}
+.bz-customer-refresh .notice{font-size:13px}
+@media(max-width:740px){.bz-customer-refresh .stats,.bz-customer-refresh .chair-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.bz-customer-refresh .chair-grid,.bz-customer-refresh .two-col,.bz-customer-refresh .form-grid{grid-template-columns:minmax(0,1fr)}.bz-customer-refresh .topbar{align-items:flex-start;flex-wrap:wrap}.bz-customer-refresh .top-actions{flex-wrap:wrap;gap:6px}.bz-customer-refresh .brand p{max-width:165px}.bz-customer-refresh .customer-hero{min-height:0}.bz-customer-refresh .modal{padding:15px}.bz-customer-refresh .modal-backdrop{padding:9px}.bz-customer-refresh .stats{gap:8px}.bz-customer-refresh .ticket,.bz-customer-refresh .panel,.bz-customer-refresh .chair{padding:14px}.bz-customer-refresh .queue-row{flex-wrap:wrap}.bz-customer-refresh .account-booking-actions{flex-wrap:wrap}.bz-customer-refresh .chair{min-height:0}}
+@media(prefers-reduced-motion:no-preference){.bz-customer-refresh .btn{transition:background-color 160ms ease,box-shadow 160ms ease}.bz-customer-refresh .btn:hover:not(:disabled){box-shadow:0 3px 12px #243a2430}}
+@media(prefers-reduced-motion:reduce){.bz-customer-refresh .btn{transition:none}}

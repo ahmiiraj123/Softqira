@@ -1,0 +1,9 @@
+.school-nav-group{border-radius:8px;margin:2px 0}
+.school-nav-group>summary{cursor:pointer;min-height:44px;padding:10px;border-radius:8px;font-size:.95rem;font-weight:650;line-height:1.55;overflow-wrap:anywhere}
+.school-nav-group>summary:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.school-nav-group>summary::marker{font-size:.85em}
+.school-nav-group>summary:hover,.school-nav-group[open]>summary{background:#ffffff14}
+.school-nav-children{margin-inline-start:.7rem;padding-inline-start:.42rem;border-inline-start:1px solid #ffffff33}
+.school-nav-children .nav{max-width:100%;overflow-wrap:anywhere}
+.school-nav-group-dot{display:inline-block;width:.55em;height:.55em;margin-inline-start:.5em;vertical-align:middle;border-radius:50%;background:#a7e7c7}
+.school-nav-group-dot[hidden]{display:none}

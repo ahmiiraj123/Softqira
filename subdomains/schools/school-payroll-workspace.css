@@ -1,0 +1,13 @@
+.payroll-workspace{display:grid;gap:1rem}
+.payroll-salary-note{background:#f4f7ff;border-color:#dae3f7}
+.payroll-runs-panel h2,.payroll-salary-note h2,.payroll-salary-note p{margin:0}
+.payroll-run-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.payroll-run-metric{display:grid;gap:.2rem;padding:.8rem 1rem;border-radius:.7rem;background:#f4f7fb}
+.payroll-run-metric strong{font-size:1.35rem}.payroll-run-metric span{color:var(--muted)}
+.payroll-run{border:1px solid #dfe7f0;border-radius:.8rem;background:white}
+.payroll-run-summary{min-height:44px;display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;cursor:pointer;padding:.75rem}
+.payroll-run-summary::before{content:'+';width:1rem}.payroll-run[open]>.payroll-run-summary::before{content:'−'}
+.payroll-run-summary small{margin-left:auto}.payroll-run-badge{padding:.15rem .45rem;border-radius:1rem;background:#e9f7ef;color:#18573e;font-size:.82rem}
+.payroll-run-badge.draft{background:#fff3dc;color:#694609}.payroll-run-detail{border-top:1px solid #e5edf4;padding:.75rem}
+.payroll-run-detail form,.payroll-run-list>form{display:flex;gap:.65rem;flex-wrap:wrap;align-items:end}
+@media(max-width:550px){.payroll-run-detail form>*,.payroll-run-list>form>*{width:100%}}

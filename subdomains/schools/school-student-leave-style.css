@@ -1,0 +1,31 @@
+/* My Class-inspired presentation, applied only to the student leave layout. */
+.student-leave-layout{display:grid;gap:1rem;min-width:0}
+.student-leave-layout h2,.student-leave-layout h3,.student-leave-layout p{margin:0}
+.student-leave-layout .student-leave-hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.9rem;padding:clamp(1rem,4vw,1.7rem);border:1px solid #c2dfd2;border-radius:1.2rem;background:linear-gradient(130deg,#e5f7ee,#fbfdfa);color:#173c30}
+.student-leave-hero svg{width:2.55rem;height:2.55rem;padding:.56rem;border-radius:.8rem;background:#d1eddf;stroke:#1c624d;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none;box-sizing:border-box}
+.student-leave-hero p{line-height:1.5}
+.student-leave-hero .student-leave-eyebrow{font-size:.75rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:#2d6654}
+.student-leave-layout .student-leave-hero h2{font-size:clamp(1.35rem,3vw,1.85rem);line-height:1.22;margin:.16rem 0 .3rem}
+.student-leave-layout .student-leave-hero .muted{font-size:.78rem;color:#3e6356;margin-top:.45rem;overflow-wrap:anywhere}
+.student-leave-layout .student-leave-notice{padding:.85rem 1rem;border:1px solid #c6e2d2;border-radius:.8rem;background:#eaf7ef;color:#174e39}
+.student-leave-layout .student-leave-form,.student-leave-layout .student-leave-history{display:grid;gap:1rem;min-width:0;border:1px solid #daebe2;border-radius:1rem;padding:clamp(.85rem,3vw,1.35rem)}
+.student-leave-layout .student-leave-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.75rem}
+.student-leave-layout label{display:grid;gap:.35rem;min-width:0}
+.student-leave-layout label[hidden]{display:none!important}
+.student-leave-layout input,.student-leave-layout textarea{width:100%;min-width:0;min-height:2.75rem;box-sizing:border-box}
+.student-leave-layout textarea{resize:vertical}
+.student-leave-hint{font-size:.875rem;color:#435d54;line-height:1.5}
+.student-leave-layout .student-leave-actions,.student-leave-layout .student-leave-history-head{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.student-leave-layout .student-leave-history-head{justify-content:space-between}
+.student-leave-layout button{min-height:2.75rem}
+.student-leave-layout .student-leave-feedback:empty{display:none}
+.student-leave-layout .student-leave-card,.student-leave-layout .student-leave-empty{border:1px solid #dcebe3;background:#f7fbf9;border-radius:.8rem;color:#183b30;padding:.9rem;min-width:0}
+.student-leave-layout .student-leave-card-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.55rem;margin-bottom:.2rem}
+.student-leave-layout .student-leave-card-head h3{font-size:1rem;line-height:1.35}
+.student-leave-layout .student-leave-card p{font-size:.89rem;line-height:1.45;color:#385a4f;white-space:pre-wrap;overflow-wrap:anywhere}
+.student-leave-layout .student-leave-card>p{margin-top:.6rem}
+.student-leave-layout .student-leave-badge{padding:.27rem .55rem;border-radius:999px;font-size:.76rem;font-weight:750;line-height:1.3;white-space:nowrap}
+.student-leave-badge[data-leave-state=pending]{background:#fff0c8;color:#6a4305}
+.student-leave-badge[data-leave-state=approved]{background:#def3e7;color:#13513c}
+.student-leave-badge[data-leave-state=rejected]{background:#fde6e8;color:#852137}
+@media(max-width:28rem){.student-leave-layout .student-leave-actions button{width:100%}}

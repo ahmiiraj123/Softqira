@@ -1,0 +1,31 @@
+.employee-attendance{--ea-border:#d7e3e6;--ea-ink:#193246;--ea-muted:#516573;display:grid;gap:1rem;color:var(--ea-ink)}
+.employee-attendance-header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;border:1px solid var(--ea-border);border-radius:16px;padding:clamp(.85rem,2vw,1.3rem);background:#f3f8f9}
+.employee-attendance-header h2,.employee-attendance-header p,.employee-attendance-day,.employee-attendance-identity h4,.employee-attendance-identity p,.employee-attendance-confirm p,.employee-attendance-feedback{margin:0}
+.employee-attendance-header .muted{margin-top:.3rem;max-width:48ch}
+.employee-attendance-eyebrow{margin-bottom:.25rem!important;color:#2d6670;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.employee-attendance-date,.employee-attendance-controls,.employee-attendance-bulk,.employee-attendance-save{display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap}
+.employee-attendance-controls,.employee-attendance-save{justify-content:space-between}
+.employee-attendance-date label,.employee-attendance-controls label,.employee-attendance-row-fields label{margin:0;font-size:.81rem;color:var(--ea-muted)}
+.employee-attendance-date input,.employee-attendance-controls input,.employee-attendance-controls select,.employee-attendance-row-fields select{display:block;width:100%;margin-top:.23rem;min-width:0}
+.employee-attendance-controls input{min-width:min(100%,15rem)}
+.employee-attendance-stats{list-style:none;margin:0;padding:0;display:grid;gap:.55rem;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+.employee-attendance-stat{display:grid;line-height:1.3;gap:.2rem;padding:.65rem .8rem;border:1px solid var(--ea-border);border-radius:10px;font-size:.78rem}
+.employee-attendance-stat strong{font-size:1.24rem}
+.employee-attendance-unmarked{background:#f2f5f7;color:#4e626b}
+.employee-attendance-present{background:#e7f4ea;color:#21513b}
+.employee-attendance-absent{background:#fbe8e9;color:#7d3544}
+.employee-attendance-paid_leave{background:#e8f4fd;color:#275376}
+.employee-attendance-unpaid_leave{background:#fff3e0;color:#704d21}
+.employee-attendance-holiday{background:#f0ebfa;color:#5b4382}
+.employee-attendance-list{display:grid;gap:.6rem}
+.employee-attendance-row{display:grid;grid-template-columns:minmax(12rem,1fr) minmax(0,1fr);gap:.8rem;align-items:center;border:1px solid var(--ea-border);border-radius:12px;padding:.8rem;background:#fff}
+.employee-attendance-identity{min-width:0;overflow-wrap:anywhere}
+.employee-attendance-pill{display:inline-block;margin-top:.35rem;padding:.14rem .5rem;border-radius:999px;font-size:.73rem;font-weight:700}
+.employee-attendance-row-fields{display:grid;grid-template-columns:minmax(0,15rem);justify-content:end;gap:.55rem}
+.employee-attendance-row-fields p{margin:0}
+.employee-attendance-save{align-items:center;position:sticky;bottom:0;z-index:1;border:1px solid var(--ea-border);border-radius:12px;padding:.75rem;background:#fff}
+.employee-attendance-save:empty{display:none}
+.employee-attendance-confirm{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:0}
+.employee-attendance-confirm[hidden]{display:none}
+.employee-attendance button:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:650px){.employee-attendance-row{grid-template-columns:1fr}.employee-attendance-row-fields{grid-template-columns:1fr;justify-content:stretch}.employee-attendance-date,.employee-attendance-bulk{width:100%}.employee-attendance-date label,.employee-attendance-bulk label{flex:1}.employee-attendance-save{position:static}}

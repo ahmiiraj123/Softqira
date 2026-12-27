@@ -1,0 +1,14 @@
+.tt-push-prompt{width:min(calc(100% - 28px),415px);max-height:85dvh;overflow:auto;box-sizing:border-box;border:1px solid #e4dad3;border-radius:22px;padding:24px;background:#fffcf7;color:#382832;box-shadow:0 22px 75px #27132057}
+.tt-push-prompt::backdrop{background:#22132299}
+.tt-push-prompt .tt-push-kicker{display:inline-block;border-radius:999px;background:#f4e4eb;color:#602e46;padding:5px 11px;font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.tt-push-prompt h2{margin:10px 0 8px;font:700 clamp(1.65rem,6vw,2.05rem)/1.12 Georgia,serif}
+.tt-push-prompt p{margin:0 0 13px;font-size:.95rem;line-height:1.55}
+.tt-push-prompt p:empty{display:none}
+.tt-push-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tt-push-actions button{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #e4dad3;background:#f7eee8;color:#56263d;font:inherit;font-weight:650}
+.tt-push-actions #orderPushPromptEnable{background:#602e46;color:#fff;border-color:#602e46}
+.tt-push-actions button:disabled{opacity:.55}
+.tt-push-actions [hidden]{display:none!important}
+@media(max-width:360px){.tt-push-prompt{padding:18px}.tt-push-actions,.tt-push-actions form,.tt-push-actions button{width:100%}}
+
+.tt-push-clip{display:block;width:100%;max-width:246px;height:auto;aspect-ratio:9/16;margin:10px auto;border-radius:12px;background:#101611}.tt-push-clip[hidden]{display:none!important}

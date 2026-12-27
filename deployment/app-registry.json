@@ -5,14 +5,15 @@
     "tools",
     "kamyti",
     "restaurants",
-    "schools",
-    "gym",
-    "bloodlink",
-    "bitepilot",
+    "bloodlink"
+  ],
+  "migrationPending": [
     "barberz",
+    "schools",
+    "bitepilot",
+    "gym",
     "callroom",
     "by-tahira-booking"
   ],
-  "migrationPending": [],
-  "automatic": "Every new valid first-level subdomain folder with index.html is eligible. Apps listed as existing are either already connected or intentionally independent; don't automatically provision independent apps. Existing pending apps await origin checks."
+  "automatic": "Every new valid first-level folder inside subdomains with index.html is eligible. Existing imported apps retain app-specific authentication and databases; pending entries await origin and build checks."
 }

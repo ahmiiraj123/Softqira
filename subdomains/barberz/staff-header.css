@@ -1,0 +1,44 @@
+/* Shared by all four signed-in Barberz workspaces. */
+.barberz-staff-header,.barberz-staff-header *{box-sizing:border-box}
+.barberz-staff-header{width:100%;max-width:1440px;margin:0 auto;padding:24px 24px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#252c1e;font:14px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.barberz-staff-brand,.barberz-staff-actions{display:flex;align-items:center;min-width:0}
+.barberz-staff-brand{gap:11px}
+.barberz-staff-actions{gap:8px;flex-shrink:0}
+.barberz-staff-logo{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:13px;background:#d8f36a;color:#252c1e;font-size:22px;font-weight:850}
+.barberz-staff-name{font-size:24px;font-weight:850;letter-spacing:-.8px;white-space:nowrap}
+.barberz-staff-name span{color:#71882c}
+.barberz-staff-caption{font-size:12px;color:#64685d;margin-top:3px}
+.barberz-staff-header .barberz-staff-action{display:inline-flex;align-items:center;justify-content:center;gap:0;flex-shrink:0;height:44px;margin:0;padding:0 12px;border:1px solid #dce1d5;border-radius:10px;color:#252c1e;background:#fff;font:700 13px/1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
+.barberz-staff-header .barberz-staff-action[hidden]{display:none!important}
+.barberz-staff-header .barberz-staff-action:hover{background:#eef4dc}
+.barberz-staff-header .barberz-staff-action:focus-visible{outline:2px solid #759126;outline-offset:2px}
+.barberz-staff-header .barberz-staff-action:disabled{opacity:.55;cursor:default}
+.barberz-staff-header .barberz-staff-gear{padding:0;width:44px}
+.barberz-staff-gear svg{width:20px;height:20px}
+body.chair-display-mode .barberz-staff-header{display:none!important}
+@media(max-width:580px){
+ .barberz-staff-header{padding:15px 15px 0;gap:8px}
+ .barberz-staff-brand{gap:7px}
+ .barberz-staff-logo{width:35px;height:35px;flex-basis:35px;font-size:18px}
+ .barberz-staff-name{font-size:20px}
+ .barberz-staff-caption{font-size:10px}
+ .barberz-staff-header .barberz-staff-action{padding:0 9px;font-size:12px}
+ .barberz-staff-header .barberz-staff-gear{padding:0}
+}
+
+/* Keep navigation aligned with the shared header, not the page-specific content wrapper. */
+.barberz-staff-nav,.barberz-staff-nav *{box-sizing:border-box}
+.barberz-staff-nav{width:100%;max-width:1440px;margin:0 auto;padding:16px 24px 0;color:#252c1e;font:700 13px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.barberz-staff-tabs{display:inline-grid;grid-template-columns:repeat(2,minmax(136px,1fr));gap:4px;max-width:100%;padding:4px;border-radius:12px;background:#e9ece3}
+.barberz-staff-tabs>a{display:flex;align-items:center;justify-content:center;min-height:38px;padding:7px 13px;border-radius:9px;color:#50594a;text-align:center;text-decoration:none;white-space:nowrap}
+.barberz-staff-tabs>a[aria-current="page"]{background:#fff;color:#202719;box-shadow:0 1px 3px #0001}
+.barberz-staff-tabs>a:hover{background:#f5f7f0}
+.barberz-staff-tabs>a:focus-visible,.barberz-settings-back:focus-visible{outline:2px solid #759126;outline-offset:2px}
+.barberz-staff-gear[aria-current]{background:#eef4dc}
+.barberz-settings-back{display:inline-block;margin:0 0 10px;color:#425b24;font-weight:700}
+body.chair-display-mode .barberz-staff-nav{display:none!important}
+@media(max-width:580px){.barberz-staff-nav{padding:12px 15px 0}.barberz-staff-tabs{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.barberz-staff-tabs>a{font-size:12px}}
+
+/* Header shortcuts keep their tap targets without squeezing the brand on phones. */
+.barberz-staff-brand>div:last-child{min-width:0}
+@media(max-width:380px){.barberz-staff-actions{gap:6px}.barberz-staff-header .barberz-staff-action:not(.barberz-staff-gear){padding-inline:8px}.barberz-staff-caption{line-height:1.25}}

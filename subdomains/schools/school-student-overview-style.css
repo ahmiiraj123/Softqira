@@ -1,0 +1,30 @@
+/* Student Overview is intentionally scoped; other dashboards retain their own layout. */
+.student-overview-vision{--ov-ink:#172d41;--ov-muted:#466275;--ov-line:#dce8ed;--ov-teal:#08656d;display:grid;gap:1.15rem;color:var(--ov-ink)}
+.student-overview-hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(12rem,1fr);align-items:center;gap:clamp(1rem,3vw,2.5rem);padding:clamp(1.1rem,4vw,2.55rem);border-radius:20px;background:radial-gradient(ellipse at 100% 0%,#116f71,transparent 65%),linear-gradient(125deg,#10283f,#164b5c);color:#fff;box-shadow:0 12px 30px #16394b24}
+.student-overview-hero h2{margin:.3rem 0 .55rem;color:inherit;font-size:clamp(1.85rem,5vw,3rem);letter-spacing:-.04em;line-height:1.08}
+.student-overview-hero-eyebrow,.student-overview-agenda-label{margin:0;color:#b9eae7;font-weight:800;letter-spacing:.1em;font-size:.72rem;text-transform:uppercase}
+.student-overview-hero-description,.student-overview-agenda-detail{color:#daf0f4;margin:0;font-size:.94rem}
+.student-overview-quick-links{display:flex;flex-wrap:wrap;gap:.62rem;margin-top:1rem}
+.student-overview-quick-link{min-height:44px;padding:.48rem .86rem;border-radius:.7rem;font:inherit;font-size:.84rem;font-weight:750;border:1px solid #b9eae7;background:#e5f6f5;color:#153e4c}
+.student-overview-quick-link+button{background:transparent;color:#edfdfd;border-color:#a9d2d6}
+.student-overview-quick-link:hover{background:#c5eae9;color:#153e4c}
+.student-overview-hero-agenda{min-width:0;overflow-wrap:anywhere;padding:clamp(.9rem,3vw,1.3rem);border:1px solid #d1f2ef53;border-radius:14px;background:#092a3b78}
+.student-overview-agenda-title{margin:.4rem 0 .25rem;font-size:clamp(1.15rem,3vw,1.5rem);font-weight:800;color:#fff;line-height:1.2}
+.student-overview-agenda-detail:empty{display:none}
+.student-overview-vision .student-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.student-overview-vision .student-overview-card{--accent:#08656d;--tint:#e9f6f4;min-width:0;align-items:stretch;gap:.95rem;padding:clamp(.95rem,2vw,1.3rem);border:1px solid var(--ov-line);border-radius:16px;box-shadow:0 4px 14px #1b496b08}
+.student-overview-vision .student-overview-card-schedule{grid-column:1/-1}
+.student-overview-vision .student-overview-card-learning{--accent:#235381;--tint:#eaf2fa}
+.student-overview-vision .student-overview-card-exams{--accent:#675085;--tint:#f3eef9}
+.student-overview-vision .student-overview-card-progress{--accent:#31547e;--tint:#eaf1fa}
+.student-overview-card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:.55rem;padding-bottom:.73rem;border-bottom:1px solid var(--ov-line)}
+.student-overview-card-header h2{font-size:clamp(1rem,2.4vw,1.25rem);line-height:1.3;margin:.22rem 0 0;color:var(--ov-ink)}
+.student-overview-card-eyebrow{margin:0;color:var(--accent);font-weight:800;letter-spacing:.07em;font-size:.7rem;text-transform:uppercase}
+.student-overview-card-mark{flex:none;padding:.22rem .5rem;border-radius:999px;background:var(--tint);color:var(--accent);font-size:.69rem;font-weight:750}
+.student-overview-card-body{min-width:0;overflow-wrap:anywhere}
+.student-overview-vision .student-overview-card-link{align-self:flex-start;color:var(--accent);min-height:44px}
+.student-overview-vision .student-overview-list{display:grid;gap:.35rem;padding:0;margin:.25rem 0;list-style:none}
+.student-overview-vision .student-overview-list li{padding:.55rem .66rem;border:1px solid var(--ov-line);border-radius:.65rem;background:#f8fbfc}
+.student-overview-vision .student-overview-chip{background:var(--tint);color:var(--accent)}
+.student-overview-vision .attendance-rate-value{color:var(--ov-teal)}
+@media(max-width:660px){.student-overview-hero,.student-overview-vision .student-overview-grid{grid-template-columns:1fr}.student-overview-hero{border-radius:15px}.student-overview-card-mark{display:none}}

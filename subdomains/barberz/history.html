@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en" data-bz-loading="boot"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Appointment History — Barberz</title><link rel="stylesheet" href="staff-header.css?v=20261213-admin-shortcuts"><style>*{box-sizing:border-box}body{margin:0;color:#23281f;font:15px/1.5 system-ui,sans-serif}[hidden]{display:none!important}.history-shell{max-width:1440px;margin:auto;padding:20px 24px}.history-main{margin:0;min-width:0}.history-back{color:#36522b;font-weight:650;text-decoration:none}.history-back:hover{text-decoration:underline}.history-heading{margin:10px 0 4px;color:#252c1e;letter-spacing:-.035em;font-size:clamp(24px,4vw,34px)}.muted{color:#5c6559}.history-intro{margin:0 0 16px}.history-card{background:#fff;border:1px solid #dfe5db;border-radius:16px;padding:16px}.filters{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px}.field{min-width:0;display:grid;gap:4px;font-size:13px;font-weight:650}.field:first-child{flex:1 1 240px}.field input,.field select{font:inherit;color:inherit;border:1px solid #cbd6c8;border-radius:8px;padding:10px;background:#fff;min-height:42px}.history-btn{font:650 14px/1.2 system-ui,sans-serif;min-height:42px;padding:9px 13px;border:1px solid #ccd6c8;border-radius:8px;background:#fff;color:#36522b;cursor:pointer;white-space:nowrap}.history-btn.primary{background:#315d45;border-color:#315d45;color:#fff}.history-btn:disabled{cursor:default;opacity:.5}.history-btn:focus-visible, a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #789261;outline-offset:2px}.history-results{margin-top:12px;min-height:20px}.history-table-wrap{overflow-x:auto}.history-table{border-collapse:collapse;width:100%;text-align:left}.history-table th{font-size:12px;color:#5c6559}.history-table th,.history-table td{padding:10px 9px;border-bottom:1px solid #e8ede6;vertical-align:top}.history-table td{overflow-wrap:anywhere}.history-table a{color:#285337;font-weight:700}.ticket,.appt-date,.price{white-space:nowrap}.guest-kind{display:block;margin-top:2px;font-size:12px;color:#5c6559}.badge{display:inline-flex;padding:2px 8px;border-radius:999px;background:#edf2ea;color:#40503f;font-weight:650;font-size:12px;white-space:nowrap}.badge.completed{background:#e2f0e5;color:#245c33}.badge.cancelled{background:#f8eae7;color:#7e382e}.badge.no_show{background:#f8f0db;color:#6d571e}.customer-groups{display:grid;gap:10px}.customer-group{border:1px solid #dce5d9;border-radius:12px;min-width:0;background:#fff}.group-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 10px}.group-heading h2{margin:0;flex:1;min-width:0;font-size:16px}.group-toggle{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit;width:100%;min-height:48px;padding:8px 3px;overflow-wrap:anywhere}.group-toggle::before{content:"+";display:grid;place-items:center;flex:0 0 24px;height:24px;border-radius:6px;background:#edf2ea;color:#315d45}.group-toggle[aria-expanded=true]::before{content:"−"}.group-toggle:focus-visible{outline:2px solid #789261;outline-offset:2px}.group-count{margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:700;color:#51664c}.group-profile{padding:6px 7px;font-size:13px;color:#285337;font-weight:700;flex:0 0 auto}.group-panel{border-top:1px solid #e8ede6;padding:10px}.group-message{margin:0 0 8px}.group-panel .pagination{margin-top:8px}.group-kind{display:block;color:#5c6559;font-size:12px;font-weight:500}
+.pagination{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}.pager-buttons{display:flex;gap:8px}.error{color:#8a3a2b}
+@media(max-width:580px){.history-shell{padding:16px 15px}.history-card{padding:12px}.filters>*{flex:1 1 auto}.history-table{min-width:645px}}</style><link rel="stylesheet" href="booking-bills.css?v=20261214-bill-preview"><script src="booking-bills.js?v=20261214-bill-preview"></script><link rel="icon" type="image/svg+xml" href="favicon.svg?v=1" data-barberz-brand-icon><script src="barberz-branding.js?v=20261214-icon"></script><link rel="stylesheet" href="page-loading.css?v=1"><script src="page-loading.js?v=1"></script><link rel="stylesheet" href="barberz-branding.css?v=20261225-warm-v1"></head>
+<body><div id="bz-page-loading" aria-hidden="true"><i></i><i></i><i></i></div><header class="barberz-staff-header"><div class="barberz-staff-brand"><div class="barberz-staff-logo" aria-hidden="true">B.</div><div><div class="barberz-staff-name">barberz<span>.</span></div><div class="barberz-staff-caption">Private shop management</div></div></div><div class="barberz-staff-actions"><a href="settings.html?ui=staff-nav-2" class="barberz-staff-action barberz-staff-gear" id="settingsShortcut" aria-label="Settings" title="Settings" aria-current="location" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.7 3.4h4.6l.7 2.4 2 .9 2.3-.9 2.3 4-1.6 1.7v2.2l1.6 1.7-2.3 4-2.3-.9-2 .9-.7 2.4H9.7L9 19.4l-2-.9-2.3.9-2.3-4L4 13.7v-2.2L2.4 9.8l2.3-4 2.3.9 2-.9z"/><circle cx="12" cy="12.6" r="3"/></svg></a><a class="barberz-staff-action barberz-staff-admin" id="adminShortcut" href="admin.html?ui=staff-shortcuts-1" hidden>Admin</a><button type="button" class="barberz-staff-action" id="authToggle" hidden>Sign out</button></div></header><div class="history-shell">
+<main class="history-main"><a href="settings.html?ui=staff-nav-2" class="history-back">Back to Settings</a><h1 class="history-heading">Appointment history</h1><p class="history-intro muted">Browse past bookings by customer profile or open the single group for unregistered bookings.</p>
+<p id="gate" role="status">Checking staff access…</p>
+<section class="history-card" id="historySection" aria-label="Past appointments" hidden>
+<form id="filterForm" class="filters"><label class="field">Search appointments<input type="search" id="search" maxlength="120" placeholder="Ticket, customer, barber or service"></label>
+<label class="field">Status<select id="status"><option value="all">All statuses</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option><option value="no_show">No-show</option></select></label>
+<label class="field">Date range<select id="range"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="custom">Custom dates</option></select></label>
+<label class="field" id="fromField" hidden>From<input type="date" id="fromDate"></label><label class="field" id="toField" hidden>To<input type="date" id="toDate"></label>
+<button class="history-btn primary" type="submit">Apply filters</button><button class="history-btn" id="clearFilters" type="button">Clear</button></form>
+<p id="resultsMessage" class="history-results muted" role="status" aria-live="polite"></p>
+<div class="customer-groups" id="customerGroups"></div><div id="bookingDetails" hidden><p class="muted group-message" id="bookingMessage" role="status" aria-live="polite"></p><div class="history-table-wrap" id="resultsTable" hidden><table class="history-table" aria-label="Past appointments"><thead><tr><th scope="col">Ticket</th><th scope="col">Customer</th><th scope="col">Services</th><th scope="col">Barber</th><th scope="col">Status</th><th scope="col">Date &amp; time</th><th scope="col">Total</th><th scope="col">Payment</th><th scope="col">Bill</th></tr></thead><tbody id="rows"></tbody></table></div><nav id="bookingPager" class="pagination" aria-label="Bookings within this group" hidden><span class="muted" id="bookingPageText"></span><div class="pager-buttons"><button class="history-btn" type="button" id="prevBookings">Previous bookings</button><button class="history-btn" type="button" id="nextBookings">Next bookings</button></div></nav></div>
+<nav class="pagination" aria-label="Registered customer group pages"><span class="muted" id="pageInfo"></span><div class="pager-buttons"><button class="history-btn" type="button" id="previousPage" disabled>Previous</button><button class="history-btn" type="button" id="nextPage" disabled>Next</button></div></nav>
+</section></main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ if(!window.supabase){$("gate").textContent="Could not connect. Reload this page to try again.";return}
+ const db=window.supabase.createClient('https://rbaavcndlqzlykjpvgut.supabase.co','sb_publishable_SeUI225CxxQmNl_rxq0U6g_zv2kg3df');
+window.BarberzBrand?.start(db);
+ const statuses={completed:"Completed",cancelled:"Cancelled",no_show:"No-show"};
+ const money=new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP"});
+ const date=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",dateStyle:"medium",timeStyle:"short"});
+ const size=20;
+ const londonCalendar=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"});
+ function ukToday(){const parts=Object.fromEntries(londonCalendar.formatToParts(new Date()).map(p=>[p.type,p.value]));return parts.year+"-"+parts.month+"-"+parts.day}
+ function moveDay(day,delta){const date=new Date(day+"T00:00:00Z");date.setUTCDate(date.getUTCDate()+delta);return date.toISOString().slice(0,10)}
+ function selectedDates(){const range=$("range").value,today=ukToday();return range==="custom"?{from:$("fromDate").value,to:$("toDate").value}:{from:moveDay(today,1-Number(range)),to:today}}
+ function syncDateFields(){const custom=$("range").value==="custom";$("fromField").hidden=$("toField").hidden=!custom;$("fromDate").required=$("toDate").required=custom;for(const id of ["fromDate","toDate"]){if(!$(id).value)$(id).value=ukToday()}}
+
+ let shopId=null,offset=0,sequence=0,busy=false,total=0,openGroup=null,groupSeq=0,groupOffset=0,groupTotal=0,groupBusy=false,filters={search:"",status:"all",...selectedDates()};
+ function node(tag,text,className){const v=document.createElement(tag);if(text!==undefined)v.textContent=text;if(className)v.className=className;return v}
+ function message(text,isError=false){$("resultsMessage").textContent=text;$("resultsMessage").classList.toggle("error",isError)}
+ function showGate(text){shopId=null;sequence++;$("historySection").hidden=true;$("adminShortcut").hidden=$("settingsShortcut").hidden=true;$("authToggle").hidden=true;$("gate").hidden=false;$("gate").textContent=text;if(/^Sign in/i.test(text)){const link=document.createElement("a");link.href="admin.html#staff-sign-in";link.className="btn btn-dark";link.textContent="Sign in to staff dashboard";$("gate").append(document.createElement("br"),link);}closeGroup();$("customerGroups").replaceChildren()}
+ function syncPager(){
+  $("previousPage").disabled=busy||offset===0;
+  $("nextPage").disabled=busy||offset+size>=total;
+  $("pageInfo").textContent=total?"Page "+(Math.floor(offset/size)+1)+" of "+Math.ceil(total/size):"";
+ }
+ function displayTime(x){if(!x)return "—";const d=new Date(x);return Number.isFinite(d.getTime())?date.format(d):"—"}
+ function safeUuid(x){return typeof x==="string"&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x)}
+ let shownBills=new Map();
+ BarberzBills.bind($("rows"),{get:n=>shownBills.get(n),save:(b,n,p)=>BarberzBills.record(db,shopId,b,n,p),shop:()=>window.BarberzBrand?.name()||"Barberz",notice:m=>message(m)});
+ function renderBookings(data){
+  shownBills=new Map(data.map(b=>[String(b.ticket_number),b]));
+  const tbody=$("rows");tbody.replaceChildren();
+  for(const r of data){
+   const tr=node("tr"),name=node("td"),registered=!!r.customer_user_id;
+   name.append(node("span",r.customer_name||(registered?"Registered customer":"Walk-in")));
+   const status=node("td"),badge=node("span",statuses[r.status]||"Unknown","badge");
+   if(Object.hasOwn(statuses,r.status))badge.classList.add(r.status);status.append(badge);
+   const p=r.total_price_pence;
+   tr.append(node("td",r.ticket_number==null?"—":String(r.ticket_number),"ticket"),name,node("td",r.service_summary||"—"),node("td",r.barber_name||"—"),status,node("td",displayTime(r.history_at),"appt-date"),node("td",p==null||!Number.isFinite(Number(p))?"—":money.format(Number(p)/100),"price"));const pay=node("td"),bill=node("td");pay.innerHTML=BarberzBills.select(r);bill.innerHTML=BarberzBills.button(r);if(!registered&&Number.isSafeInteger(Number(r.ticket_number))){const link=node("button","Link Member ID","history-btn");link.type="button";link.style.marginTop="6px";link.onclick=async()=>{link.disabled=true;try{const {openBookingMemberLink}=await import("./booking-member-link.js?v=20261213-link-member");openBookingMemberLink({db,shop:shopId,ticket:Number(r.ticket_number),onLinked:()=>load(true,"unregistered")});}catch(e){message("Could not open member linking. Try again.",true)}finally{link.disabled=false}};name.append(link);}tr.append(pay,bill);tbody.append(tr);
+  }
+  $("resultsTable").hidden=!data.length;
+ }
+ function bookingMessage(text,error=false){$("bookingMessage").textContent=text;$("bookingMessage").classList.toggle("error",error)}
+ function clearBookingDetails(){renderBookings([]);$("bookingPager").hidden=true;bookingMessage("")}
+ function closeGroup(){
+  groupSeq++;groupBusy=false;groupTotal=0;groupOffset=0;
+  if(openGroup){openGroup.toggle.setAttribute("aria-expanded","false");openGroup.panel.hidden=true;openGroup=null}
+  const details=$("bookingDetails");details.hidden=true;$("historySection").insertBefore(details,$("pageInfo").parentElement);
+  clearBookingDetails();
+ }
+ function baseArgs(){return {target_shop:shopId,from_date:filters.from,to_date:filters.to,search_text:filters.search,filter_status:filters.status,page_size:size}}
+ function syncBookingPager(){
+  $("bookingPager").hidden=groupTotal<=size;
+  $("prevBookings").disabled=groupBusy||groupOffset===0;
+  $("nextBookings").disabled=groupBusy||groupOffset+size>=groupTotal;
+  $("bookingPageText").textContent=groupTotal?"Page "+(Math.floor(groupOffset/size)+1)+" of "+Math.ceil(groupTotal/size):"";
+ }
+ async function loadBookings(recover=true){
+  if(!openGroup||!shopId)return;
+  const request=++groupSeq,group=openGroup;groupBusy=true;group.panel.setAttribute("aria-busy","true");syncBookingPager();
+  bookingMessage("Loading bookings…");
+  try{
+   const {data,error}=await db.rpc("admin_grouped_appointment_history",{...baseArgs(),history_mode:group.id==="unregistered"?"unregistered":"registered",target_customer:group.id==="unregistered"?null:group.id,page_offset:groupOffset});
+   if(request!==groupSeq||openGroup!==group)return;
+   if(error)throw error;
+   if(!data||!Array.isArray(data.bookings))throw Error("Invalid history response");
+   if(!data.bookings.length&&groupOffset&&recover){groupOffset=0;return await loadBookings(false)}
+   groupTotal=Math.max(data.bookings.length,Number(data.booking_count)||0);
+   renderBookings(data.bookings);
+   bookingMessage(groupTotal?"Showing "+(groupOffset+1)+"–"+(groupOffset+data.bookings.length)+" of "+groupTotal+" bookings.":"No bookings match these filters.");
+  }catch{if(request===groupSeq){groupTotal=0;renderBookings([]);bookingMessage("Could not load bookings. Close and reopen this group to try again.",true)}}
+  finally{if(request===groupSeq){groupBusy=false;syncBookingPager();group.panel.setAttribute("aria-busy","false")}}
+ }
+ function makeGroup(id,title,count,lastDate){
+  const card=node("article",undefined,"customer-group"),top=node("div",undefined,"group-heading"),h=node("h2");
+  const toggle=node("button",undefined,"group-toggle"),label=node("span",title),countText=node("span",count+" "+(count===1?"booking":"bookings"),"group-count");
+  if(lastDate)label.append(node("span","Latest: "+displayTime(lastDate),"group-kind"));
+  toggle.type="button";toggle.setAttribute("aria-expanded","false");toggle.append(label,countText);h.append(toggle);top.append(h);
+  if(id!=="unregistered"){const profile=node("a","View profile","group-profile");profile.href="users.html?customer="+encodeURIComponent(id);profile.setAttribute("aria-label","View profile: "+title);top.append(profile)}
+  const panel=node("div",undefined,"group-panel");panel.id="group-"+id;panel.hidden=true;toggle.setAttribute("aria-controls",panel.id);card.append(top,panel);
+  function expand(){if(openGroup?.id===id){closeGroup();return}closeGroup();openGroup={id,toggle,panel};toggle.setAttribute("aria-expanded","true");panel.hidden=false;
+   $("bookingDetails").hidden=false;panel.append($("bookingDetails"));void loadBookings();
+  }
+  toggle.onclick=expand;return {card,expand};
+ }
+ function renderGroups(result,preferred){
+  closeGroup();const box=$("customerGroups");box.replaceChildren();let reopen=null;
+  if(Number(result.unregistered_count)>0){
+   const group=makeGroup("unregistered","Unregistered customers",Number(result.unregistered_count),result.unregistered_latest);
+   box.append(group.card);if(preferred==="unregistered")reopen=group.expand;
+  }
+  for(const data of result.groups||[]){
+   if(!safeUuid(data.customer_user_id))continue;
+   const group=makeGroup(data.customer_user_id,data.customer_name||"Registered customer",Number(data.booking_count)||0,data.latest_booking);
+   box.append(group.card);if(preferred===data.customer_user_id)reopen=group.expand;
+  }
+  reopen?.();
+ }
+ async function load(recover=true,preferred=null){
+  if(!shopId)return;
+  const tag=++sequence;closeGroup();$("customerGroups").replaceChildren();busy=true;syncPager();$("historySection").setAttribute("aria-busy","true");message("Loading customer groups…");
+  try{
+   const {data,error}=await db.rpc("admin_grouped_appointment_history",{...baseArgs(),history_mode:"groups",page_offset:offset});
+   if(tag!==sequence)return;
+   if(error)throw error;
+   if(!data||!Array.isArray(data.groups))throw Error("Invalid history response");
+   if(!data.groups.length&&offset&&recover){offset=0;return await load(false,preferred)}
+   total=Math.max(data.groups.length,Number(data.registered_count)||0);
+   renderGroups(data,preferred);
+   const extra=Number(data.unregistered_count)>0?" and one unregistered group":"";
+   message(total?"Showing "+(offset+1)+"–"+(offset+data.groups.length)+" of "+total+" registered customers"+extra+".":extra?"Showing the unregistered customers group.":"No past appointments match these filters.");
+  }catch{if(tag===sequence){total=0;renderGroups({groups:[]});message("Could not load appointment history. Try applying the filters again.",true)}}
+  finally{if(tag===sequence){busy=false;syncPager();$("historySection").setAttribute("aria-busy","false")}}
+ }
+ $("prevBookings").addEventListener("click",()=>{if(!groupBusy&&groupOffset>=size){groupOffset-=size;void loadBookings()}});
+ $("nextBookings").addEventListener("click",()=>{if(!groupBusy&&groupOffset+size<groupTotal){groupOffset+=size;void loadBookings()}});
+ function applyFilters(){const dates=selectedDates(),span=(Date.parse(dates.to)-Date.parse(dates.from))/86400000;if(!Number.isFinite(span)||span<0||span>365){message("Choose a date range of up to 366 days.",true);return}filters={search:$("search").value.trim(),status:$("status").value,...dates};offset=0;load()}
+ $("range").addEventListener("change",()=>{syncDateFields();if($("range").value!=="custom")applyFilters()});
+ syncDateFields();
+ $("filterForm").addEventListener("submit",e=>{e.preventDefault();applyFilters()});
+ $("clearFilters").addEventListener("click",()=>{$("filterForm").reset();syncDateFields();applyFilters();$("search").focus()});
+ $("previousPage").addEventListener("click",()=>{if(!busy&&offset>=size){offset-=size;load()}});
+ $("nextPage").addEventListener("click",()=>{if(!busy&&offset+size<total){offset+=size;load()}});
+ $("authToggle").addEventListener("click",async()=>{try{const {error}=await db.auth.signOut();if(error)throw error;location.replace("admin.html?ui=staff-nav-2")}catch{message("Could not sign out. Try again.",true)}});
+ db.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT")showGate("Sign in to view appointment history.")});
+ async function init(){
+  try{
+   const {data:{session},error:authError}=await db.auth.getSession();if(authError)throw authError;
+   if(!session)return showGate("Sign in to view appointment history.");
+   const shop=await db.from("shops").select("id").eq("slug","barberz").single();
+   if(shop.error||!shop.data)throw shop.error||Error("Shop missing");
+   const member=await db.from("shop_members").select("role").eq("shop_id",shop.data.id).eq("user_id",session.user.id).maybeSingle();
+   if(member.error)throw member.error;
+   if(!["owner","admin"].includes(member.data?.role))return showGate("Appointment history is only available to the owner or an administrator.");
+   shopId=shop.data.id;$("gate").hidden=true;$("adminShortcut").hidden=$("settingsShortcut").hidden=false;$("authToggle").hidden=false;$("historySection").hidden=false;await load();
+  }catch{showGate("Could not check access to appointment history. Reload this page to try again.")}
+ }
+ (window.BarberzPageLoading?.initial(init)??init());
+})();
+</script><nav class="warm-staff-nav warm-staff-static" aria-label="Staff navigation"><a href="admin.html#dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-7H9v7H3z"/></svg>Dashboard</a><a href="admin.html#bookings"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v5M16 3v5"/></svg>Bookings</a><a href="stats.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12h4v8M10 20V7h4v13M16 20V3h4v17"/></svg>Insights</a><a href="admin.html#more" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a></nav></body></html>
