@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "existing": [
+    "admin",
+    "tools",
+    "kamyti"
+  ],
+  "migrationPending": [
+    "hisab",
+    "restaurants",
+    "barberz",
+    "schools",
+    "bloodlink",
+    "bitepilot",
+    "gym",
+    "callroom",
+    "by-tahira-booking"
+  ],
+  "automatic": "Every new valid first-level folder inside subdomains with index.html is eligible. Existing migrated apps stay pending until their API origins and data isolation are verified."
+}
