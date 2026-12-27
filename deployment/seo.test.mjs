@@ -12,6 +12,7 @@ const canonicalRoutes=new Map([
  ['index.html','/'],
  ['apps.html','/apps'],
  ['portfolio.html','/portfolio'],
+ ['about.html','/about'],
  ['privacy.html','/privacy'],
  ['tools/index.html','/tools/'],
  ['tools/reel/index.html','/tools/reel/'],
@@ -52,7 +53,7 @@ test('production output exposes only intended canonical sitemap pages with uniqu
   assert.match(robots,/Sitemap: https:\/\/www\.softqira\.com\/sitemap\.xml/);
   assert.doesNotMatch(robots,/Disallow:/i);
   const redirects=await fs.readFile(path.join(out,'_redirects'),'utf8');
-  assert.match(redirects,/^\/about \/portfolio#about 301$/m);
+  assert.doesNotMatch(redirects,/^\/about(?:\.html|\/)?\s/m);
   for(const file of ['profile.html','central-login.html','tools/reel/intro.html']){
    const html=await fs.readFile(path.join(out,file),'utf8');
    assert.match(html,/<meta name="robots" content="noindex,nofollow"/i,file);

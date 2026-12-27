@@ -7,7 +7,7 @@ function safeHttps(value){if(typeof value!=='string'||value.length>2048||!/^http
 function safePath(value){if(typeof value!=='string'||value.length>512||! /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?\/?$/.test(value))return null;try{const u=new URL(location.origin===SSO_ORIGIN&&value.startsWith('reel/')?'tools/'+value:value,base);return u.origin===base.origin?u.href:null}catch{return null}}
 function safeMedia(value){if(typeof value==='string'&&value.length<=112000&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value))return value;return safeHttps(value)}
 const url=p=>safePath(p)||safeHttps(p);
-async function api(path,opts={}){const headers=new Headers(opts.headers||{});if(typeof opts.body==='string'&&opts.body.trim()&&!headers.has('Content-Type')){try{JSON.parse(opts.body);headers.set('Content-Type','application/json')}catch{}}const method=String(opts.method||'GET').toUpperCase();const publicRead=method==='GET'&&opts.body==null&&(['/branding','/branding/appearance','/catalog'].includes(path)||/^\/pages\/[A-Za-z0-9%:_-]+$/.test(path));if(token&&!publicRead)headers.set('Authorization','Bearer '+token);let r=await fetch(API+'/api'+path,{...opts,headers,signal:opts.signal||AbortSignal.timeout(50000)});let json=await r.json().catch(()=>({}));if(!r.ok){let error=new Error(json.error||'Service unavailable. Try again shortly.');error.status=r.status;throw error}return json}
+async function api(path,opts={}){const headers=new Headers(opts.headers||{});if(typeof opts.body==='string'&&opts.body.trim()&&!headers.has('Content-Type')){try{JSON.parse(opts.body);headers.set('Content-Type','application/json')}catch{}}const method=String(opts.method||'GET').toUpperCase();const publicRead=method==='GET'&&opts.body==null&&(['/branding','/branding/appearance','/catalog','/enquiries/challenge'].includes(path)||/^\/pages\/[A-Za-z0-9%:_-]+$/.test(path));const publicEnquiry=method==='POST'&&path==='/enquiries';if(token&&!publicRead&&!publicEnquiry)headers.set('Authorization','Bearer '+token);let r=await fetch(API+'/api'+path,{...opts,headers,signal:opts.signal||AbortSignal.timeout(50000)});let json=await r.json().catch(()=>({}));if(!r.ok){let error=new Error(json.error||'Service unavailable. Try again shortly.');error.status=r.status;throw error}return json}
 function profilePhoto(photo){return typeof photo==='string'&&photo.length<=90000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(photo)?photo:null}
 function normalProfile(result){const p=result?.profile||result;if(!p||typeof p.name!=='string')throw Error('Profile information is unavailable.');return {name:p.name,username:typeof p.username==='string'?p.username:null,email:typeof p.email==='string'?p.email:null,phone:typeof p.phone==='string'?p.phone:null,photo:profilePhoto(p.photo)}}
 function clearProfile(){profileRevision++;profileData=null;profileRequest=null}
@@ -79,7 +79,7 @@ function publicNavRoute(pathname,hash,origin){
  if(/^\/tools(?:\/|$)/.test(path)||/^\/reel(?:\/|$)/.test(path))return 'tools';
  if(/^\/apps(?:\.html)?$/.test(path))return 'apps';
  if(/^\/about(?:\.html)?$/.test(path))return 'about';
- if(/^\/portfolio(?:\.html)?$/.test(path))return ['about','founder','process','why'].includes(String(hash||'').replace(/^#/,'').split('?')[0])?'about':'portfolio';
+ if(/^\/portfolio(?:\.html)?$/.test(path))return 'portfolio';
  return null
 }
 // Keep native anchors and real hrefs; improve only the presentation of labels.
@@ -109,7 +109,8 @@ function canonicalNav(){
   if(dest.pathname==='/admin.html'||dest.pathname==='/admin'){a.href=ADMIN_ORIGIN+'/'+dest.hash;continue;}
   const p=dest.pathname, label=(a.getAttribute('aria-label')||a.textContent||'').trim().toLowerCase();
   if(dest.origin===TOOLS_ORIGIN){a.href=SSO_ORIGIN+'/tools'+(p==='/'?'/' : p)+dest.search+dest.hash;continue;}
-  if(p==='/portfolio.html'||p==='/portfolio'||p==='/about.html'||p==='/about'){a.href=SSO_ORIGIN+(p.includes('about')?'/portfolio#about':'/portfolio'+dest.hash);continue}
+  if(p==='/about.html'||p==='/about'||p==='/about/'){a.href=SSO_ORIGIN+'/about'+dest.search+dest.hash;continue}
+  if(p==='/portfolio.html'||p==='/portfolio'){a.href=SSO_ORIGIN+'/portfolio'+dest.hash;continue}
   if(a.classList.contains('brand')||label==='softqira'){a.href=SSO_ORIGIN+'/';continue}
   if((p==='/'||p==='/index.html')&&(dest.hash==='#tools'||label==='tools'||label.includes('all tools')||label.includes('explore tools')))a.href=SSO_ORIGIN+'/tools/'+(dest.hash||'');
  }

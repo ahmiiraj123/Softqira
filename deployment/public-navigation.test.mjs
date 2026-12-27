@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import path from 'node:path';
-const canonical='https://www.softqira.com',expected={home:canonical+'/',tools:canonical+'/tools/',apps:canonical+'/apps',portfolio:canonical+'/portfolio',about:canonical+'/portfolio#about'};
-const publicPages=['index.html','apps.html','portfolio.html','profile.html','central-login.html','tools/index.html','subdomains/tools/index.html','subdomains/tools/reel/index.html','reel/index.html'];
+const canonical='https://www.softqira.com',expected={home:canonical+'/',tools:canonical+'/tools/',apps:canonical+'/apps',portfolio:canonical+'/portfolio',about:canonical+'/about'};
+const publicPages=['index.html','apps.html','portfolio.html','about.html','privacy.html','profile.html','central-login.html','tools/index.html','subdomains/tools/index.html','subdomains/tools/reel/index.html','reel/index.html'];
 test('all public page desktop and mobile navigation have the same five real destinations, without an Admin navigation item',async()=>{
  for(const f of publicPages){
  const text=await fs.readFile(f,'utf8');
@@ -24,7 +24,7 @@ test('all admin headers retain admin separation and provide a direct Back to Hom
 test('route-based active selection handles direct reload, profile, and About hash/aliases',async()=>{
  const src=await fs.readFile('shared/auth/platform.js','utf8');const start=src.indexOf('function publicNavRoute('),end=src.indexOf('function updatePublicNav(',start);assert.ok(start>=0&&end>start);
  const c={};vm.runInNewContext(src.slice(start,end)+'\nthis.route=publicNavRoute;',c);
- for(const [pathname,hash,origin,result] of [['/','',canonical,'home'],['/tools/','',canonical,'tools'],['/tools/reel','',canonical,'tools'],['/apps.html','',canonical,'apps'],['/portfolio','#services',canonical,'portfolio'],['/portfolio.html','#about',canonical,'about'],['/portfolio','#founder',canonical,'about'],['/about.html','',canonical,'about'],['/profile','',canonical,null],['/central-login','',canonical,null],['/','', 'https://tools.softqira.com','tools'],['/Softqira/apps.html','','https://ahmiiraj123.github.io','apps']])assert.equal(c.route(pathname,hash,origin),result,pathname+hash);
+ for(const [pathname,hash,origin,result] of [['/','',canonical,'home'],['/tools/','',canonical,'tools'],['/tools/reel','',canonical,'tools'],['/apps.html','',canonical,'apps'],['/portfolio','#services',canonical,'portfolio'],['/portfolio.html','#about',canonical,'portfolio'],['/portfolio','#founder',canonical,'portfolio'],['/about','',canonical,'about'],['/about.html','',canonical,'about'],['/profile','',canonical,null],['/central-login','',canonical,null],['/','', 'https://tools.softqira.com','tools'],['/Softqira/apps.html','','https://ahmiiraj123.github.io','apps']])assert.equal(c.route(pathname,hash,origin),result,pathname+hash);
  assert.match(src,/addEventListener\('hashchange',updatePublicNav\)/);
  assert.match(src,/querySelectorAll\('\[data-owner-nav\]'\)/);
 });

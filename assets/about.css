@@ -1,0 +1,36 @@
+/* Company About page: existing Softqira tokens, shared nav and profile. */
+.sq-company-about{padding-block:clamp(20px,4vw,44px) 10px}
+.sq-company-about .about-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.55fr);gap:clamp(20px,4vw,48px);align-items:center;position:relative;padding:clamp(25px,5vw,56px);border:1px solid var(--line);border-radius:26px;overflow:hidden;background:radial-gradient(ellipse at top right,#6755e536,transparent 64%),linear-gradient(145deg,#172339,#0c1426)}
+.sq-company-about .about-copy{min-width:0}
+.sq-company-about h1,.sq-company-about h2,.sq-company-about h3{color:var(--text);letter-spacing:-.04em;line-height:1.12;margin:0}
+.sq-company-about .about-copy h1{font-size:clamp(2.3rem,5.25vw,4rem);margin:.25em 0 .35em;max-width:18ch;overflow-wrap:break-word}
+.sq-company-about .about-lead{color:var(--muted);font-size:clamp(1rem,1.6vw,1.17rem);max-width:55ch;margin:0;line-height:1.7}
+.sq-company-about .about-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.sq-company-about .about-actions a,.sq-company-about .about-contact>.btn{min-height:44px;justify-content:center;text-align:center}
+.sq-company-about .about-brand-art{position:relative;min-width:0;min-height:320px;isolation:isolate;display:grid;justify-items:center;align-content:center;overflow:hidden;border:1px solid #596ca254;border-radius:23px;background:radial-gradient(circle at 50% 45%,#293865,#101b32 68%);padding:25px;text-align:center}
+.sq-company-about .about-orbit{position:absolute;z-index:-1;width:80%;aspect-ratio:1;border:1px solid #78a7df48;border-radius:50%;left:10%;top:6%;box-shadow:0 0 0 20px #7287c412,0 0 0 45px #7287c408}
+.sq-company-about .about-brand-art img{width:clamp(150px,17vw,215px);height:auto;aspect-ratio:1;object-fit:contain;margin:-15px auto -3px;filter:drop-shadow(0 12px 22px #02071777)}
+.sq-company-about .about-brand-art p{margin:0;font-weight:800;line-height:1.2;font-size:clamp(1.35rem,2vw,1.8rem);letter-spacing:-.04em}
+.sq-company-about .about-art-label{margin-top:17px;color:var(--muted);font-weight:750;font-size:.66rem;letter-spacing:.08em}
+.sq-company-about .about-section{margin:clamp(32px,5vw,58px) 0;scroll-margin-top:95px}
+.sq-company-about .about-section-heading{display:block;max-width:70ch;margin-bottom:20px}
+.sq-company-about .about-section-heading h2,.sq-company-about .about-mission h2,.sq-company-about .about-foundation h2,.sq-company-about .about-contact h2{font-size:clamp(1.65rem,3vw,2.45rem);margin:6px 0 0}
+.sq-company-about .about-section-heading>p:not(.eyebrow),.sq-company-about .about-card p,.sq-company-about .about-mission>p,.sq-company-about .about-foundation>p,.sq-company-about .about-contact p:not(.eyebrow){color:var(--muted);line-height:1.68;margin:10px 0 0}
+.sq-company-about .about-mission,.sq-company-about .about-foundation{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:clamp(16px,4vw,46px);align-items:center;padding:clamp(21px,4vw,36px);border:1px solid var(--line);border-inline-start:3px solid var(--cyan);border-radius:18px;background:var(--surface)}
+.sq-company-about .about-mission>p,.sq-company-about .about-foundation>p{margin:0}
+.sq-company-about .about-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.sq-company-about .about-grid.about-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sq-company-about .about-card{padding:clamp(18px,2.6vw,28px);min-width:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow-wrap:break-word}
+.sq-company-about .about-card h3{font-size:1.2rem;letter-spacing:-.025em;line-height:1.3;margin:0}
+.sq-company-about .about-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:13px;margin:0 0 17px;color:var(--cyan);background:linear-gradient(135deg,#1c4d6477,#47357977);border:1px solid #54658b70}
+.sq-company-about .about-icon svg{width:25px;height:25px}
+.sq-company-about .about-link-card{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:20px;background:linear-gradient(135deg,var(--surface),#18243d)}
+.sq-company-about .about-link-card .btn{min-height:44px}
+.sq-company-about .about-inline{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
+.sq-company-about .about-contact{display:flex;justify-content:space-between;align-items:center;gap:20px;border:1px solid #6484b566;background:linear-gradient(120deg,#172a42,#25284b);padding:clamp(23px,4vw,38px);border-radius:20px}
+.sq-company-about .about-contact>.btn{flex-shrink:0}
+.sq-company-about .about-footer{margin-top:24px}
+.sq-company-about a:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+@media(max-width:900px){.sq-company-about .about-hero{grid-template-columns:minmax(0,1fr) minmax(0,.55fr)}.sq-company-about .about-brand-art{min-height:270px}}
+@media(max-width:740px){.sq-company-about .about-hero,.sq-company-about .about-mission,.sq-company-about .about-foundation{grid-template-columns:minmax(0,1fr)}.sq-company-about .about-brand-art{min-height:210px;padding:18px}.sq-company-about .about-brand-art img{width:145px;margin:-8px auto -3px}.sq-company-about .about-orbit{width:62%;left:19%;top:-34%}.sq-company-about .about-grid,.sq-company-about .about-grid.about-two{grid-template-columns:minmax(0,1fr)}.sq-company-about .about-contact{align-items:flex-start;flex-direction:column}.sq-company-about .about-contact>.btn{width:100%}}
+@media(max-width:400px){.sq-company-about .about-actions .btn{width:100%}}
