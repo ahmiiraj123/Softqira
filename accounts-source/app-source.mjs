@@ -51,4 +51,12 @@ async function boot(){
  title.textContent='Your Softqira account';description.textContent=data.user.email;content.replaceChildren();
  const note=document.createElement('p');note.textContent='Your email is verified. Connected apps require their own account linking once.';content.append(note,button('Sign out',async()=>{await auth.signOut();mode='signin';display()}));
 }
-boot().catch(e=>{display();show(e.message||'Could not access account service.')});
+async function logoutEverywhereHere(){
+ title.textContent='Signing out';description.textContent='Ending your common Softqira session.';content.replaceChildren();
+ const result=await auth.signOut();if(result.error)throw Error(result.error.message||'Could not end the central session.');
+ const session=await auth.getSession();if(session.data?.user)throw Error('Central session is still active. Please retry.');
+ const returns={main:'https://www.softqira.com/',tools:'https://tools.softqira.com/',admin:'https://admin.softqira.com/',kamyti:'https://kamyti.softqira.com/',hisab:'https://ahmiiraj123.github.io/Softqira/hisab/'};
+ location.replace(returns[q.get('return')]||returns.main);
+}
+if(location.pathname==='/logout'){logoutEverywhereHere().catch(e=>{title.textContent='Sign out incomplete';description.textContent=e.message;content.replaceChildren(button('Retry sign out',logoutEverywhereHere));});}
+else boot().catch(e=>{display();show(e.message||'Could not access account service.')});
