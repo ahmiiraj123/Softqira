@@ -27,10 +27,13 @@ export function decryptKey(ciphertext){
 }
 async function gateway(key,path,body,timeout=33000){
  let res,r;
- try{res=await fetch(base+path,{method:body?'POST':'GET',headers:{'x-api-key':key,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(timeout)});r=await res.json()}catch{fail(body&&path!=='/otp/verify'?'WhatsApp submission could not be confirmed. Check your gateway before trying again.':'WhatsApp gateway did not respond. Please try later.',503)}
+ try{res=await fetch(base+path,{method:body?'POST':'GET',headers:{'x-api-key':key,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(timeout)})}catch{fail(body&&path!=='/otp/verify'?'WhatsApp submission could not be confirmed. Check your gateway before trying again.':'WhatsApp gateway did not respond. Please try later.',503)}
+ // Preserve definitive rate-limit responses even if the gateway returns a non-JSON body.
+ try{r=await res.json()}catch{if(res.status!==429)fail('Gateway returned an unconfirmed response.',503)}
  if(!res.ok||!r?.ok){
-  const messages={401:'Gateway application key is invalid or revoked.',403:'Gateway application is disabled or lacks messaging access.',404:'The assigned WhatsApp device is unavailable.',409:'The application or assigned WhatsApp device is not ready. Check the gateway workspace.',429:'WhatsApp gateway limit reached. Try later.',504:'WhatsApp submission timed out. Delivery is unknown; check the gateway before retrying.',503:'WhatsApp gateway is temporarily unavailable.'};
-  fail(res.status===400&&path==='/otp/verify'?'Invalid or expired verification code.':messages[res.status]||'WhatsApp gateway could not complete the request. Check the assigned device.',[400,409,429,503,504].includes(res.status)?res.status:502);
+  const messages={400:'Gateway rejected the request.',401:'Gateway application key is invalid or revoked.',403:'Gateway application is disabled or lacks messaging access.',404:'The assigned WhatsApp device is unavailable.',409:'The application or assigned WhatsApp device is not ready. Check the gateway workspace.',429:'WhatsApp gateway limit reached. Try later.',504:'WhatsApp submission timed out. Delivery is unknown; check the gateway before retrying.',503:'WhatsApp gateway is temporarily unavailable.'};
+  const status=[400,401,403,404,409,429,503,504].includes(res.status)?res.status:502;
+  fail(res.status===400&&path==='/otp/verify'?'Invalid or expired verification code.':messages[res.status]||'WhatsApp gateway could not complete the request. Check the assigned device.',status);
  }
  return r;
 }
@@ -102,14 +105,23 @@ export function createWhatsApp(pool,limit){
    const setting=await config();if(!setting?.enabled)return;
    await pool.query("UPDATE hisab.whatsapp_outbox SET state='unknown',body=NULL WHERE state='sending' AND created_at<now()-interval '1 day'");
    await pool.query("UPDATE hisab.whatsapp_outbox SET state='skipped',body=NULL WHERE state='queued' AND created_at<=now()-interval '1 day'");const key=decryptKey(setting.encrypted_key);if(!keyValid(key))return;
-   const jobs=(await pool.query(`WITH picked AS (SELECT q.id FROM hisab.whatsapp_outbox q JOIN hisab.whatsapp_profiles p ON p.identity=q.identity AND p.phone=q.phone AND p.enabled AND p.verified_at IS NOT NULL WHERE q.state='queued' AND q.created_at>now()-interval '1 day' ORDER BY q.created_at FOR UPDATE OF q SKIP LOCKED LIMIT 3) UPDATE hisab.whatsapp_outbox q SET state='sending' FROM picked WHERE q.id=picked.id RETURNING q.id,q.identity,q.phone,q.kind,q.body`)).rows;
+   const jobs=(await pool.query(`WITH picked AS (SELECT q.id FROM hisab.whatsapp_outbox q JOIN hisab.whatsapp_profiles p ON p.identity=q.identity AND p.phone=q.phone AND p.enabled AND p.verified_at IS NOT NULL WHERE q.state='queued' AND q.next_attempt<=now() AND q.created_at>now()-interval '1 day' ORDER BY q.created_at FOR UPDATE OF q SKIP LOCKED LIMIT 3) UPDATE hisab.whatsapp_outbox q SET state='sending' FROM picked WHERE q.id=picked.id RETURNING q.id,q.identity,q.phone,q.kind,q.body`)).rows;
    await Promise.all(jobs.map(async j=>{
-    let state='skipped';
+    let state='skipped',failureCode=null,messageId=null;
     try{
      const p=await one(pool,'SELECT 1 FROM hisab.whatsapp_profiles WHERE identity=$1 AND phone=$2 AND verified_at IS NOT NULL AND enabled',[j.identity,j.phone]);
-     if(p){await gateway(key,'/messages',{phone:j.phone,deviceId:setting.device_id,consent:true,text:j.body?'Hisaab: '+j.body:'Hisab: '+messages[j.kind]+' Open your private ledger: https://ahmiiraj123.github.io/Softqira/hisab/'},12000);state='submitted'}
-    }catch(e){state=[503,504].includes(e.status)?'unknown':'failed'}
-    await pool.query("UPDATE hisab.whatsapp_outbox SET state=$2,body=NULL,sent_at=CASE WHEN $2='submitted' THEN now() ELSE NULL END WHERE id=$1 AND state='sending'",[j.id,state]);
+     if(p){const result=await gateway(key,'/messages',{phone:j.phone,deviceId:setting.device_id,consent:true,text:j.body?'Hisaab: '+j.body:'Hisab: '+messages[j.kind]+' Open your private ledger: https://ahmiiraj123.github.io/Softqira/hisab/'},40000);
+       if(result.status!=='submitted'||!idValid(result.messageId))fail('Submission status not confirmed.',503);
+       state='submitted';messageId=result.messageId;
+     }
+    }catch(e){
+     failureCode=Number.isInteger(e.status)?'gateway_'+e.status:'internal_error';
+     // 429 and 409 are explicit pre-send rejections; retry later within the original 24h window.
+     // Timeouts/unknown responses are never retried, because the message may already have gone out.
+     state=[429,409].includes(e.status)?'queued':[503,504].includes(e.status)||!e.status?'unknown':'failed';
+     console.warn('Hisab WhatsApp result',failureCode,state);
+    }
+    await pool.query("UPDATE hisab.whatsapp_outbox SET state=$2,body=CASE WHEN $2='queued' THEN body ELSE NULL END,sent_at=CASE WHEN $2='submitted' THEN now() ELSE NULL END, next_attempt=CASE WHEN $2='queued' THEN now()+interval '15 minutes' ELSE next_attempt END,failure_code=$3,gateway_message_id=$4 WHERE id=$1 AND state='sending'",[j.id,state,failureCode,messageId]);
    }));
   }catch(e){console.warn('Hisab WhatsApp delivery unavailable',e.code||e.name)}finally{flushing=false}
  }

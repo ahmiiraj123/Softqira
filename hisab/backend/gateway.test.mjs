@@ -43,7 +43,7 @@ test('transaction body is queued and delivered to verified recipient, then erase
   if(q.includes('INSERT INTO hisab.whatsapp_outbox')){queued={id:other,identity:p[0],phone:'+447700900123',kind:p[1],body:p[3]};assert.match(q,/p.enabled AND p.verified_at IS NOT NULL/);return {rows:[]}}
   if(q.includes('WITH picked AS'))return {rows:[queued]};
   if(q.includes('SELECT 1 FROM hisab.whatsapp_profiles'))return {rows:[{ok:1}]};
-  if(q.includes('SET state=$2,body=NULL')){terminal=p[1];return {rows:[]}}
+  if(q.includes('SET state=$2,body=CASE')){terminal=p[1];return {rows:[]}}
   return {rows:[]};
  }};
  const svc=createWhatsApp(fixture,async()=>{});
@@ -53,4 +53,24 @@ test('transaction body is queued and delivered to verified recipient, then erase
  assert.equal(requests.at(-1).body.text,'Hisaab: '+details);
  assert.equal(requests.at(-1).body.phone,'+447700900123');
  assert.equal(terminal,'submitted');
+});
+
+test('definitive 429 queues delayed retry but timeout is not resent',async()=>{
+ let status=429,terminal;
+ const fixture={async query(q,p=[]){
+  if(q.includes('SELECT encrypted_key'))return {rows:[{encrypted_key:encryptKey(key),device_id:device,enabled:true}]};
+  if(q.includes('WITH picked AS'))return {rows:[{id:other,identity:'u',phone:'+447700900123',kind:'approval_required',body:'test'}]};
+  if(q.includes('SELECT 1 FROM hisab.whatsapp_profiles'))return {rows:[{ok:1}]};
+  if(q.includes('SET state=$2,body=CASE')){terminal=p;return {rows:[]}}
+  return {rows:[]};
+ }};
+ const original=globalThis.fetch;
+ try{
+  globalThis.fetch=async()=>new Response('limit',{status});
+  await createWhatsApp(fixture,async()=>{}).flush(true);
+  assert.equal(terminal[1],'queued');assert.equal(terminal[2],'gateway_429');
+  status=504;
+  await createWhatsApp(fixture,async()=>{}).flush(true);
+  assert.equal(terminal[1],'unknown');
+ }finally{globalThis.fetch=original;}
 });
