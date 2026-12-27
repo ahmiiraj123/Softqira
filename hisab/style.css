@@ -469,3 +469,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .choice-name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.9rem;font-weight:650}
 .choice-check{display:grid;place-items:center;color:#cbb8ff;opacity:0}
 .member-choice:has(input:checked) .choice-check{opacity:1}
+
+/* V13 — private notification centre. */
+.inbox-bell{position:relative;display:grid;place-items:center;flex:none;width:42px;height:42px;border:1px solid var(--line);border-radius:14px;background:#151e32;color:#e8e8f5;cursor:pointer}
+.inbox-bell .icon{width:21px;height:21px}.inbox-bell.active,.inbox-bell:hover{background:#2c2545;border-color:#a78bfa;color:#d7c9ff}
+.inbox-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border-radius:12px;background:#f87171;color:#210b0b;font-size:10px;font-weight:800;border:2px solid #0b1020;line-height:1}
+.inbox-section{min-width:0;padding:20px;display:grid;gap:12px}.inbox-section .section-title{gap:10px;flex-wrap:wrap}.inbox-section h2{font-size:1rem}
+.inbox-list{display:grid;gap:7px}.inbox-row{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px;border:1px solid var(--line);border-radius:13px;background:#151e32;color:var(--ink);cursor:pointer;min-width:0}
+.inbox-row:hover,.inbox-row:focus-visible{border-color:#a78bfa;background:#22253e}.inbox-pending{border-color:#805b32;background:#2a2130}.inbox-unread{border-color:#5b4c88}
+.inbox-row-icon{width:40px;height:40px;flex:none;display:grid;place-items:center;background:#2d284a;color:#c7b6ff;border-radius:12px}.inbox-row-icon .icon{height:19px;width:19px}.inbox-action-icon{background:#473323;color:#fbc875}.inbox-error-icon{background:#442c38;color:#fca5a5}
+.inbox-row-copy{min-width:0;display:grid;gap:5px;flex:1;overflow-wrap:anywhere}.inbox-row-copy strong{font-size:.91rem;color:#f2f1fa}.inbox-row-copy>span,.inbox-row-copy small{font-size:.77rem;color:var(--muted)}.inbox-row-end{display:flex;flex:none;align-items:center;gap:6px;color:var(--muted)}.inbox-row-end>.icon{width:16px;height:16px}.inbox-unread-dot{width:8px;height:8px;border-radius:50%;background:#b8a2ff}.inbox-empty{padding:16px 4px;display:flex;align-items:center;gap:9px;color:var(--muted);font-size:.86rem}.inbox-empty .icon{flex:none;color:#a78bfa}.inbox-highlight{outline:2px solid #b8a2ff;outline-offset:3px;scroll-margin-top:120px}
+@media(max-width:760px){.topbar .bar-inner:has(.circle-switcher){grid-template-columns:minmax(0,1fr) auto auto auto}.topbar .bar-inner:has(.circle-switcher) .inbox-bell{grid-column:3;grid-row:1}.topbar .bar-inner:has(.circle-switcher) .user-circle{grid-column:4;grid-row:1}.inbox-bell{width:38px;height:38px}.inbox-section{padding:14px}.inbox-row{padding:10px;gap:8px}.inbox-row-icon{width:34px;height:34px}.inbox-row-end>.icon{display:none}}
+@media(max-width:355px){.topbar .bar-inner:has(.circle-switcher) .install-button span{display:none}.inbox-row-end .pill{font-size:.64rem;padding:4px 6px}}

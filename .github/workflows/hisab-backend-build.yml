@@ -26,8 +26,8 @@ jobs:
           cache-dependency-path: hisab/backend/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Test gateway contract
-        run: node --test gateway.test.mjs
+      - name: Test gateway and notification contracts
+        run: node --test *.test.mjs
       - name: Build Neon function bundle
         run: npm run build
       - name: Package function ZIP (index.mjs at archive root)

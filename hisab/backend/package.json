@@ -6,11 +6,12 @@
     "build": "esbuild api.mjs --bundle --platform=node --target=node24 --format=esm --outfile=index.mjs --external:pg-native --banner:js='import { createRequire } from \"node:module\"; var require = createRequire(import.meta.url);'"
   },
   "dependencies": {
-    "pg": "8.23.1",
     "nodemailer": "11.2.0",
+    "pg": "8.23.1",
     "web-push": "4.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "esbuild": "^0.28.2"
   }
 }
