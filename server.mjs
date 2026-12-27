@@ -1,3 +1,4 @@
+import {appSlug,provision,cloudflareClient} from './provision.mjs';
 import {startAuthorization,finishAuthorization,findLink,issueLinkGrant,consumeLinkGrant,linkVerified} from './identity.mjs';
 import { Hono } from 'hono';
 import pg from 'pg';
@@ -19,7 +20,7 @@ for(const method of ['get','post','patch','delete'])app[method]=(path,...handler
  async function next(){const h=chain[i++];if(h)await h(req,res,next)}
  await next();return response||c.json({error:'No response'},500);
 });
-router.use('*',async(c,next)=>{const o=c.req.header('Origin');const allowed=new Set(['https://ahmiiraj123.github.io','https://softqira.pages.dev','https://softqira.com','https://www.softqira.com',process.env.SSO_ORIGIN,process.env.SSO_TOOLS_ORIGIN].filter(Boolean));if(o&&!allowed.has(o))return c.json({error:'Origin not allowed'},403);if(o)c.header('Access-Control-Allow-Origin',o);c.header('Access-Control-Allow-Headers','Content-Type, Authorization, X-Tool-Grant');c.header('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');c.header('Cache-Control','no-store');c.header('Vary','Origin');c.header('X-Content-Type-Options','nosniff');if(c.req.method==='OPTIONS')return c.body(null,204);await next()});
+router.use('*',async(c,next)=>{const o=c.req.header('Origin');const allowed=new Set(['https://ahmiiraj123.github.io','https://softqira.pages.dev','https://softqira.com','https://www.softqira.com',process.env.SSO_ORIGIN,process.env.SSO_TOOLS_ORIGIN,process.env.SSO_ADMIN_ORIGIN].filter(Boolean));if(o&&!allowed.has(o))return c.json({error:'Origin not allowed'},403);if(o)c.header('Access-Control-Allow-Origin',o);c.header('Access-Control-Allow-Headers','Content-Type, Authorization, X-Tool-Grant');c.header('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');c.header('Cache-Control','no-store');c.header('Vary','Origin');c.header('X-Content-Type-Options','nosniff');if(c.req.method==='OPTIONS')return c.body(null,204);await next()});
 router.onError((e,c)=>{console.error('Softqira API',e.code||e.name);return c.json({error:'Request could not be completed. Please try again.'},500)});
 const q=(sql,params=[])=>db.query(sql,params);
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -65,10 +66,10 @@ const requireAdmin=(req,res,next)=>req.user.role==='admin'?next():res.status(403
 async function session(u,res){let t=randomBytes(32).toString('hex');await q("insert into sq_sessions(token_hash,user_id,expires_at) values($1,$2,now()+interval '24 hours')",[hash(t),u.id]);res.json({token:t,user:publicUser(u)})}
 async function pass(p,salt){return (await scrypt(p,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024})).toString('hex')}
 
-const cfgSso=(origin)=>({issuer:process.env.SSO_ISSUER,clientId:process.env.SSO_CLIENT_ID,resource:process.env.SSO_RESOURCE,redirectUri:origin===process.env.SSO_TOOLS_ORIGIN?process.env.SSO_TOOLS_REDIRECT_URI:process.env.SSO_REDIRECT_URI,jwksUrl:process.env.SSO_ISSUER+'/.well-known/jwks.json'});
-async function ssoSession(u,res){const t=randomBytes(32).toString('hex');await q("INSERT INTO sq_sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '1 hour')",[hash(t),u.id]);return res.json({token:t,user:publicUser(u)})}
+const cfgSso=(origin)=>({issuer:process.env.SSO_ISSUER,clientId:process.env.SSO_CLIENT_ID,resource:process.env.SSO_RESOURCE,redirectUri:origin===process.env.SSO_ADMIN_ORIGIN?process.env.SSO_ADMIN_REDIRECT_URI:origin===process.env.SSO_TOOLS_ORIGIN?process.env.SSO_TOOLS_REDIRECT_URI:process.env.SSO_REDIRECT_URI,jwksUrl:process.env.SSO_ISSUER+'/.well-known/jwks.json'});
+async function ssoSession(u,res){const t=randomBytes(32).toString('hex');await q("INSERT INTO sq_sessions(token_hash,user_id,expires_at,auth_kind,auth_at) VALUES($1,$2,now()+interval '1 hour','central',now())",[hash(t),u.id]);return res.json({token:t,user:publicUser(u)})}
 for(const path of ['start','finish','link','create'])app.post('/api/auth/softqira/'+path,rate,wrap(async(req,res)=>{
- if(process.env.SSO_ENABLED!=='true'||![process.env.SSO_ORIGIN,process.env.SSO_TOOLS_ORIGIN].filter(Boolean).includes(req.get('origin')))return res.status(403).json({error:'Softqira central sign-in not available for this address.'});
+ if(process.env.SSO_ENABLED!=='true'||![process.env.SSO_ORIGIN,process.env.SSO_TOOLS_ORIGIN,process.env.SSO_ADMIN_ORIGIN].filter(Boolean).includes(req.get('origin')))return res.status(403).json({error:'Softqira central sign-in not available for this address.'});
  const b=req.body,cfg=cfgSso(req.get('origin'));
  try{
   if(path==='start')return res.json(await startAuthorization(db,cfg,b.binding));
@@ -157,4 +158,58 @@ app.patch('/api/admin/invites/:id',wrap(async(req,res)=>{if(!isOwner(req.user)){
 
 router.get('/',c=>c.json({service:'Softqira',ok:true}));
 router.notFound(c=>c.json({error:'Not found'},404));
+const cfConfig=()=>({account:process.env.SQ_CF_ACCOUNT,zone:process.env.SQ_CF_ZONE,owner:'ahmiiraj123'});
+const cfReady=()=>Boolean(process.env.SQ_CF_TOKEN&&/^[a-f0-9]{32}$/.test(process.env.SQ_CF_ACCOUNT||'')&&/^[a-f0-9]{32}$/.test(process.env.SQ_CF_ZONE||''));
+async function ownerFresh(req,res){
+ if(!isOwner(req.user)||req.get('origin')!==process.env.SSO_ADMIN_ORIGIN){res.status(403).json({error:'Owner access from the central admin portal is required.'});return false}
+ const t=token(req);if(!t||(await q("SELECT 1 FROM sq_sessions WHERE token_hash=$1 AND auth_kind='central' AND auth_at>now()-interval '15 minutes' AND expires_at>now()",[hash(t)])).rowCount!==1){res.status(403).json({error:'For domain changes, sign out and sign in again with your verified Softqira Account.'});return false}
+ return true;
+}
+app.get('/api/admin/hosting',wrap(async(req,res)=>{
+ const jobs=(await q('SELECT slug,project,name,description,domain,status,error,updated_at FROM sq_app_deployments ORDER BY created_at DESC LIMIT 100')).rows;
+ let hosting=[],zoneStatus='not configured',message='Cloudflare service access not configured.';
+ if(cfReady()){
+  try{
+   const api=cloudflareClient(process.env.SQ_CF_TOKEN),cfg=cfConfig(),[zone,pages]=await Promise.all([api('GET','/zones/'+cfg.zone),api('GET','/accounts/'+cfg.account+'/pages/projects?per_page=100')]);
+   zoneStatus=zone.status;hosting=(Array.isArray(pages)?pages:[]).filter(p=>p.source?.config?.owner===cfg.owner).map(p=>({name:p.name,repository:p.source.config.repo_name,subdomain:p.subdomain,domains:Array.isArray(p.domains)?p.domains.filter(v=>typeof v==='string'):[],status:p.latest_deployment?.latest_stage?.status||'not deployed',eligible:!['softqira','softqira-admin','kamyti-softqira'].includes(p.name)&&p.latest_deployment?.latest_stage?.status==='success'}));message=zoneStatus==='active'?'DNS ready. Select an already deployed Pages project.':'DNS activation pending.';
+  }catch(e){zoneStatus='unavailable';message='Cloudflare could not be reached. Existing sites were not changed.';}
+ }
+ res.json({jobs,hosting,zoneStatus,configured:cfReady(),owner:isOwner(req.user),message});
+}));
+async function runDomainJob(slug,actor){
+ const claim=(await q("UPDATE sq_app_deployments SET lock_until=now()+interval '3 minutes' WHERE slug=$1 AND status<>'active' AND (lock_until IS NULL OR lock_until<now()) RETURNING *",[slug])).rows[0];
+ if(!claim)return (await q('SELECT slug,project,name,description,domain,status,error,updated_at FROM sq_app_deployments WHERE slug=$1',[slug])).rows[0];
+ try{
+  if(!cfReady())throw Error('Cloudflare service access not configured.');
+  const result=await provision(cfConfig(),{slug:claim.slug,project:claim.project},cloudflareClient(process.env.SQ_CF_TOKEN));
+  if(result.status==='active'){
+   const check=await fetch('https://'+result.domain+'/',{method:'GET',redirect:'manual',signal:AbortSignal.timeout(12000)});if(check.status>=400)throw Error('HTTPS endpoint not ready; retry after certificate and app are ready.');
+   const c=await db.connect();try{await c.query('BEGIN');
+    const inserted=await c.query("INSERT INTO sq_cms(kind,id,data,deleted) VALUES('project',$1,$2::jsonb,false) ON CONFLICT(kind,id) DO NOTHING",[claim.slug,JSON.stringify({name:claim.name,description:claim.description,stage:'Live',url:'https://'+claim.domain+'/'})]);
+    if(!inserted.rowCount)throw Error('Portfolio listing already exists; no listing was overwritten.');
+    await c.query("UPDATE sq_app_deployments SET status='active',error=NULL,lock_until=NULL,updated_at=now() WHERE slug=$1",[slug]);
+    await c.query("INSERT INTO sq_audit(actor,action,target) VALUES($1,'Publish app domain',$2)",[actor,claim.domain]);await c.query('COMMIT');
+   }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}
+  }else await q("UPDATE sq_app_deployments SET status='pending',error=NULL,lock_until=NULL,updated_at=now() WHERE slug=$1",[slug]);
+ }catch(e){console.error('Domain job pending',e.code||e.name);await q("UPDATE sq_app_deployments SET status='blocked',error=$2,lock_until=NULL,updated_at=now() WHERE slug=$1",[slug,String(e.message||'Provisioning could not be verified.').slice(0,180)]);}
+ return (await q('SELECT slug,project,name,description,domain,status,error,updated_at FROM sq_app_deployments WHERE slug=$1',[slug])).rows[0];
+}
+app.post('/api/admin/hosting',wrap(async(req,res)=>{
+ if(!await ownerFresh(req,res))return;
+ if(!cfReady())return res.status(503).json({error:'Cloudflare service access is not configured.'});
+ let slug;try{slug=appSlug(req.body.slug)}catch(e){return res.status(400).json({error:e.message})}
+ const name=clean(req.body.name,100),description=clean(req.body.description,500),project=clean(req.body.project,63);
+ if(!name||!/^[a-z0-9][a-z0-9-]{0,62}$/.test(project)||['softqira','softqira-admin','kamyti-softqira'].includes(project))return res.status(400).json({error:'Select a standalone Pages project and name.'});
+ if(projects.some(p=>p.id===slug)||(await q("SELECT 1 FROM sq_cms WHERE kind='project' AND id=$1",[slug])).rowCount)return res.status(409).json({error:'A portfolio listing already uses that name.'});
+ const created=(await q("INSERT INTO sq_app_deployments(slug,project,name,description,domain,created_by) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING slug",[slug,project,name,description,slug+'.softqira.com',req.user.id])).rowCount;
+ if(!created)return res.status(409).json({error:'There is already a provisioning job for this subdomain.'});
+ await audit(req.user.id,'Requested app domain',slug+'.softqira.com');res.json({job:await runDomainJob(slug,req.user.id)});
+}));
+app.post('/api/admin/hosting/:slug/retry',wrap(async(req,res)=>{
+ if(!await ownerFresh(req,res))return;let slug;try{slug=appSlug(req.params.slug)}catch(e){return res.status(400).json({error:e.message})}
+ if(!cfReady())return res.status(503).json({error:'Cloudflare service access is not configured.'});
+ if(!(await q('SELECT 1 FROM sq_app_deployments WHERE slug=$1',[slug])).rowCount)return res.status(404).json({error:'No matching job.'});
+ res.json({job:await runDomainJob(slug,req.user.id)});
+}));
+
 export default router;
