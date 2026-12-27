@@ -8,3 +8,8 @@ create index if not exists sq_sessions_user_idx on sq_sessions(user_id);
 create index if not exists sq_saves_user_idx on sq_saves(user_id,created_at desc);
 create table if not exists sq_rate(key text not null,bucket timestamptz not null,hits int not null,primary key(key,bucket));
 create table if not exists sq_catalog_cache(id int primary key, tools jsonb not null);
+
+alter table sq_items add column if not exists password_hash text;
+create table if not exists sq_pages(id text primary key,status text not null check(status in ('open','off','maintenance')),message text not null default '');
+create table if not exists sq_unlocks(token_hash text primary key,item_id text not null,password_version text not null,expires_at timestamptz not null);
+create table if not exists sq_ad_codes(id uuid primary key default gen_random_uuid(),page text not null,title text not null,code text not null,height int not null,active boolean default true,created_at timestamptz default now());
