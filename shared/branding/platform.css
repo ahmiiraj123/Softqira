@@ -21,3 +21,162 @@
 @media(max-width:900px){.top .shell:has(.sq-public-nav){height:64px;justify-content:space-between}.top nav.sq-public-nav{display:none}.mobile.sq-public-nav{display:flex;position:fixed;bottom:0;left:0;right:0;justify-content:space-around;background:#0b1222f5;backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:9px 7px max(9px,env(safe-area-inset-bottom));z-index:10}.mobile.sq-public-nav a{display:grid;justify-items:center;gap:3px;color:var(--muted);font-size:11px}.mobile.sq-public-nav a.active{color:var(--cyan)}.mobile.sq-public-nav svg{width:21px;height:21px}body:has(.mobile.sq-public-nav){padding-bottom:calc(70px + env(safe-area-inset-bottom))}}
 @media(max-width:480px){.sq-admin-header .shell{gap:7px}.sq-admin-header .eyebrow{display:none}.sq-admin-header .brand{white-space:nowrap}.sq-admin-header .admin-back-home{font-size:.75rem;padding-inline:9px}.mobile.sq-public-nav a{font-size:10px}}
 @media(max-width:350px){.mobile.sq-public-nav{padding-inline:3px}.mobile.sq-public-nav a{font-size:9px}}
+
+/* Database-managed brand logo dimensions, respecting narrow screens. */
+.brand>img{max-width:var(--sq-logo-width,120px);max-height:var(--sq-logo-height,42px);width:auto;height:auto;object-fit:contain}
+@media(max-width:800px){.brand>img{max-width:min(var(--sq-logo-width,120px),100px);max-height:min(var(--sq-logo-height,42px),40px)}}
+
+
+/*
+ * Mobile glass dock adapted from Uiverse.io - "Mobile Menu" by mymiamo
+ * https://uiverse.io/mymiamo/yellow-rattlesnake-26
+ * MIT License - Copyright (c) 2026 mymiamo (Eray Durupınar)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+@media screen and (max-width:900px) {
+  /* These rules affect only the public mobile navigation, never admin/app docks. */
+  nav.mobile.sq-public-nav {
+    box-sizing:border-box;
+    position:fixed;
+    left:env(safe-area-inset-left,0px);
+    right:env(safe-area-inset-right,0px);
+    bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    width:min(520px,calc(100% - 20px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
+    max-width:520px;
+    min-height:65px;
+    margin:0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:3px;
+    padding:6px;
+    border:1px solid #4b658e91;
+    border-radius:99rem;
+    background:#121d32f7;
+    box-shadow:0 12px 36px #0008,inset 0 1px 1px #d4e6ff2b,inset 0 -1px 0 #050b189c;
+    z-index:10;
+    isolation:isolate;
+  }
+  @supports (backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px)) {
+    nav.mobile.sq-public-nav {
+      background:linear-gradient(125deg,#206b9541,#342e6849),#0d162bc7;
+      backdrop-filter:blur(12px) saturate(180%) contrast(200%);
+      -webkit-backdrop-filter:blur(12px) saturate(180%) contrast(200%);
+    }
+  }
+  nav.mobile.sq-public-nav > [data-owner-nav] { display:none!important; }
+  nav.mobile.sq-public-nav > a[data-site-nav] {
+    box-sizing:border-box;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    flex:1 1 0;
+    min-inline-size:44px;
+    min-block-size:50px;
+    gap:3px;
+    padding:4px 3px;
+    color:#bdcde3;
+    border:1px solid transparent;
+    border-radius:99rem;
+    text-align:center;
+    font-weight:700;
+    font-size:10px;
+    line-height:1.2;
+    white-space:nowrap;
+    outline-offset:2px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  nav.mobile.sq-public-nav > a[data-site-nav]:focus-visible {
+    outline:2px solid var(--cyan,#72e8ff);
+  }
+  nav.mobile.sq-public-nav > a[data-site-nav] > svg {
+    display:block;
+    width:22px;
+    height:22px;
+    flex:0 0 22px;
+    transition:transform .22s ease;
+  }
+  nav.mobile.sq-public-nav[data-sq-dock-ready] > a[data-site-nav] {
+    flex-direction:row;
+    overflow:hidden;
+    gap:0;
+    transition:flex-grow .32s cubic-bezier(.22,.8,.2,1),background-color .22s ease,
+      border-color .22s ease,color .22s ease;
+  }
+  nav.mobile.sq-public-nav > a[data-site-nav] .sq-dock-label {
+    display:block;
+    max-inline-size:0;
+    opacity:0;
+    overflow:hidden;
+    transform:translateX(-5px);
+    transition:max-inline-size .28s cubic-bezier(.22,.8,.2,1),opacity .2s ease,
+      transform .28s cubic-bezier(.22,.8,.2,1),margin-inline-start .28s ease;
+  }
+  nav.mobile.sq-public-nav > a[data-site-nav].active,
+  nav.mobile.sq-public-nav > a[data-site-nav][aria-current="page"] {
+    color:#f0faff;
+    background:linear-gradient(120deg,#2b9ad64d,#846aff38);
+    border-color:#a6d9ff59;
+    box-shadow:inset 0 1px 1px #cbeaff50,inset 0 -1px 3px #0c163d35,0 3px 10px #080f245c;
+    font-weight:800;
+  }
+  nav.mobile.sq-public-nav[data-sq-dock-ready] > a[data-site-nav].active,
+  nav.mobile.sq-public-nav[data-sq-dock-ready] > a[data-site-nav][aria-current="page"] {
+    flex-grow:2.05;
+  }
+  nav.mobile.sq-public-nav > a[data-site-nav].active > svg,
+  nav.mobile.sq-public-nav > a[data-site-nav][aria-current="page"] > svg {
+    color:#a2f3ff;
+    transform:scale(1.05);
+  }
+  nav.mobile.sq-public-nav > a[data-site-nav].active .sq-dock-label,
+  nav.mobile.sq-public-nav > a[data-site-nav][aria-current="page"] .sq-dock-label {
+    max-inline-size:12ch;
+    opacity:1;
+    margin-inline-start:6px;
+    transform:translateX(0);
+    animation:sq-dock-label-enter .25s ease both;
+  }
+  nav.mobile.sq-public-nav > a[data-site-nav]:active > svg { transform:scale(.92); }
+  body:has(nav.mobile.sq-public-nav) {
+    padding-bottom:calc(95px + env(safe-area-inset-bottom,0px));
+    scroll-padding-bottom:calc(95px + env(safe-area-inset-bottom,0px));
+  }
+  @keyframes sq-dock-label-enter {
+    from { opacity:0; transform:translateX(-5px); }
+    to { opacity:1; transform:translateX(0); }
+  }
+}
+@media screen and (max-width:350px) {
+  nav.mobile.sq-public-nav { gap:2px; padding:5px; }
+  nav.mobile.sq-public-nav > a[data-site-nav] { padding-inline:2px; font-size:9px; }
+  nav.mobile.sq-public-nav > a[data-site-nav] > svg { width:20px;height:20px;flex-basis:20px; }
+  nav.mobile.sq-public-nav > a[data-site-nav].active .sq-dock-label,
+  nav.mobile.sq-public-nav > a[data-site-nav][aria-current="page"] .sq-dock-label { margin-inline-start:4px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  nav.mobile.sq-public-nav > a[data-site-nav],
+  nav.mobile.sq-public-nav > a[data-site-nav] > svg,
+  nav.mobile.sq-public-nav > a[data-site-nav] .sq-dock-label {
+    animation:none!important;
+    transition:none!important;
+  }
+}

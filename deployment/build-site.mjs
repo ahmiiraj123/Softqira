@@ -1,3 +1,4 @@
+import {sharedFaviconHTML,usesSharedBrand} from '../shared/branding/favicon.mjs';
 import {discoverApps} from './app-directory.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -8,6 +9,7 @@ const forbiddenFile=/^(?:\.env|package(?:-lock)?\.json|.*(?:secret|credential|pa
 export function safeAsset(relative){const parts=relative.split('/');if(parts.some(x=>!x||x==='.'||x==='..'||x.startsWith('.')||blocked.has(x.toLowerCase())))return false;const file=parts.at(-1);if(forbiddenFile.test(file)||['_worker.js','_routes.json'].includes(file))return false;if(file==='_headers'||file==='_redirects')return true;return extensions.has(path.extname(file).toLowerCase());}
 export function secretLike(text){return /(?:-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b|\bpostgres(?:ql)?:\/\/[^\s/@:]+:[^\s/@]+@|\b(?:ghp_|github_pat_|sk-proj-)[A-Za-z0-9_\-]{20,})/.test(text);}
 async function copyTree(src,dst,relative=''){for(const e of await fs.readdir(src,{withFileTypes:true})){const rel=relative?relative+'/'+e.name:e.name;if(e.name.startsWith('.')||blocked.has(e.name.toLowerCase())||e.isSymbolicLink())continue;if(e.isDirectory()){await copyTree(path.join(src,e.name),dst,rel);continue}if(!e.isFile()||!safeAsset(rel))continue;const origin=path.join(src,e.name),dest=path.join(dst,rel);if(/\.(html|js|mjs|json|txt|css)$/i.test(e.name)&&secretLike(await fs.readFile(origin,'utf8')))throw Error('Potential credential in public asset: '+rel);await fs.mkdir(path.dirname(dest),{recursive:true});await fs.copyFile(origin,dest)}}
+async function applySharedIcons(dir){for(const e of await fs.readdir(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())await applySharedIcons(p);else if(e.isFile()&&/\.html$/i.test(e.name)){const html=await fs.readFile(p,'utf8');const next=sharedFaviconHTML(html);if(next!==html)await fs.writeFile(p,next)}}}
 async function copyFile(src,dst){await fs.mkdir(path.dirname(dst),{recursive:true});await fs.copyFile(src,dst)}
 export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug)){if(!safeName.test(slug))throw Error('Invalid website folder');const source=path.join(root,'subdomains',slug);if(slug==='main'){
  await fs.mkdir(out,{recursive:true});for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','profile.html'])await copyFile(path.join(root,name),path.join(out,name));
@@ -20,5 +22,6 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug))
  if(slug==='main'){await copyFile(path.join(root,'shared','auth','platform.js'),path.join(out,'tools','assets','platform.js'));for(const f of ['platform.css','gate.css'])await copyFile(path.join(root,'shared','branding',f),path.join(out,'tools','assets',f));}
  if(!['main','admin','tools'].includes(slug)){const gate=await fs.readFile(new URL('../shared/project-gate.mjs',import.meta.url),'utf8');await fs.writeFile(path.join(out,'_worker.js'),gate+'\nexport default makeGate('+JSON.stringify(slug)+');\n');await fs.writeFile(path.join(out,'_routes.json'),JSON.stringify({version:1,include:['/*'],exclude:[]}));}
  if(slug==='admin')await fs.writeFile(path.join(out,'_headers'),'/*\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n');
+ const registry=await fs.readFile(path.join(root,'deployment/app-registry.json'),'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return {};throw e});if(usesSharedBrand(slug,registry))await applySharedIcons(out);
  return out;}
 if(process.argv[1]&&path.resolve(process.argv[1])===new URL(import.meta.url).pathname){await buildSite(process.cwd(),process.argv[2]||'main');}
