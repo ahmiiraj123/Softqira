@@ -1,0 +1,40 @@
+.school-memberships-ui {--member-border:#dbe4eb;--member-ink:#183242;--member-subtle:#4c6370;--member-muted:#f4f7f9;--member-brand:#164f55;--member-accent:#e5f4f2;color:var(--member-ink);min-width:0}
+.school-memberships-ui * {box-sizing:border-box}
+.school-memberships-ui :is(h3,h4,h5,p,ul) {margin:0}
+.school-memberships-ui .membership-content {display:grid;gap:1rem}
+.school-memberships-ui .membership-panel {display:grid;gap:.9rem;padding:clamp(.9rem,3vw,1.5rem);border:1px solid var(--member-border);border-radius:1rem;background:#fff;min-width:0}
+.school-memberships-ui .membership-panel h3 {font-size:clamp(1.05rem,3vw,1.35rem);line-height:1.25}
+.school-memberships-ui .membership-panel h4 {font-size:1rem}
+.school-memberships-ui .membership-panel h5 {font-size:1.04rem;overflow-wrap:anywhere}
+.school-memberships-ui .membership-muted,.school-memberships-ui .membership-empty {color:var(--member-subtle);font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
+.school-memberships-ui :is(.membership-recommendations,.membership-catalogue,.membership-fields) {display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.5rem),1fr))}
+.school-memberships-ui .membership-tier {background:var(--member-muted);border:1px solid var(--member-border);border-radius:.75rem;padding:1rem;display:grid;align-content:start;gap:.65rem;min-width:0}
+.school-memberships-ui .membership-card-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem}
+.school-memberships-ui .membership-price {font-weight:750;font-size:1.12rem}
+.school-memberships-ui .membership-badge {display:inline-flex;border-radius:999px;background:#e9eef2;color:#274451;font-size:.78rem;font-weight:750;padding:.3rem .6rem;text-transform:capitalize;height:fit-content}
+.school-memberships-ui :is(.membership-active,.membership-current) {background:#d9f1e9;color:#11583e}
+.school-memberships-ui :is(.membership-draft,.membership-scheduled) {background:#fcf0d6;color:#6b4a0b}
+.school-memberships-ui .membership-form {display:grid;gap:.8rem}
+.school-memberships-ui .membership-field {display:grid;min-width:0;gap:.35rem;font-weight:650}
+.school-memberships-ui .membership-field :is(input,select,textarea) {margin:0;border:1px solid #8aa0ad;border-radius:.55rem;padding:.55rem .75rem;min-height:44px;width:100%;min-width:0;background:#fff;color:var(--member-ink);font:inherit;font-size:max(1rem,16px);font-weight:400}
+.school-memberships-ui .membership-features {margin:0;border:1px solid var(--member-border);border-radius:.65rem;padding:.75rem;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.3rem .8rem}
+.school-memberships-ui .membership-features legend {font-weight:700;padding:0 .3rem}
+.school-memberships-ui .membership-features label,.school-memberships-ui .membership-trial {display:flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer}
+.school-memberships-ui input[type=checkbox] {width:1.15rem;height:1.15rem;min-height:auto;accent-color:var(--member-brand);flex:none;margin:0}
+.school-memberships-ui .membership-button {font:inherit;font-size:.9rem;font-weight:700;line-height:1.2;min-height:44px;width:fit-content;max-width:100%;padding:.65rem .9rem;color:var(--member-brand);border:1px solid #a6bac4;background:#fff;border-radius:.55rem;cursor:pointer;white-space:normal}
+.school-memberships-ui .membership-button.membership-primary {color:#fff;background:var(--member-brand);border-color:var(--member-brand)}
+.school-memberships-ui .membership-button.membership-danger {color:#8b202b;border-color:#b46773}
+.school-memberships-ui .membership-button:disabled {opacity:.6;cursor:wait}
+.school-memberships-ui .membership-button:hover:not(:disabled) {filter:brightness(.95)}
+.school-memberships-ui :is(button,input,textarea,select,summary):focus-visible {outline:3px solid #0f707b;outline-offset:2px}
+.school-memberships-ui :is(.membership-list,.membership-includes) {list-style:none;padding:0;display:grid;gap:.5rem}
+.school-memberships-ui .membership-includes {list-style:disc;padding-inline-start:1.2rem;font-size:.88rem}
+.school-memberships-ui .membership-assignment {display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;border-bottom:1px solid var(--member-border);padding:.6rem 0}
+.school-memberships-ui .membership-assignment > div {min-width:0;overflow-wrap:anywhere}
+.school-memberships-ui .membership-details summary {font-weight:700;color:var(--member-brand);cursor:pointer;padding:.55rem 0}
+.school-memberships-ui .membership-confirm {display:grid;gap:.45rem;border-inline-start:3px solid #a6bac4;padding:.5rem 0 .5rem .75rem}
+.school-memberships-ui .membership-actions {display:flex;flex-wrap:wrap;gap:.5rem}
+.school-memberships-ui .membership-message {padding:.72rem .85rem;border-radius:.6rem;background:var(--member-accent);color:#19494d;font-size:.9rem}
+.school-memberships-ui .membership-message.membership-error {background:#fcebed;color:#842432}
+.school-memberships-ui .membership-message:empty {display:none}
+@media(max-width:460px){.school-memberships-ui .membership-assignment{flex-direction:column}}

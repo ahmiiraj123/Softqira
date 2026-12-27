@@ -1,0 +1,53 @@
+/* Table & Thyme — warm hospitality palette, adapted from the approved contact sheet.
+   Contrast-safe rust for actions; gold is used for decoration and warning surfaces. */
+:root {
+  --tt-cream:#faf6ef;
+  --tt-ivory-warm:#fffdf8;
+  --tt-forest:#1e3d2f;
+  --tt-forest-deep:#15372c;
+  --tt-rust:#a84730;
+  --tt-rust-dark:#843923;
+  --tt-gold:#b69251;
+  --tt-gold-soft:#f4e7c8;
+  --tt-charcoal:#292d28;
+  --tt-brown-muted:#625d52;
+  --tt-warm-line:#e6ddce;
+  --tt-sage:#e2ebdd;
+  --tt-terracotta:#c4664a;
+  --tt-display:Fraunces,Georgia,"Times New Roman",serif;
+  --tt-sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --tt-radius-sm:8px;
+  --tt-radius-md:12px;
+  --tt-radius-lg:14px;
+  --tt-space-1:4px;
+  --tt-space-2:8px;
+  --tt-space-3:12px;
+  --tt-space-4:16px;
+  --tt-space-6:24px;
+  --tt-shadow-warm:0 2px 5px #432b1510,0 6px 18px #432b150b;
+  /* Shared compatibility aliases for existing presentation selectors. */
+  --sq-navy:var(--tt-forest-deep);
+  --sq-navy-2:var(--tt-forest);
+  --sq-ink:var(--tt-charcoal);
+  --sq-muted:var(--tt-brown-muted);
+  --sq-teal:var(--tt-forest);
+  --sq-teal-dark:var(--tt-forest-deep);
+  --sq-aqua:var(--tt-gold-soft);
+  --sq-surface:var(--tt-ivory-warm);
+  --sq-background:var(--tt-cream);
+  --sq-line:var(--tt-warm-line);
+  --sq-tint:var(--tt-sage);
+  --sq-warm:var(--tt-gold-soft);
+  --sq-danger:#963d29;
+  --sq-danger-bg:#fbe9dd;
+  --sq-radius:var(--tt-radius-md);
+  --sq-shadow:var(--tt-shadow-warm);
+  --sq-font:var(--tt-sans);
+  --staff-navy:var(--tt-forest-deep);
+  --staff-blue:var(--tt-forest);
+  --staff-blue-hover:var(--tt-forest-deep);
+  --staff-bg:var(--tt-cream);
+  --staff-text:var(--tt-charcoal);
+  --staff-muted:var(--tt-brown-muted);
+  --staff-border:var(--tt-warm-line);
+}

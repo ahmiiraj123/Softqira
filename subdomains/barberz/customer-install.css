@@ -1,0 +1,9 @@
+.bz-install-app[hidden]{display:none!important}
+.bz-install-app.bz-update-app{border:1px solid #315199;background:#2549a1;color:#fff;white-space:nowrap}
+.bz-install-app.bz-update-app:hover{background:#203e86}
+.bz-install-app:focus-visible,#bz-install-help :focus-visible{outline:2px solid #315199;outline-offset:3px}
+.bz-install-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#bz-install-help{box-sizing:border-box;width:min(calc(100vw - 26px),400px);padding:20px;border-radius:14px;border:1px solid #d9e0ed;color:#17253c;background:#fff}
+#bz-install-help::backdrop{background:#10182880}
+#bz-install-help h2{margin:0 0 12px;font-size:1.25rem}
+#bz-install-help li{margin:6px 0}

@@ -1,0 +1,12 @@
+/* Shared Barberz navigation indicator. It never catches taps or shifts the layout. */
+#bz-page-loading{position:fixed;inset:0 0 auto;z-index:2147483000;height:5px;pointer-events:none;overflow:hidden;opacity:0;background:#a4c58b38}
+html[data-bz-loading="boot"] #bz-page-loading,html[data-bz-loading="active"] #bz-page-loading{opacity:1}
+html[data-bz-loading="boot"] #bz-page-loading{animation:bz-boot-guard 1ms 60s forwards}
+#bz-page-loading i{position:absolute;left:0;width:36%;height:2px;border-radius:10px;background:#aacd89;animation:bz-load-flow 1s ease-in-out infinite}
+#bz-page-loading i+i{top:2px;width:26%;height:1px;background:#def3c9;animation-delay:-.3s}
+#bz-page-loading i+i+i{top:4px;width:19%;height:1px;background:#627b5d;animation-delay:-.6s}
+html:not([data-bz-loading="active"]):not([data-bz-loading="boot"]) #bz-page-loading i{animation:none}
+@keyframes bz-load-flow{from{transform:translateX(-100%)}to{transform:translateX(560%)}}
+@keyframes bz-boot-guard{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#bz-page-loading i{width:100%;animation:none}}
+@media print{#bz-page-loading{display:none!important}}

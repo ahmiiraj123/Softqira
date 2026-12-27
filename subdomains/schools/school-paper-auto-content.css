@@ -1,0 +1,4 @@
+.auto-paper-content-heading,.auto-paper-section-meta,.auto-paper-question-head,.auto-paper-option{display:flex;flex-wrap:wrap;align-items:end;gap:.55rem}
+.auto-paper-content-heading{align-items:center;justify-content:space-between}.auto-paper-content-heading h2,.auto-paper-content-heading p,.auto-mark-summary{margin:0}
+.auto-paper-section-meta label,.auto-paper-question-head label,.auto-paper-option label{flex:1 1 9rem}.auto-paper-question-head strong{align-self:center;margin-right:.4rem}
+.auto-paper-question{padding:.65rem;border:1px solid #dbe4ef;border-radius:.55rem;background:#f7faff}.auto-paper-section{padding:.85rem}.auto-mark-summary{font-size:.87rem;color:#344f69}.auto-mark-summary.is-mismatched{color:#9a3413;font-weight:700}.auto-paper-options{padding-inline-start:.65rem;border-inline-start:2px solid #d3e3f4}.auto-paper-options:empty{display:none}

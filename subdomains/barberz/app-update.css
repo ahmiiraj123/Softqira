@@ -1,0 +1,11 @@
+.bz-update-app[hidden]{display:none!important}
+.bz-update-app{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:44px;padding:.45rem .75rem;border:1px solid #326c55;border-radius:.65rem;background:#e7f5ed;color:#163c2d;font:inherit;font-size:.82rem;font-weight:750;white-space:nowrap;cursor:pointer}
+.bz-update-app:focus-visible{outline:2px solid #235b44;outline-offset:3px}
+.bz-update-app:disabled{opacity:.7;cursor:wait}
+.bz-update-status{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bz-update-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.4rem}
+@media(max-width:420px){.bz-update-app{padding-inline:.55rem}.bz-update-actions .env{font-size:.7rem}}
+
+.bz-update-app[data-update-available]{background:#245640;color:white;border-color:#245640}
+
+.bz-update-app:not([data-update-available]){display:none!important}

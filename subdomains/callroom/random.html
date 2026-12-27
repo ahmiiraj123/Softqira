@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self' blob:; connect-src https://br-young-feather-bhngdyca-randommatch.compute.c-10.eu-central-1.aws.neon.tech wss://br-young-feather-bhngdyca-randomrelay.compute.c-10.eu-central-1.aws.neon.tech; base-uri 'none'; form-action 'none'">
+<title>Random calls | Callroom</title><link rel="icon" href="/callroom.svg"><link rel="stylesheet" href="/voice.css"><link rel="stylesheet" href="./random.css"><script type="module" src="./random.mjs"></script>
+</head><body><div class="shell">
+<header class="topbar"><a class="brand" href="/"><img src="/callroom.svg" width="38" height="38" alt="">Callroom</a><span class="top-tag">RANDOM VOICE • BETA</span></header>
+<main class="layout"><aside class="hero"><p class="hero-kicker">OPT-IN MATCHING</p><p class="hero-title">A new <em>conversation.</em></p><p class="hero-copy">Join the queue when you’re ready. We’ll match you with one other person who’s also waiting.</p></aside>
+<section class="card" aria-labelledby="heading"><div class="eyebrow">RANDOM VOICE</div><h1 id="heading">Find a match</h1>
+<p class="intro">Voice only. Don’t share personal details. You can leave at any time.</p>
+<div id="statusWrap" class="status" role="status" aria-live="polite" aria-atomic="true"><div><strong id="state">Not in the queue</strong><p id="hint">You won’t be matched until you opt in.</p></div></div>
+<div id="optWrap"><label>Beta access code <input id="code" type="password" maxlength="64" autocomplete="off"></label><label> <input id="opt" type="checkbox"> I’m 18 or older. I’m OK with a direct call, which may reveal my IP address to the other caller.</label></div>
+<div class="row"><button id="find" disabled>Find a match</button><button id="cancel" class="secondary" hidden>Leave queue</button>
+<button id="mute" class="secondary" hidden>Mute mic</button><button id="skip" class="secondary" hidden>Skip</button><button id="end" hidden>End call</button>
+<button id="block" class="secondary" hidden>Block</button><button id="report" class="secondary" hidden>Report</button><button id="sound" class="secondary" hidden>Enable sound</button></div>
+<div id="reportPanel" hidden><label>Reason <select id="reason"><option value="harassment">Harassment</option><option value="sexual-content">Sexual content</option><option value="spam">Spam</option><option value="other">Other</option></select></label><button id="submitReport">Report and leave</button><button id="cancelReport" class="secondary">Cancel</button></div>
+<audio id="remote" autoplay playsinline></audio>
+<footer class="note"><span>Random calls are not recorded</span><span>Private invite calls are unchanged</span></footer>
+</section></main></div></body></html>

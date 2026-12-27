@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Print walk-in QR | Barberz</title>
+<style>
+:root{color-scheme:light;font:16px/1.5 system-ui,sans-serif;color:#191b16;background:#f4f5ef}
+*{box-sizing:border-box}body{margin:0;padding:clamp(1rem,5vw,3rem)}
+main{max-width:42rem;margin:auto}
+.tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1rem}
+.tools a{color:#393e32;font-weight:650}
+button{border:1px solid #222519;border-radius:.6rem;background:#d8f36a;color:#191b16;font:inherit;font-weight:750;min-height:44px;padding:.55rem 1rem;cursor:pointer}
+:focus-visible{outline:3px solid #495d06;outline-offset:3px}
+.sign{break-inside:avoid;text-align:center;background:#fff;border:1px solid #d6dacb;border-radius:1.125rem;padding:clamp(1.25rem,6vw,3rem);box-shadow:0 .8rem 3rem #262a1610}
+.brand{margin:0;color:#414631;font-size:.88rem;font-weight:800;letter-spacing:.21em;text-transform:uppercase}
+h1{font-size:clamp(2rem,7.5vw,3.55rem);line-height:1.06;letter-spacing:-.04em;margin:.45rem 0 .75rem}
+.description{max-width:29ch;margin:0 auto;font-size:1.0625rem}
+.qr{display:block;width:min(100%,17rem);height:auto;aspect-ratio:1;margin:1rem auto;background:#fff}
+.link{display:inline-block;color:inherit;font-size:.85rem;overflow-wrap:anywhere}
+.tip{color:#53584b;font-size:.875rem;text-align:center}
+@page{margin:14mm}
+@media print{
+  :root,body{color:#000}
+  body{margin:0;padding:0}main{max-width:none}
+  .tools,.tip{display:none}
+  .sign{max-width:155mm;margin:0 auto;border:1pt solid #000;border-radius:0;padding:12mm;box-shadow:none}
+  .brand,.description,.link{color:#000}
+  h1{font-size:30pt}.qr{width:65mm;margin:4mm auto}.link{text-decoration:none}
+}
+</style>
+<link rel="stylesheet" href="barberz-branding.css?v=20261225-warm-v1"></head>
+<body>
+<main>
+ <nav class="tools" aria-label="Print sign controls">
+  <a href="settings.html">Back to settings</a>
+  <button type="button" id="print">Print QR</button>
+ </nav>
+ <article class="sign" aria-labelledby="title">
+  <p class="brand">Barberz</p>
+  <h1 id="title">Scan to check in</h1>
+  <p class="description">Use your phone camera to scan and join the walk-in queue.</p>
+  <img class="qr" src="walk-in-qr.svg" width="45" height="45" alt="QR code for Barberz walk-in check-in">
+  <a class="link" href="walk-in.html">ahmiiraj123.github.io/Barberz/walk-in.html</a>
+ </article>
+ <p class="tip">Print this sign and place it by the entrance or at the counter.</p>
+</main>
+<script>document.getElementById('print').addEventListener('click', () => window.print());</script>
+</body>
+</html>

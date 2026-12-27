@@ -1,0 +1,7 @@
+.staff-leave-workspace [hidden]{display:none}
+.hr-dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.25rem,100%),1fr));gap:.65rem}.hr-count{display:flex;flex-direction:column;gap:.15rem;padding:.75rem 1rem}.hr-count strong{font-size:1.45rem;color:#1b3b6a}
+.hr-navigation{gap:.5rem;flex-wrap:wrap}.hr-navigation button{min-height:44px}.hr-navigation button[aria-pressed=true]{background:#dfeaff;border-color:#7d9ac5;color:#162e60;font-weight:700}
+.staff-leave-workspace form,.hr-filters{display:flex;align-items:end;gap:.6rem;flex-wrap:wrap}.staff-leave-workspace form h3,.staff-leave-workspace form>p{flex-basis:100%;margin:0}
+.hr-filters{border:1px solid #d7e2ee;border-radius:.75rem;padding:.6rem}.hr-filters label,.staff-leave-workspace form label{flex:1 1 8rem}
+.hr-card-list{display:grid;gap:.55rem}.hr-list-card{border:1px solid #d7e2ee;border-radius:.75rem;padding:.65rem .8rem}.hr-list-card p{margin:.3rem 0}.hr-list-card header{justify-content:space-between;gap:.6rem}
+.hr-status{padding:.18rem .56rem;border-radius:99rem;text-transform:capitalize;background:#eef2f5}.hr-status-pending{background:#fff0cc;color:#694c00}.hr-status-approved{background:#d9f4e9;color:#135544}.hr-status-rejected{background:#ffe2e6;color:#772032}

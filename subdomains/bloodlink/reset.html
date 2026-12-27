@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Reset your BloodLink password</title>
+<link rel="stylesheet" href="bloodlink-home.css">
+<style>
+main{max-width:34rem;margin:clamp(24px,8vw,96px) auto;padding:0 16px}form[hidden]{display:none}.panel h1{font-size:clamp(25px,6vw,36px);line-height:1.2;margin:10px 0}.panel form{margin-top:18px}.panel .btn{margin-top:16px}
+</style>
+</head>
+<body><main><section class="panel">
+<a class="text-link" href="./health.html?mode=signin">Back to sign in</a>
+<h1>Reset your password</h1>
+<p id="resetHelp">Enter your BloodLink email to request a link.</p>
+<form id="requestReset"><label class="field" for="resetEmail">Email address</label><input type="email" id="resetEmail" autocomplete="email" required><button class="btn">Send reset link</button></form>
+<form id="changePassword" hidden><label class="field" for="newPassword">New password</label><input type="password" id="newPassword" autocomplete="new-password" minlength="12" required><label class="field" for="confirmPassword">Confirm new password</label><input type="password" id="confirmPassword" autocomplete="new-password" minlength="12" required><button class="btn">Save new password</button></form>
+<p id="resetStatus" class="bl-auth-result" role="status" aria-live="polite" aria-atomic="true"></p>
+</section></main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+import {bindPasswordReset} from './bloodlink-auth.mjs';
+const client=createClient('https://ibhuapplvzaquftpaygz.supabase.co','sb_publishable_oLH40soAxtYbrmqFEptTkA_7gRZAVpW',{auth:{persistSession:false,autoRefreshToken:false}});
+const $=id=>document.getElementById(id);
+bindPasswordReset({auth:client.auth,request:$('requestReset'),change:$('changePassword'),email:$('resetEmail'),password:$('newPassword'),confirm:$('confirmPassword'),status:$('resetStatus'),help:$('resetHelp'),redirectTo:new URL('./',location.href).href});
+</script>
+</body></html>
