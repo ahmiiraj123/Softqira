@@ -8,10 +8,24 @@
     "bloodlink"
   ],
   "migrationPending": [
-    "barberz",
     "schools",
-    "bitepilot",
     "callroom"
   ],
-  "automatic": "Every new valid first-level folder inside subdomains with index.html is eligible. Existing imported apps retain app-specific authentication and databases; pending entries await origin and build checks."
+  "automatic": "Every new valid first-level folder inside subdomains with index.html is eligible. Existing imported apps retain app-specific authentication and databases; pending entries await origin and build checks.",
+  "accountModes": {
+    "admin": "shared",
+    "hisab": "shared",
+    "kamyti": "shared",
+    "tools": "shared",
+    "restaurants": "independent",
+    "bloodlink": "independent",
+    "barberz": "independent",
+    "bitepilot": "independent",
+    "schools": "independent",
+    "callroom": "independent",
+    "gym": "independent",
+    "by-tahira-booking": "independent",
+    "qrcode": "independent"
+  },
+  "defaultAccountMode": "independent"
 }

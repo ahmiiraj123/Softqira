@@ -305,7 +305,7 @@ $("accountForm").onsubmit=async e=>{
  $("accountSubmit").disabled=true;$("accountMessage").textContent="";set(intentKey,useKey());
  try{
   const email=$("email").value.trim(),password=$("password").value;
-  const r=mode==="signup"?await db.auth.signUp({email,password,options:{emailRedirectTo:new URL("walk-in.html",location.href).href,data:{barberz_customer_signup:"yes"}}}):await db.auth.signInWithPassword({email,password});
+  const r=mode==="signup"?await db.auth.signUp({email,password,options:{emailRedirectTo:"https://ahmiiraj123.github.io/Barberz/walk-in.html",data:{barberz_customer_signup:"yes"}}}):await db.auth.signInWithPassword({email,password});
   if(r.error)throw r.error;
   $("password").value="";
   if(!r.data.session){$("accountMessage").textContent="Check your email, then open the confirmation link on this device.";return}
