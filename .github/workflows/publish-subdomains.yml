@@ -1,0 +1,31 @@
+name: Publish Softqira subdomains
+on:
+  push:
+    branches: [main]
+    paths: ['subdomains/**', 'deployment/**', '.github/workflows/publish-subdomains.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: softqira-folder-publisher
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Launch and reconcile verified folders
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 18); do
+            token=$(curl --fail --silent --show-error --max-time 20 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=softqira-folder-publisher" | jq -er .value)
+            echo "::add-mask::$token"
+            result=$(curl --fail --silent --show-error --max-time 150 -X POST -H "Authorization: Bearer $token" 'https://br-sweet-art-bhqxcw1e-platform.compute.c-10.eu-central-1.aws.neon.tech/internal/github-folder-push')
+            unset token
+            echo "$result" | jq '{processed,foldersQueued,remaining}'
+            if [[ $(echo "$result" | jq -r '.remaining == 0 and (.foldersQueued // 0) < 3') == true ]]; then exit 0; fi
+            sleep 25
+          done
+          echo 'Pending DNS or HTTPS verification will continue via hourly reconciliation.'

@@ -1,3 +1,4 @@
+import {authorizeGithubPublisher} from './github-publisher.mjs';
 import {repoName,publicRepos,prepareHosting} from './manifest.mjs';
 import {discoverMonorepo,prepareFolderHosting} from './monorepo.mjs';
 import {appSlug,provision,cloudflareClient} from './provision.mjs';
@@ -233,15 +234,23 @@ async function queueFolderJobs(){
 }
 app.post('/api/admin/hosting/scan-folders',wrap(async(req,res)=>{if(!await ownerFresh(req,res))return;const result=await queueFolderJobs();res.json(result)}));
 
-router.post('/internal/hosting-tick/:proof',async c=>{
- const supplied=c.req.param('proof')||'',expected=process.env.SQ_JOB_TICK_HASH||'';
- if(!/^[a-f0-9]{64}$/.test(supplied)||! /^[a-f0-9]{64}$/.test(expected)||!timingSafeEqual(Buffer.from(hash(supplied),'hex'),Buffer.from(expected,'hex'))||!c.req.header('x-neon-trigger-invocation-id'))return c.json({error:'Not found'},404);
+async function reconcileHosting(c){
  console.log('Softqira hosting reconciliation authorized');
- if(!cfReady())return c.json({ok:true,processed:0});
+ if(!cfReady())return c.json({ok:true,processed:0,remaining:0});
  let scan={queued:0};try{scan=await queueFolderJobs();console.log('Softqira folder scan completed',JSON.stringify(scan))}catch(e){console.warn('Softqira folder scan unavailable',String(e.message||'').slice(0,120))}
  const batch=(await q("SELECT j.slug,j.created_by FROM sq_app_deployments j JOIN sq_users u ON u.id=j.created_by WHERE j.status='pending' AND j.created_at>now()-interval '48 hours' AND (j.lock_until IS NULL OR j.lock_until<now()) AND u.role='admin' AND NOT u.banned AND u.email=$1 ORDER BY j.updated_at LIMIT 3",[process.env.OWNER_EMAIL||''])).rows;
  let processed=0;for(const j of batch){await runDomainJob(j.slug,j.created_by);processed++;}
- return c.json({ok:true,processed,foldersQueued:scan.queued});
+ const remaining=Number((await q("SELECT count(*) AS n FROM sq_app_deployments WHERE status='pending' AND created_at>now()-interval '48 hours'")).rows[0].n);
+ return c.json({ok:true,processed,foldersQueued:scan.queued,remaining});
+}
+router.post('/internal/hosting-tick/:proof',async c=>{
+ const supplied=c.req.param('proof')||'',expected=process.env.SQ_JOB_TICK_HASH||'';
+ if(!/^[a-f0-9]{64}$/.test(supplied)||! /^[a-f0-9]{64}$/.test(expected)||!timingSafeEqual(Buffer.from(hash(supplied),'hex'),Buffer.from(expected,'hex'))||!c.req.header('x-neon-trigger-invocation-id'))return c.json({error:'Not found'},404);
+ return reconcileHosting(c);
+});
+router.post('/internal/github-folder-push',async c=>{
+ if(!await authorizeGithubPublisher(c.req.header('authorization')))return c.json({error:'Not found'},404);
+ return reconcileHosting(c);
 });
 
 export default router;

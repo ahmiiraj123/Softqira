@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {generateKeyPair,SignJWT} from 'jose';
+import {authorizeGithubPublisher} from './github-publisher.mjs';
+const {publicKey,privateKey}=await generateKeyPair('RS256');
+const base={repository:'ahmiiraj123/Softqira',repository_id:'1506364835',repository_owner_id:'156393599',ref:'refs/heads/main',workflow_ref:'ahmiiraj123/Softqira/.github/workflows/publish-subdomains.yml@refs/heads/main',event_name:'push',sha:'a'.repeat(40)};
+async function sign(claims={},options={}){return new SignJWT({...base,...claims}).setProtectedHeader({alg:'RS256'}).setIssuer(options.iss||'https://token.actions.githubusercontent.com').setAudience(options.aud||'softqira-folder-publisher').setIssuedAt().setExpirationTime(options.exp||'3m').sign(privateKey)}
+test('only signed main publisher credentials work',async()=>{assert.equal(await authorizeGithubPublisher('Bearer '+await sign(),publicKey),true);for(const change of [{repository_id:'1'},{repository_owner_id:'1'},{repository:'other/Softqira'},{ref:'refs/heads/dev'},{workflow_ref:'evil.yml'},{event_name:'pull_request'},{sha:'not-a-sha'}])assert.equal(await authorizeGithubPublisher('Bearer '+await sign(change),publicKey),false);for(const opts of [{iss:'https://evil.example'},{aud:'other'},{exp:'-1m'}])assert.equal(await authorizeGithubPublisher('Bearer '+await sign({},opts),publicKey),false);assert.equal(await authorizeGithubPublisher('Bearer junk',publicKey),false);assert.equal(await authorizeGithubPublisher('',publicKey),false)});
