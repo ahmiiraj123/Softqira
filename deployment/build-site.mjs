@@ -11,12 +11,13 @@ async function copyTree(src,dst,relative=''){for(const e of await fs.readdir(src
 async function copyFile(src,dst){await fs.mkdir(path.dirname(dst),{recursive:true});await fs.copyFile(src,dst)}
 export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug)){if(!safeName.test(slug))throw Error('Invalid website folder');const source=path.join(root,'subdomains',slug);if(slug==='main'){
  await fs.mkdir(out,{recursive:true});for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html'])await copyFile(path.join(root,name),path.join(out,name));
- await copyTree(path.join(root,'assets'),path.join(out,'assets'));await copyTree(path.join(root,'subdomains','tools'),out); // backwards-compatible reel/tools routes, then restore main homepage
+ await copyTree(path.join(root,'assets'),path.join(out,'assets'));await copyTree(path.join(root,'subdomains','tools','assets'),path.join(out,'tools','assets'));await copyTree(path.join(root,'subdomains','tools','reel'),path.join(out,'tools','reel'));await copyTree(path.join(root,'subdomains','tools','tools'),path.join(out,'tools'));await copyTree(path.join(root,'tools'),path.join(out,'tools')); // canonical Tools path, including checked public legacy assets
  for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html'])await copyFile(path.join(root,name),path.join(out,name));
  await fs.writeFile(path.join(out,'app-directory.json'),JSON.stringify(await discoverApps(root)));
- await fs.writeFile(path.join(out,'_redirects'),'/admin.html https://admin.softqira.com/ 302\n/admin https://admin.softqira.com/ 302\n/hisab https://hisab.softqira.com/ 302\n/hisab/* https://hisab.softqira.com/:splat 302\n');
+ await fs.writeFile(path.join(out,'_redirects'),'/admin.html https://admin.softqira.com/ 302\n/admin https://admin.softqira.com/ 302\n/hisab https://hisab.softqira.com/ 302\n/hisab/* https://hisab.softqira.com/:splat 302\n/reel /tools/reel/ 302\n/reel/* /tools/reel/:splat 302\n');
  }else{if(!(await fs.stat(path.join(source,'index.html'))).isFile())throw Error('Website must contain index.html');await fs.mkdir(out,{recursive:true});await copyTree(source,out);}
  if(['admin','tools','main'].includes(slug)){await copyFile(path.join(root,'shared','auth','platform.js'),path.join(out,'assets','platform.js'));for(const f of ['platform.css','gate.css'])await copyFile(path.join(root,'shared','branding',f),path.join(out,'assets',f));}
+ if(slug==='main'){await copyFile(path.join(root,'shared','auth','platform.js'),path.join(out,'tools','assets','platform.js'));for(const f of ['platform.css','gate.css'])await copyFile(path.join(root,'shared','branding',f),path.join(out,'tools','assets',f));}
  if(slug==='admin')await fs.writeFile(path.join(out,'_headers'),'/*\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n');
  return out;}
 if(process.argv[1]&&path.resolve(process.argv[1])===new URL(import.meta.url).pathname){await buildSite(process.cwd(),process.argv[2]||'main');}
