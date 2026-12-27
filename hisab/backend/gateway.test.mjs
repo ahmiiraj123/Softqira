@@ -34,3 +34,23 @@ test('accepts only app keys and encrypts at rest',()=>{assert.throws(()=>encrypt
 test('checks app permission and returns only assigned device',async()=>{reset();const r=await service.adminDevices(key);assert.deepEqual(r.devices,[{id:device,label:'Private device',status:'connected'}]);assert.deepEqual(requests.map(x=>x.path),['/app','/devices']);await assert.rejects(service.adminDevices('sq_send_'+'x'.repeat(43)),/application API key/);invalid=true;await assert.rejects(service.adminDevices(key),/invalid or revoked/)});
 test('rejects another device and rejects enabling offline; allows pausing',async()=>{reset();await assert.rejects(service.save('admin',{key,deviceId:other,enabled:true}),/not assigned/);remoteStatus='disconnected';await assert.rejects(service.save('admin',{key,deviceId:device,enabled:true}),/before enabling/);assert.equal(setting,null);await service.save('admin',{key,deviceId:device,enabled:false});assert.equal(setting.enabled,false);remoteStatus='connected';await service.save('admin',{deviceId:device,enabled:true});assert.ok(setting.enabled);assert.equal(decryptKey(setting.encrypted_key),key);remoteStatus='disconnected';await service.save('admin',{deviceId:device,enabled:false});assert.equal(setting.enabled,false)});
 test('OTP consent and verification, test only to own verified phone',async()=>{reset();await service.save('admin',{key,deviceId:device,enabled:true});await assert.rejects(service.test('admin',{consent:true}),/Verify your own/);await assert.rejects(service.request('admin',{phone:'+447700900123',consent:false}),/confirm/);await service.request('admin',{phone:'+447700900123',consent:true});await service.verify('admin',{otp:'123456'});await assert.rejects(service.test('admin',{consent:false}),/Confirm/);assert.deepEqual(await service.test('admin',{consent:true,phone:'+447700900999'}),{submitted:true});assert.equal(requests.at(-1).body.phone,'+447700900123');assert.equal(requests.at(-1).body.consent,true);assert.ok(limits.some(x=>x[0]==='wa-test-account:admin'));assert.equal(phoneNumber('+44 7700 900123'),'+447700900123');assert.throws(()=>phoneNumber('invalid'))});
+test('transaction body is queued and delivered to verified recipient, then erased',async()=>{
+ reset();
+ const details='Transaction details:\nAmount: GBP 25.00\nPayment note: Groceries';
+ let queued,terminal;
+ const fixture={async query(q,p=[]){
+  if(q.includes('SELECT encrypted_key'))return {rows:[{encrypted_key:encryptKey(key),device_id:device,enabled:true}]};
+  if(q.includes('INSERT INTO hisab.whatsapp_outbox')){queued={id:other,identity:p[0],phone:'+447700900123',kind:p[1],body:p[3]};assert.match(q,/p.enabled AND p.verified_at IS NOT NULL/);return {rows:[]}}
+  if(q.includes('WITH picked AS'))return {rows:[queued]};
+  if(q.includes('SELECT 1 FROM hisab.whatsapp_profiles'))return {rows:[{ok:1}]};
+  if(q.includes('SET state=$2,body=NULL')){terminal=p[1];return {rows:[]}}
+  return {rows:[]};
+ }};
+ const svc=createWhatsApp(fixture,async()=>{});
+ await svc.queue(fixture,'recipient','approval_required','transaction-id',details);
+ assert.equal(queued.body,details);
+ await svc.flush(true);
+ assert.equal(requests.at(-1).body.text,'Hisaab: '+details);
+ assert.equal(requests.at(-1).body.phone,'+447700900123');
+ assert.equal(terminal,'submitted');
+});

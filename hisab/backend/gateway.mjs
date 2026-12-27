@@ -84,13 +84,13 @@ export function createWhatsApp(pool,limit){
  }
  async function preference(id,b){
   if(typeof b.enabled!=='boolean')fail('Invalid preference.');
-  const r=await pool.query('UPDATE hisab.whatsapp_profiles SET enabled=$2,updated_at=now() WHERE identity=$1 AND verified_at IS NOT NULL',[id,b.enabled]);if(!r.rowCount&&b.enabled)fail('Verify your WhatsApp number first.');if(!b.enabled)await pool.query("UPDATE hisab.whatsapp_outbox SET state='skipped' WHERE identity=$1 AND state='queued'",[id]);return {ok:true};
+  const r=await pool.query('UPDATE hisab.whatsapp_profiles SET enabled=$2,updated_at=now() WHERE identity=$1 AND verified_at IS NOT NULL',[id,b.enabled]);if(!r.rowCount&&b.enabled)fail('Verify your WhatsApp number first.');if(!b.enabled)await pool.query("UPDATE hisab.whatsapp_outbox SET state='skipped',body=NULL WHERE identity=$1 AND state='queued'",[id]);return {ok:true};
  }
- async function queue(db,id,kind,event){
+ async function queue(db,id,kind,event,body=null){
   if(!messages[kind])return;
   await db.query('SAVEPOINT whatsapp_queue');
   try{
-   await db.query(`INSERT INTO hisab.whatsapp_outbox(identity,phone,kind,event_key) SELECT p.identity,p.phone,$2,$3 FROM hisab.whatsapp_profiles p WHERE p.identity=$1 AND p.enabled AND p.verified_at IS NOT NULL AND EXISTS(SELECT 1 FROM hisab.gateway_settings WHERE singleton AND enabled) ON CONFLICT(event_key) DO NOTHING`,[id,kind,kind+':'+event+':'+id]);
+   await db.query(`INSERT INTO hisab.whatsapp_outbox(identity,phone,kind,event_key,body) SELECT p.identity,p.phone,$2,$3,$4 FROM hisab.whatsapp_profiles p WHERE p.identity=$1 AND p.enabled AND p.verified_at IS NOT NULL AND EXISTS(SELECT 1 FROM hisab.gateway_settings WHERE singleton AND enabled) ON CONFLICT(event_key) DO NOTHING`,[id,kind,kind+':'+event+':'+id,body]);
    await db.query('RELEASE SAVEPOINT whatsapp_queue');
   }catch(e){await db.query('ROLLBACK TO SAVEPOINT whatsapp_queue');await db.query('RELEASE SAVEPOINT whatsapp_queue');console.warn('Hisab WhatsApp queue unavailable',e.code||e.name)}
  }
@@ -100,16 +100,16 @@ export function createWhatsApp(pool,limit){
   flushing=true;last=Date.now();
   try{
    const setting=await config();if(!setting?.enabled)return;
-   await pool.query("UPDATE hisab.whatsapp_outbox SET state='unknown' WHERE state='sending' AND created_at<now()-interval '1 day'");
-   await pool.query("UPDATE hisab.whatsapp_outbox SET state='skipped' WHERE state='queued' AND created_at<=now()-interval '1 day'");const key=decryptKey(setting.encrypted_key);if(!keyValid(key))return;
-   const jobs=(await pool.query(`WITH picked AS (SELECT q.id FROM hisab.whatsapp_outbox q JOIN hisab.whatsapp_profiles p ON p.identity=q.identity AND p.phone=q.phone AND p.enabled AND p.verified_at IS NOT NULL WHERE q.state='queued' AND q.created_at>now()-interval '1 day' ORDER BY q.created_at FOR UPDATE OF q SKIP LOCKED LIMIT 3) UPDATE hisab.whatsapp_outbox q SET state='sending' FROM picked WHERE q.id=picked.id RETURNING q.id,q.identity,q.phone,q.kind`)).rows;
+   await pool.query("UPDATE hisab.whatsapp_outbox SET state='unknown',body=NULL WHERE state='sending' AND created_at<now()-interval '1 day'");
+   await pool.query("UPDATE hisab.whatsapp_outbox SET state='skipped',body=NULL WHERE state='queued' AND created_at<=now()-interval '1 day'");const key=decryptKey(setting.encrypted_key);if(!keyValid(key))return;
+   const jobs=(await pool.query(`WITH picked AS (SELECT q.id FROM hisab.whatsapp_outbox q JOIN hisab.whatsapp_profiles p ON p.identity=q.identity AND p.phone=q.phone AND p.enabled AND p.verified_at IS NOT NULL WHERE q.state='queued' AND q.created_at>now()-interval '1 day' ORDER BY q.created_at FOR UPDATE OF q SKIP LOCKED LIMIT 3) UPDATE hisab.whatsapp_outbox q SET state='sending' FROM picked WHERE q.id=picked.id RETURNING q.id,q.identity,q.phone,q.kind,q.body`)).rows;
    await Promise.all(jobs.map(async j=>{
     let state='skipped';
     try{
      const p=await one(pool,'SELECT 1 FROM hisab.whatsapp_profiles WHERE identity=$1 AND phone=$2 AND verified_at IS NOT NULL AND enabled',[j.identity,j.phone]);
-     if(p){await gateway(key,'/messages',{phone:j.phone,deviceId:setting.device_id,consent:true,text:'Hisab: '+messages[j.kind]+' Open your private ledger: https://ahmiiraj123.github.io/Softqira/hisab/'},12000);state='submitted'}
+     if(p){await gateway(key,'/messages',{phone:j.phone,deviceId:setting.device_id,consent:true,text:j.body?'Hisaab: '+j.body:'Hisab: '+messages[j.kind]+' Open your private ledger: https://ahmiiraj123.github.io/Softqira/hisab/'},12000);state='submitted'}
     }catch(e){state=[503,504].includes(e.status)?'unknown':'failed'}
-    await pool.query("UPDATE hisab.whatsapp_outbox SET state=$2,sent_at=CASE WHEN $2='submitted' THEN now() ELSE NULL END WHERE id=$1 AND state='sending'",[j.id,state]);
+    await pool.query("UPDATE hisab.whatsapp_outbox SET state=$2,body=NULL,sent_at=CASE WHEN $2='submitted' THEN now() ELSE NULL END WHERE id=$1 AND state='sending'",[j.id,state]);
    }));
   }catch(e){console.warn('Hisab WhatsApp delivery unavailable',e.code||e.name)}finally{flushing=false}
  }

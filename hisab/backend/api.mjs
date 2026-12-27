@@ -71,15 +71,15 @@ async function prepareEmail(db,identity,email){
 async function notice(db,identity,kind,entry){
  const target=await one(db,'SELECT COALESCE(account_identity,id) AS identity,family FROM hisab.members WHERE id=$1',[identity]);if(!target)return;
  await push.queue(db,target.identity,kind,entry,target.family);
- await whatsapp.queue(db,target.identity,kind,entry);
- const p=await one(db,'SELECT email FROM hisab.email_profiles WHERE identity=$1 AND email IS NOT NULL AND verified_at IS NOT NULL AND notifications',[target.identity]);if(!p)return;
- const e=await one(db,`SELECT e.kind,e.currency,e.amount,e.recurring_id,to_char(e.occurred,'DD Mon YYYY') AS payment_date,e.status,f.name AS family_name,s.name AS sender_name,r.name AS recipient_name FROM hisab.entries e JOIN hisab.families f ON f.id=e.family JOIN hisab.members s ON s.id=e.sender AND s.family=e.family JOIN hisab.members r ON r.id=e.recipient AND r.family=e.family WHERE e.id=$1 AND $2 IN (e.sender,e.recipient)`,[entry,identity]);
+ const e=await one(db,`SELECT e.kind,e.currency,e.amount,e.note,e.receipt IS NOT NULL AS has_receipt,e.recurring_id,to_char(e.occurred,'DD Mon YYYY') AS payment_date,e.status,f.name AS family_name,s.name AS sender_name,r.name AS recipient_name FROM hisab.entries e JOIN hisab.families f ON f.id=e.family JOIN hisab.members s ON s.id=e.sender AND s.family=e.family JOIN hisab.members r ON r.id=e.recipient AND r.family=e.family WHERE e.id=$1 AND $2 IN (e.sender,e.recipient)`,[entry,identity]);
  if(!e||!mailText[kind])return;
- const clean=v=>String(v).replace(/\s+/g,' ').trim();
+ const clean=v=>String(v??'').replace(/\s+/g,' ').trim();
  const label={loan:'Loan',repayment:'Repayment',settlement:'Settlement'}[e.kind];
  const status={pending:'Pending — awaiting recipient confirmation',confirmed:'Confirmed',rejected:'Rejected by recipient',cancelled:'Cancelled by sender'}[e.status];
- const details=['Transaction details:', 'Circle: '+clean(e.family_name),'Sender: '+clean(e.sender_name),'Recipient: '+clean(e.recipient_name),'Amount: '+e.currency+' '+(Number(e.amount)/100).toFixed(2),'Type: '+label,'Date: '+e.payment_date,'Status: '+status].join('\n');
+ const details=['Transaction details:', 'Circle: '+clean(e.family_name),'Sender: '+clean(e.sender_name),'Recipient: '+clean(e.recipient_name),'Amount: '+e.currency+' '+(Number(e.amount)/100).toFixed(2),'Type: '+label,'Date: '+e.payment_date,'Status: '+status,'Payment note: '+(clean(e.note)||'Not provided'),'Receipt: '+(e.has_receipt?'Available in Hisaab':'Not attached')].join('\n');
  const body=(e.recurring_id?'An approved recurring payment was automatically marked as confirmed in your circle.':mailText[kind])+'\n\n'+details+'\n\nOpen Hisab to review your private ledger: '+appUrl+'?circle='+target.family+'&open=activity';
+ await whatsapp.queue(db,target.identity,kind,entry,body);
+ const p=await one(db,'SELECT email FROM hisab.email_profiles WHERE identity=$1 AND email IS NOT NULL AND verified_at IS NOT NULL AND notifications',[target.identity]);if(!p)return;
  await db.query("INSERT INTO hisab.email_outbox(identity,recipient,kind,event_key,body) VALUES($1,$2,$3,$4,$5) ON CONFLICT(event_key) DO NOTHING",[target.identity,p.email,kind,kind+':'+entry+':'+target.identity,body]);
 }
 async function sendQueuedMail(j){
@@ -109,12 +109,13 @@ async function flushMail(force=false){
 async function recurringNotice(db,member,kind,r,message){
  const target=await one(db,'SELECT COALESCE(account_identity,id) AS identity FROM hisab.members WHERE id=$1 AND family=$2',[member,r.family]);if(!target)return;
  await push.queue(db,target.identity,kind,r.id,r.family,'recurring');
- await whatsapp.queue(db,target.identity,kind,'recurring:'+r.id);
- const p=await one(db,'SELECT email FROM hisab.email_profiles WHERE identity=$1 AND email IS NOT NULL AND verified_at IS NOT NULL AND notifications',[target.identity]);if(!p)return;
+ if(![r.sender,r.recipient].includes(member))return;
  const detail=await one(db,'SELECT f.name AS circle,s.name AS sender,r.name AS recipient FROM hisab.families f JOIN hisab.members s ON s.family=f.id AND s.id=$2 JOIN hisab.members r ON r.family=f.id AND r.id=$3 WHERE f.id=$1',[r.family,r.sender,r.recipient]);
  if(!detail)return;
- const clean=v=>String(v).replace(/\s+/g,' ').trim();
- const body=[message,'','Recurring payment details:','Circle: '+clean(detail.circle),'Sender: '+clean(detail.sender),'Recipient: '+clean(detail.recipient),'Amount: '+r.currency+' '+(Number(r.amount)/100).toFixed(2),'Type: '+r.kind,'Frequency: '+r.frequency,'Start: '+r.start_date,'End: '+(r.end_date||'Until stopped'),'Time zone: '+r.timezone,'','Review in Hisab: '+appUrl+'?circle='+r.family+'&open=recurring'].join('\n');
+ const clean=v=>String(v??'').replace(/\s+/g,' ').trim();
+ const body=[message,'','Recurring payment details:','Circle: '+clean(detail.circle),'Sender: '+clean(detail.sender),'Recipient: '+clean(detail.recipient),'Amount: '+r.currency+' '+(Number(r.amount)/100).toFixed(2),'Type: '+r.kind,'Frequency: '+r.frequency,'Start: '+r.start_date,'End: '+(r.end_date||'Until stopped'),'Time zone: '+r.timezone,'Payment note: '+(clean(r.note)||'Not provided'),'','Review in Hisab: '+appUrl+'?circle='+r.family+'&open=recurring'].join('\n');
+ await whatsapp.queue(db,target.identity,kind,'recurring:'+r.id,body);
+ const p=await one(db,'SELECT email FROM hisab.email_profiles WHERE identity=$1 AND email IS NOT NULL AND verified_at IS NOT NULL AND notifications',[target.identity]);if(!p)return;
  await db.query("INSERT INTO hisab.email_outbox(identity,recipient,kind,event_key,body) VALUES($1,$2,$3,$4,$5) ON CONFLICT(event_key) DO NOTHING",[target.identity,p.email,kind,'recurring:'+kind+':'+r.id+':'+target.identity,body]);
 }
 const recurringColumns="id,family,sender,recipient,creator,approver,kind,currency,amount,note,frequency,timezone,to_char(start_date,'YYYY-MM-DD') AS start_date,to_char(end_date,'YYYY-MM-DD') AS end_date,to_char(next_due,'YYYY-MM-DD') AS next_due,status,last_error,created_at,decided_at,stopped_by";
