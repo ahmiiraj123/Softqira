@@ -2,10 +2,11 @@
 (() => {
  const legacySource='https://ahmiiraj123.github.io/Schools/app.html', legacyTarget='https://ahmiiraj123.github.io/Schools/account.html';
  const cloudSource='https://schools-workspace-live.pages.dev/app', cloudTarget='https://schools-workspace-live.pages.dev/account';
+ const softSource='https://schools.softqira.com/app', softTarget='https://schools.softqira.com/account';
  const current=location.origin+location.pathname;
- const source=current===legacySource?legacySource:(current===cloudSource||current===cloudSource+'.html'?cloudSource:'');
+ const source=current===legacySource?legacySource:(current===cloudSource||current===cloudSource+'.html'?cloudSource:(current===softSource||current===softSource+'.html'?softSource:''));
  if(!source||(!location.hash&&!location.search))return;
- const target=source===legacySource?legacyTarget:cloudTarget;
+ const target=source===legacySource?legacyTarget:source===softSource?softTarget:cloudTarget;
  const hash=location.hash, hasQuery=!!location.search;
  // A high-entropy result proof is legitimate application state, not an Auth redirect.
  if(!hasQuery&&/^#result-proof=[0-9a-f]{64}$/.test(hash))return;

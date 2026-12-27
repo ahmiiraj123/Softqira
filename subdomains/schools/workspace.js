@@ -1220,7 +1220,7 @@ async function openPage(name,notice='',admissionStudent=null,classId=null,planne
   state.cache={list:rows};
   screen.innerHTML=title(name,intros[name])+(notice?'<p class="note" role="status">'+escapeText(notice)+'</p>':'');
   const pane=document.createElement('section');screen.append(pane);
-  const ready=cfg.onboardingInvitesReady===true&&window.location?.origin==='https://schools-workspace-live.pages.dev'&&cfg.sessionOrigin===window.location.origin;
+  const ready=cfg.onboardingInvitesReady===true&&['https://schools-workspace-live.pages.dev','https://schools.softqira.com'].includes(window.location?.origin)&&cfg.sessionOrigin===window.location.origin;
   const currency=settings?.[0]?.currency;
   const validCurrency=typeof currency==='string'&&/^[A-Z]{3}$/.test(currency);
   const errorText=e=>e?.code==='40001'?'The salary changed. Close and reopen the profile before saving.':nameError(e);

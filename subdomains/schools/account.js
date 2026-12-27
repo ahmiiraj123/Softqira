@@ -2,8 +2,9 @@
 (() => {
  const legacyCanonical='https://ahmiiraj123.github.io/Schools/account.html';
  const cloudCanonical='https://schools-workspace-live.pages.dev/account';
+ const softqiraCanonical='https://schools.softqira.com/account';
  const current=location.origin+location.pathname;
- const canonical=current===legacyCanonical?legacyCanonical:(current===cloudCanonical||current===cloudCanonical+'.html'?cloudCanonical:'');
+ const canonical=current===legacyCanonical?legacyCanonical:(current===cloudCanonical||current===cloudCanonical+'.html'?cloudCanonical:(current===softqiraCanonical||current===softqiraCanonical+'.html'?softqiraCanonical:''));
  const expectedOrigin="https://rjtqpzdybheyvbobelml.supabase.co";
  if(!canonical)return;
  const originalHash=location.hash, hasQuery=!!location.search;
@@ -72,7 +73,7 @@
   if(!email.checkValidity()){email.reportValidity();return;}
   busy=true;const button=recovery.querySelector('button');button.disabled=true;announce('Requesting a reset link…');
   try{
-   await auth('recover?redirect_to='+encodeURIComponent(canonical),{method:'POST',body:{email:email.value.trim()}});
+   await auth('recover?redirect_to='+encodeURIComponent(canonical===softqiraCanonical?cloudCanonical:canonical),{method:'POST',body:{email:email.value.trim()}});
    // Account existence and all provider outcomes deliberately get the same public response.
    recovery.reset();announce(genericReset);
   }catch{announce('The password service could not be reached. Try again shortly.');}

@@ -5,7 +5,7 @@ import {randomToken,validToken} from './call-crypto.mjs';
 import {audioCipher} from './relay-crypto.mjs';
 import {createVideoFallback} from './private-video-fallback.mjs';
 import {callMode,cameraConstraints,mediaConstraints,createSignalReceiver,encodeSignal,createVideoSession} from './private-video.mjs?v=3';
-const legacyEndpoint='wss://br-dark-thunder-bghnig5l-voicerelay.compute.c-9.eu-central-1.aws.neon.tech/relay';
+const legacyEndpoint='wss://br-dark-thunder-bghnig5l-voiceresume.compute.c-9.eu-central-1.aws.neon.tech/relay';
 const resumeEndpoint='wss://br-dark-thunder-bghnig5l-voiceresume.compute.c-9.eu-central-1.aws.neon.tech/relay-v2';
 const $=x=>document.getElementById(x);
 function say(title,hint='',tone='idle'){

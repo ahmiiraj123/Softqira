@@ -11,7 +11,7 @@ export const dawnAnalyticsPage=path=>typeof path==='string'?pages.get(path.repla
 
 export function mountDawnStaticAnalytics(root,{origin,path,config,mount=mountPublicSiteInsights,fetchFn=globalThis.fetch}={}){
  const page=dawnAnalyticsPage(path);
- if(!root||!page||origin!==originAllowed||config?.websiteAnalyticsEnabled===false||config?.url!==apiOrigin||
+ if(!root||!page||![originAllowed,'https://schools.softqira.com'].includes(origin)||config?.websiteAnalyticsEnabled===false||config?.url!==apiOrigin||
     !/^sb_publishable_[a-z0-9_-]{1,120}$/i.test(config.key??'')||typeof fetchFn!=='function')return null;
  return mount(root,{slug:'dsc',page,send:payload=>{
   const {p_analytics_consent:consented,p_event:event,p_bucket:bucket=null}=payload??{};

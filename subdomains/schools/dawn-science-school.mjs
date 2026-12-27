@@ -1,6 +1,6 @@
 const host='https://rjtqpzdybheyvbobelml.supabase.co';
 const origin='https://schools-workspace-live.pages.dev';
-export const launchEligible=(site,config)=>site===origin&&config?.url===host&&/^sb_publishable_[a-z0-9_-]+$/i.test(config.key||'');
+export const launchEligible=(site,config)=>[origin,'https://schools.softqira.com'].includes(site)&&config?.url===host&&/^sb_publishable_[a-z0-9_-]+$/i.test(config.key||'');
 export const validChallenge=token=>typeof token==='string'&&token.length>0&&token.length<=2048;
 export const admissionReady=value=>value?.enabled===true&&value.open===true&&siteKeyOK(value.siteKey)&&goodBranches(value.branches).length>0;
 export function closedNotice(nextOpeningDate,now=new Date()){
