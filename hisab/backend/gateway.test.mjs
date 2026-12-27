@@ -50,7 +50,7 @@ test('transaction body is queued and delivered to verified recipient, then erase
  await svc.queue(fixture,'recipient','approval_required','transaction-id',details);
  assert.equal(queued.body,details);
  await svc.flush(true);
- assert.equal(requests.at(-1).body.text,'Hisaab: '+details);
+ assert.equal(requests.at(-1).body.text,'Hisaab: '+details+'\n\nTo stop WhatsApp messages, open Hisaab → Profile → Notification preferences and turn off WhatsApp.');
  assert.equal(requests.at(-1).body.phone,'+447700900123');
  assert.equal(terminal,'submitted');
 });

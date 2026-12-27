@@ -3,7 +3,7 @@ export const inboxSQL=`
 WITH my AS (
  SELECT m.id,m.family,m.created_at,f.name AS circle
  FROM hisab.members m JOIN hisab.families f ON f.id=m.family
- WHERE COALESCE(m.account_identity,m.id)=$1
+ WHERE COALESCE(m.account_identity,m.id)=$1 AND m.left_at IS NULL AND f.archived_at IS NULL
 ), snapshot AS (
  SELECT date_trunc('milliseconds',now()) AS at,COALESCE((SELECT read_at FROM hisab.inbox_read_state WHERE identity=$1),now()-interval '30 days') AS read_at
 ), payment_events AS (
@@ -44,7 +44,7 @@ WITH my AS (
 ), joins AS (
  SELECT p.id AS target,m.family AS circle_id,m.circle,NULL::text AS currency,NULL::integer AS amount,
  p.created_at AS at,false AS actionable,'member_joined'::text AS kind,p.name AS person,'family'::text AS view
- FROM my m JOIN hisab.members p ON p.family=m.family AND p.id<>m.id AND p.created_at>m.created_at
+ FROM my m JOIN hisab.members p ON p.family=m.family AND p.id<>m.id AND p.created_at>m.created_at AND p.left_at IS NULL
 ), events AS (
  SELECT * FROM payment_events UNION ALL SELECT * FROM recurring_events UNION ALL SELECT * FROM joins
 ), prepared AS (

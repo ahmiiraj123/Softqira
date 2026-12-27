@@ -110,7 +110,7 @@ export function createWhatsApp(pool,limit){
     let state='skipped',failureCode=null,messageId=null;
     try{
      const p=await one(pool,'SELECT 1 FROM hisab.whatsapp_profiles WHERE identity=$1 AND phone=$2 AND verified_at IS NOT NULL AND enabled',[j.identity,j.phone]);
-     if(p){const result=await gateway(key,'/messages',{phone:j.phone,deviceId:setting.device_id,consent:true,text:j.body?'Hisaab: '+j.body:'Hisab: '+messages[j.kind]+' Open your private ledger: https://ahmiiraj123.github.io/Softqira/hisab/'},40000);
+     if(p){const result=await gateway(key,'/messages',{phone:j.phone,deviceId:setting.device_id,consent:true,text:(j.body?'Hisaab: '+j.body:'Hisab: '+messages[j.kind]+' Open your private ledger: https://ahmiiraj123.github.io/Softqira/hisab/')+'\n\nTo stop WhatsApp messages, open Hisaab → Profile → Notification preferences and turn off WhatsApp.'},40000);
        if(result.status!=='submitted'||!idValid(result.messageId))fail('Submission status not confirmed.',503);
        state='submitted';messageId=result.messageId;
      }
