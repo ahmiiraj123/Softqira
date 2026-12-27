@@ -1,3 +1,4 @@
+import {startAuthorization,finishAuthorization,findLink,issueLinkGrant,consumeLinkGrant,linkVerified} from './identity.mjs';
 // Neon deployment pipeline: build this entrypoint into the function's index.mjs bundle.
 import pg from 'pg';
 import nodemailer from 'nodemailer';
@@ -192,8 +193,52 @@ async function adminOverview(){
  const delivery=await rows(pool,"SELECT state,count(*)::int AS count FROM hisab.whatsapp_outbox GROUP BY state");
  return {counts,accounts,delivery,gateway:await whatsapp.status()};
 }
+
+async function ssoSession(id,db=pool){
+ const member=await one(db,'SELECT id FROM hisab.members WHERE id=$1 AND account_identity IS NULL',[id]);
+ const account=!member&&await one(db,'SELECT id FROM hisab.accounts WHERE id=$1 AND claimed_at IS NULL',[id]);
+ if(!member&&!account)err('Existing account unavailable.',403);
+ const k=token(),h=hash(k);await db.query(member?"INSERT INTO hisab.sessions(hash,member,expires_at) VALUES($1,$2,now()+interval '1 hour')":"INSERT INTO hisab.account_sessions(hash,account,expires_at) VALUES($1,$2,now()+interval '1 hour')",[h,id]);return {token:k}
+}
+async function ssoAction(req,b){
+ const cfg={issuer:process.env.SSO_ISSUER,clientId:process.env.SSO_CLIENT_ID,resource:process.env.SSO_RESOURCE,redirectUri:process.env.SSO_REDIRECT_URI,jwksUrl:process.env.SSO_ISSUER+'/.well-known/jwks.json'};
+ if(process.env.SSO_ENABLED!=='true'||req.headers.get('origin')!==process.env.SSO_ORIGIN)err('Softqira sign-in is unavailable on this address.',403);
+ await limit('sso-public',80);
+ try{
+  if(b.action==='sso_start')return startAuthorization(pool,cfg,b.binding);
+  if(b.action==='sso_finish'){
+   const i=await finishAuthorization(pool,cfg,{state:b.state,binding:b.binding,code:b.code});
+   const id=await findLink(pool,i);
+   if(id)return ssoSession(id);
+   return {linkRequired:true,grant:await issueLinkGrant(pool,i,b.binding)}
+  }
+  if(b.action==='sso_link'){
+   const login=typeof b.username==='string'&&b.username.includes('@')?emailAddress(b.username):user(b.username);await limit('sso-link:'+hash(login),8,300);const p=pw(b.password),email=login.includes('@');
+   let m=await one(pool,email?'SELECT m.id,m.password_hash FROM hisab.members m JOIN hisab.email_profiles p ON p.identity=m.id WHERE p.email=$1 AND p.verified_at IS NOT NULL AND m.account_identity IS NULL':'SELECT id,password_hash FROM hisab.members WHERE username=$1 AND account_identity IS NULL',[login]);
+   if(!m)m=await one(pool,email?'SELECT a.id,a.password_hash FROM hisab.accounts a JOIN hisab.email_profiles p ON p.identity=a.id WHERE p.email=$1 AND p.verified_at IS NOT NULL AND a.claimed_at IS NULL':'SELECT id,password_hash FROM hisab.accounts WHERE username=$1 AND claimed_at IS NULL',[login]);
+   if(!await matches(p,m?.password_hash||'00000000000000000000000000000000:'+ '00'.repeat(64))||!m)err('Incorrect existing username or password.',401);
+   return transaction(async c=>{const identity=await consumeLinkGrant(c,b.grant,b.binding);await linkVerified(c,identity,{localId:m.id,freshPasswordProof:true});return ssoSession(m.id,c)})
+  }
+  if(b.action==='sso_create'){
+   const name=str(b.name,50),username=user(b.username);
+   return transaction(async c=>{
+    const identity=await consumeLinkGrant(c,b.grant,b.binding);
+    if(await one(c,'SELECT identity FROM hisab.email_profiles WHERE email=$1 OR pending_email=$1',[identity.email]))err('Link your existing Hisaab account instead.',409);
+    if(await one(c,'SELECT id FROM hisab.members WHERE username=$1',[username]))err('Username is already taken.',409);
+    const ph=randomBytes(16).toString('hex')+':'+randomBytes(64).toString('hex');
+    const a=await one(c,'INSERT INTO hisab.accounts(name,username,password_hash) VALUES($1,$2,$3) RETURNING id',[name,username,ph]);
+    await c.query('INSERT INTO hisab.email_profiles(identity,email,verified_at,notifications) VALUES($1,$2,now(),false)',[a.id,identity.email]);
+    await linkVerified(c,identity,{localId:a.id,freshPasswordProof:true});
+    return ssoSession(a.id,c)
+   })
+  }
+  err('Unknown action.',404);
+ }catch(e){if(e.status)throw e;if(e.code==='23505'||/already linked|duplicate|unique/i.test(e.message||''))err('Account already linked or username taken.',409);console.error('Hisaab central login rejected',e.code||e.name);err('Softqira sign-in failed or expired. Please start again.',400)}
+}
+
 async function action(req,b){
 const a=b.action;
+if(typeof a==='string'&&a.startsWith('sso_'))return ssoAction(req,b);
 if(a==='verify_email'){
  await limit('verify-email-public',40);
  const h=hash(secret(b.code));
@@ -458,14 +503,15 @@ err('Unknown action.',404)
 }
 export default {async fetch(req){
 const requestOrigin=req.headers.get('origin');
-const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'content-type,authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Vary':'Origin','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+const allowedOrigin=requestOrigin===process.env.SSO_ORIGIN?requestOrigin:origin;
+const headers={'Access-Control-Allow-Origin':allowedOrigin,'Access-Control-Allow-Headers':'content-type,authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Vary':'Origin','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const respond=(value,status=200)=>Response.json(value,{status,headers});
 if(new URL(req.url).pathname==='/recurring-tick'){
  if(req.method!=='POST')return respond({error:'Method not allowed.'},405);
  const invocation=req.headers.get('x-neon-trigger-invocation-id');if(!invocation)return respond({error:'Trigger authentication required.'},401);
  try{const b=await req.json();if(b?.version!==1||b.invocation_id!==invocation||b.trigger?.type!=='schedule'||b.trigger?.name!=='hisab-recurring-hourly'||!b.data?.scheduled_at)return respond({error:'Invalid trigger delivery.'},401);const posted=await processDue();await Promise.all([flushMail(true),push.flush(true),whatsapp.flush(true)]);console.log('Hisab recurring scheduler completed',posted);return respond({ok:true,posted})}catch(e){console.error('Hisab recurring scheduler failed',e.code||e.name);return respond({error:'Recurring scheduler failed.'},500)}
 }
-if(requestOrigin&&requestOrigin!==origin)return respond({error:'Origin not permitted.'},403);
+if(requestOrigin&&requestOrigin!==origin&&requestOrigin!==process.env.SSO_ORIGIN)return respond({error:'Origin not permitted.'},403);
 if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
 if(req.method==='GET'){try{await pool.query('SELECT 1');return respond({ok:true,service:'Hisab',pushConfigured:push.ready,multiCircle:true,recurringPayments:true,profiles:true,adminPanel:true,notificationPreferences:true,fastSync:true,whatsappAppKeys:true,whatsappGatewayTest:true,notificationInbox:true,familyManagement:true})}catch{return respond({error:'Database temporarily unavailable.'},503)}}
 if(req.method!=='POST')return respond({error:'Method not allowed.'},405);

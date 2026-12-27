@@ -178,10 +178,36 @@ async function api(action,payload={},token=session){
  if(!r.ok)throw Object.assign(Error(result.error||'Unable to complete request.'),{status:r.status});if(['add','decision','join_circle','create_circle','save_profile','rename','create_recurring','recurring_decision','notification_preferences','whatsapp_verify','whatsapp_preference','email_notifications','admin_gateway_save'].includes(action))syncChannel?.postMessage('changed');return result;
 }
 function errorText(e){return e.name==='TimeoutError'||e.name==='AbortError'?'Connection timed out. Please retry.':e.message||'Unable to connect.'}
+
+const HISAB_SSO_ORIGIN='https://ahmiiraj123.github.io',HISAB_SSO_PATH='/Softqira/hisab/',HISAB_SSO_ISSUER='https://ep-spring-star-bhp21vck.neonauth.c-10.eu-central-1.aws.neon.tech';
+const canSso=()=>location.origin===HISAB_SSO_ORIGIN&&(location.pathname===HISAB_SSO_PATH||location.pathname===HISAB_SSO_PATH+'index.html');
+async function startCentral(button){
+ if(!canSso()||busy||session)return;busy=true;button.disabled=true;
+ try{const binding=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');sessionStorage.setItem('hisab_sso_binding',binding);
+ const result=await api('sso_start',{binding},'');const u=new URL(result.url);if(u.origin!==HISAB_SSO_ISSUER||u.pathname!=='/neondb/auth/oauth2/authorize')throw Error('Invalid sign-in destination.');location.assign(u.href)}
+ catch(e){sessionStorage.removeItem('hisab_sso_binding');busy=false;authScreen(errorText(e))}
+}
+async function acceptCentral(r){if(!r.token)throw Error('Unable to open this account.');saveSession(r.token);sessionStorage.removeItem('hisab_sso_binding');view=initialView();await refresh(true);notify('Signed in with Softqira.')}
+function centralLink(grant,binding,create=false,error=''){
+ let fields=create?'<label class="field">Your name<input name="name" autocomplete="name" maxlength="50" required></label><label class="field">Choose username<input name="username" autocomplete="username" minlength="3" maxlength="40" required></label>':'<label class="field">Existing Hisaab username or verified email<input name="username" autocomplete="username" maxlength="254" required></label><label class="field">Existing Hisaab password<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>';
+ app.innerHTML='<main class="auth"><div class="auth-wrap"><div class="auth-hero">'+logo+'<h1>'+(create?'Create Hisaab profile':'Link existing Hisaab account')+'</h1><p>Your existing family circles, balances and access will stay unchanged.</p></div><div class="card auth-card"><form id="central-link-form" class="form">'+fields+'<div class="message error" role="alert" '+(error?'':'hidden')+'>'+esc(error)+'</div><button type="submit" class="button primary wide">'+(create?'Create profile':'Verify and link')+'</button></form><button type="button" class="button wide" id="central-switch">'+(create?'I have a Hisaab account':'I am new to Hisaab')+'</button><button type="button" class="button wide" id="central-cancel">Cancel</button></div></div></main>';
+ document.getElementById('central-switch').onclick=()=>centralLink(grant,binding,!create);
+ document.getElementById('central-cancel').onclick=()=>{sessionStorage.removeItem('hisab_sso_binding');authScreen()};
+ document.getElementById('central-link-form').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;for(const b of app.querySelectorAll('button'))b.disabled=true;try{const result=await api(create?'sso_create':'sso_link',{...Object.fromEntries(new FormData(e.currentTarget)),grant,binding},'');await acceptCentral(result)}catch(e){centralLink(grant,binding,create,errorText(e))}finally{busy=false}};
+}
+async function finishCentral(){
+ const p=new URLSearchParams(location.search),binding=sessionStorage.getItem('hisab_sso_binding');if(!canSso()||!binding||(!p.has('code')&&!p.has('error'))){if(session)refresh(true);else authScreen();return}
+ history.replaceState(null,'',location.pathname+location.hash);
+ if(session){sessionStorage.removeItem('hisab_sso_binding');refresh(true);return}
+ busy=true;try{if(!p.get('code')||!p.get('state')||p.has('error'))throw Error('Central sign-in was cancelled.');const result=await api('sso_finish',{binding,code:p.get('code'),state:p.get('state')},'');if(result.linkRequired&&result.grant)centralLink(result.grant,binding);else await acceptCentral(result);}
+ catch(e){sessionStorage.removeItem('hisab_sso_binding');authScreen(errorText(e))}finally{busy=false}
+}
+
 function authScreen(error=''){
  lastGlassView='';
  const login=authMode==='login';
  app.innerHTML='<main class="auth"><div class="auth-wrap"><div class="auth-hero">'+logo+'<h1>'+ (login?'Welcome back.':'Create your account.')+'</h1><p>See who owes what. Keep a private ledger for each of your family circles.</p></div><div class="card auth-card"><div class="tabs"><button data-auth="login" class="'+(login?'selected':'')+'">Sign in</button><button data-auth="signup" class="'+(!login?'selected':'')+'">Sign up</button></div><form class="form" id="auth-form">'+(!login?'<label class="field">Your name<input name="name" required maxlength="50" autocomplete="name" placeholder="e.g. Ahmar"></label><label class="field">Email (optional)<input name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></label>':'')+'<label class="field">'+(login?'Username or verified email':'Username')+'<input name="username" required minlength="3" maxlength="'+(login?'254':'40')+'" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="'+(login?'Username or email':'your.username')+'"></label><label class="field">Password<input type="password" name="password" required minlength="12" maxlength="128" autocomplete="'+(login?'current-password':'new-password')+'" placeholder="'+(login?'Your password':'At least 12 characters')+'"></label>'+(!login?'<p class="small muted">Choose a unique username and a strong password.</p>':'')+'<div id="auth-error" class="message error" '+(error?'':'hidden')+'>'+esc(error)+'</div><button class="button primary wide" type="submit">'+(login?'Sign in':'Create account')+'</button><p class="small muted">'+ico('shield')+' Stay signed in on this device until you sign out or leave it inactive for 90 days.</p></form></div><div class="auth-install">'+installButton()+'</div><p class="auth-foot">Your financial records are private to your family circle.</p></div></main>';
+ if(canSso()){const b=document.createElement('button');b.className='button wide';b.type='button';b.textContent='Continue with Softqira Account';b.onclick=()=>startCentral(b);document.getElementById('auth-form').after(b)}
  document.querySelector('#auth-form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;let form=e.currentTarget,button=form.querySelector('button[type=submit]'),errorBox=form.querySelector('#auth-error');button.disabled=true;button.textContent='Please wait…';errorBox.hidden=true;try{let payload=Object.fromEntries(new FormData(form));let result=await api(authMode,payload,'');saveSession(result.token);view=login?initialView():'profile';await refresh(true);notify(login?'Signed in successfully.':'Account created.')}catch(e){errorBox.hidden=false;errorBox.textContent=errorText(e);button.disabled=false;button.textContent=login?'Sign in':'Create account'}finally{busy=false}});
 }
 function inviteCode(value){value=value.trim();if(/^[a-f0-9]{48,64}$/.test(value))return value;try{const u=new URL(value),v=new URLSearchParams(u.hash.slice(1)).get('invite');if(u.origin===location.origin&&/^[a-f0-9]{48,64}$/.test(v))return v}catch{}throw Error('Enter a valid invitation link or code.')}
@@ -499,7 +525,7 @@ navigator.serviceWorker?.addEventListener?.('message',handleForegroundPush);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(r=>{pwaWorker=r}).catch(()=>{});
 async function processVerification(code){if(!code)return;try{await api('verify_email',{code},'');notify('Email verified successfully.');if(session)await refresh(true)}catch(e){notify(errorText(e))}}
 window.addEventListener('hashchange',()=>{const p=new URLSearchParams(location.hash.slice(1));const code=p.get('invite'),verification=p.get('verify');if(verification){history.replaceState(null,'',location.pathname+location.search);processVerification(verification);return}if(code&&/^[a-f0-9]{48,64}$/.test(code)){pendingInvite=code;try{sessionStorage.setItem(INVITE_KEY,code)}catch{}history.replaceState(null,'',location.pathname+location.search);invitePrompted=false;if(data?.family){circleDialog('join')}else if(data)onboarding();else{authMode='signup';authScreen()}}});
-if(session)refresh(true);else authScreen();
+void finishCentral();
 if(verifyCode)processVerification(verifyCode);
 
 
