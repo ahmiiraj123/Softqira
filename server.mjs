@@ -1,3 +1,4 @@
+import {startAuthorization,finishAuthorization,findLink,issueLinkGrant,consumeLinkGrant,linkVerified} from './identity.mjs';
 import { Hono } from 'hono';
 import pg from 'pg';
 import { randomBytes, createHash, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
@@ -18,7 +19,7 @@ for(const method of ['get','post','patch','delete'])app[method]=(path,...handler
  async function next(){const h=chain[i++];if(h)await h(req,res,next)}
  await next();return response||c.json({error:'No response'},500);
 });
-router.use('*',async(c,next)=>{const o=c.req.header('Origin');const allowed=new Set(['https://ahmiiraj123.github.io','https://softqira.pages.dev','https://softqira.com','https://www.softqira.com']);if(o&&!allowed.has(o))return c.json({error:'Origin not allowed'},403);if(o)c.header('Access-Control-Allow-Origin',o);c.header('Access-Control-Allow-Headers','Content-Type, Authorization, X-Tool-Grant');c.header('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');c.header('Cache-Control','no-store');c.header('Vary','Origin');c.header('X-Content-Type-Options','nosniff');if(c.req.method==='OPTIONS')return c.body(null,204);await next()});
+router.use('*',async(c,next)=>{const o=c.req.header('Origin');const allowed=new Set(['https://ahmiiraj123.github.io','https://softqira.pages.dev','https://softqira.com','https://www.softqira.com',process.env.SSO_ORIGIN].filter(Boolean));if(o&&!allowed.has(o))return c.json({error:'Origin not allowed'},403);if(o)c.header('Access-Control-Allow-Origin',o);c.header('Access-Control-Allow-Headers','Content-Type, Authorization, X-Tool-Grant');c.header('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');c.header('Cache-Control','no-store');c.header('Vary','Origin');c.header('X-Content-Type-Options','nosniff');if(c.req.method==='OPTIONS')return c.body(null,204);await next()});
 router.onError((e,c)=>{console.error('Softqira API',e.code||e.name);return c.json({error:'Request could not be completed. Please try again.'},500)});
 const q=(sql,params=[])=>db.query(sql,params);
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -63,6 +64,48 @@ const requireUser=wrap(async(req,res,next)=>{req.user=await user(req);if(!req.us
 const requireAdmin=(req,res,next)=>req.user.role==='admin'?next():res.status(403).json({error:'Administrator access required.'});
 async function session(u,res){let t=randomBytes(32).toString('hex');await q("insert into sq_sessions(token_hash,user_id,expires_at) values($1,$2,now()+interval '24 hours')",[hash(t),u.id]);res.json({token:t,user:publicUser(u)})}
 async function pass(p,salt){return (await scrypt(p,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024})).toString('hex')}
+
+const cfgSso=()=>({issuer:process.env.SSO_ISSUER,clientId:process.env.SSO_CLIENT_ID,resource:process.env.SSO_RESOURCE,redirectUri:process.env.SSO_REDIRECT_URI,jwksUrl:process.env.SSO_ISSUER+'/.well-known/jwks.json'});
+async function ssoSession(u,res){const t=randomBytes(32).toString('hex');await q("INSERT INTO sq_sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '1 hour')",[hash(t),u.id]);return res.json({token:t,user:publicUser(u)})}
+for(const path of ['start','finish','link','create'])app.post('/api/auth/softqira/'+path,rate,wrap(async(req,res)=>{
+ if(process.env.SSO_ENABLED!=='true'||req.get('origin')!==process.env.SSO_ORIGIN)return res.status(403).json({error:'Softqira central sign-in not available for this address.'});
+ const b=req.body,cfg=cfgSso();
+ try{
+  if(path==='start')return res.json(await startAuthorization(db,cfg,b.binding));
+  if(path==='finish'){
+   const identity=await finishAuthorization(db,cfg,{state:b.state,binding:b.binding,code:b.code});
+   const id=await findLink(db,identity);
+   if(!id)return res.json({linkRequired:true,grant:await issueLinkGrant(db,identity,b.binding)});
+   const u=(await q("SELECT * FROM sq_users WHERE id=$1 AND NOT banned",[id])).rows[0];
+   if(!u)return res.status(403).json({error:'Account unavailable.'});
+   return ssoSession(u,res);
+  }
+  if(path==='link'){
+   const {email,password}=credentials(req);if(!email||!password||password.length>128)return res.status(400).json({error:'Enter your existing Softqira credentials.'});
+   const u=(await q("SELECT * FROM sq_users WHERE email=$1",[email])).rows[0];
+   const [salt,stored]=(u?.password_hash||'00000000000000000000000000000000:'+('0'.repeat(128))).split(':');
+   const computed=await pass(password,salt);
+   if(!u||u.banned||!timingSafeEqual(Buffer.from(stored,'hex'),Buffer.from(computed,'hex')))return res.status(401).json({error:'Invalid existing account.'});
+   const identity=await consumeLinkGrant(db,b.grant,b.binding);
+   await linkVerified(db,identity,{localId:u.id,freshPasswordProof:true});
+   return ssoSession(u,res);
+  }
+  const name=clean(b.name,80);if(!name)return res.status(400).json({error:'Enter your name.'});
+  return await (async()=>{
+   const c=await db.connect();
+   try{await c.query('BEGIN');
+    const identity=await consumeLinkGrant(c,b.grant,b.binding);
+    if(identity.email===process.env.OWNER_EMAIL|| (await c.query("SELECT 1 FROM sq_invites WHERE email=$1 AND NOT used AND expires_at>now()",[identity.email])).rowCount){await c.query('ROLLBACK');return res.status(403).json({error:'Use your private setup link or link your existing account.'})}
+    const ph=randomBytes(16).toString('hex')+':'+randomBytes(64).toString('hex');
+    const u=(await c.query("INSERT INTO sq_users(email,name,password_hash,role) VALUES($1,$2,$3,'user') ON CONFLICT(email) DO NOTHING RETURNING *",[identity.email,name,ph])).rows[0];
+    if(!u){await c.query('ROLLBACK');return res.status(409).json({error:'Account already exists. Link it with your existing password.'})}
+    await linkVerified(c,identity,{localId:u.id,freshPasswordProof:true});
+    await c.query('COMMIT');return ssoSession(u,res);
+   }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}
+  })();
+ }catch(e){if(e.code==='23505'||/already linked|duplicate|unique/i.test(e.message||''))return res.status(409).json({error:'This account is already linked. Sign in with the linked account.'});console.error('Central sign-in rejected',e.code||e.name);return res.status(400).json({error:'Softqira sign-in failed or expired. Please start again.'})}
+}));
+
 app.get('/healthz',wrap(async(_,res)=>{await q('select 1');res.json({ok:true})}));
 app.post('/api/auth/signup',rate,wrap(async(req,res)=>{let {email,password,name}=credentials(req);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||password.length<10||password.length>128||!name)return res.status(400).json({error:'Enter a name, valid email and a password of 10–128 characters.'});if(email===process.env.OWNER_EMAIL||(await q('select 1 from sq_invites where email=$1 and not used and expires_at>now()',[email])).rowCount)return res.status(403).json({error:'Use your private account setup link.'});let salt=randomBytes(16).toString('hex');let ph=salt+':'+await pass(password,salt);let u=(await q('insert into sq_users(email,name,password_hash) values($1,$2,$3) on conflict(email) do nothing returning *',[email,name,ph])).rows[0];if(!u)return res.status(409).json({error:'Unable to register. Try signing in.'});await session(u,res)}));
 app.post('/api/auth/claim',rate,wrap(async(req,res)=>{let {email,password,name}=credentials(req),claim=String(req.body.claim||'');if(email!==process.env.OWNER_EMAIL||!process.env.OWNER_CLAIM_HASH||Date.now()>Number(process.env.OWNER_CLAIM_EXP)||claim.length!==64||!timingSafeEqual(Buffer.from(hash(claim),'hex'),Buffer.from(process.env.OWNER_CLAIM_HASH,'hex')))return res.status(403).json({error:'Invalid or expired owner setup link.'});if(!name||password.length<10||password.length>128)return res.status(400).json({error:'Enter a name and password of 10–128 characters.'});let salt=randomBytes(16).toString('hex'),ph=salt+':'+await pass(password,salt);let u=(await q("insert into sq_users(email,name,password_hash,role) values($1,$2,$3,'admin') on conflict(email) do nothing returning *",[email,name,ph])).rows[0];if(!u)return res.status(409).json({error:'Owner already registered. Please sign in.'});await session(u,res)}));

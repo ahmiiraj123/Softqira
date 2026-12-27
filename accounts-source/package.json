@@ -1,0 +1,1 @@
+{"name":"softqira-accounts","private":true,"type":"module","dependencies":{"@neon/auth":"0.10.0"},"devDependencies":{"esbuild":"0.28.2"}}
