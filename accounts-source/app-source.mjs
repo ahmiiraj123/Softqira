@@ -3,6 +3,8 @@ const auth=createAuthClient(__AUTH_ISSUER__);
 const q=new URLSearchParams(location.search),oauth=q.has('client_id')&&q.has('redirect_uri'),consent=location.pathname==='/consent';
 const title=document.getElementById('title'),description=document.getElementById('description'),content=document.getElementById('content'),status=document.getElementById('status');
 let mode='signin',pendingEmail='';
+const codeMode=()=>['verify','otp','reset-code'].includes(mode);
+const codeType=()=>mode==='verify'?'email-verification':mode==='reset-code'?'forget-password':'sign-in';
 function show(message){status.textContent=message||''}
 function button(label,fn,style='secondary'){
  const b=document.createElement('button');b.type='button';b.className=style;b.textContent=label;b.onclick=()=>busy(b,fn);return b;
@@ -12,23 +14,31 @@ function field(form,label,name,type='text',autocomplete='off'){
  const l=document.createElement('label');l.textContent=label;
  const i=document.createElement('input');i.name=name;i.type=type;i.autocomplete=autocomplete;i.required=true;if(type==='email')i.maxLength=254;if(type==='password')i.maxLength=128;if(name==='otp'){i.inputMode='numeric';i.maxLength=6;i.pattern='[0-9]{6}'};l.append(i);form.append(l);return i;
 }
-function display(){content.replaceChildren();title.textContent=mode==='signup'?'Create your account':mode==='verify'?'Verify your email':'Welcome back';description.textContent=mode==='verify'?'Enter the six-digit code sent to your email.':'One verified account for your Softqira apps.';
+function display(){content.replaceChildren();const titles={signup:'Create your account',verify:'Verify your email',signin:'Welcome back',code:'Sign in with email code',otp:'Enter your sign-in code',reset:'Set or reset password','reset-code':'Choose a new password'};title.textContent=titles[mode]||titles.signin;description.textContent=codeMode()?'Enter the six-digit code sent to your email.':'One verified account for your Softqira apps.';
  const form=document.createElement('form');
  if(mode==='signup')field(form,'Name','name','text','name');
- if(mode!=='verify'){field(form,'Email','email','email','email');field(form,'Password','password','password',mode==='signup'?'new-password':'current-password');}
- else field(form,'Verification code','otp','text','one-time-code');
- const submit=document.createElement('button');submit.type='submit';submit.textContent=mode==='signup'?'Create account':mode==='verify'?'Verify email':'Sign in';form.append(submit);content.append(form);
+ if(!codeMode())field(form,'Email','email','email','email');
+ if(['signin','signup','reset-code'].includes(mode)){const p=field(form,mode==='reset-code'?'New password':'Password','password','password',mode==='signin'?'current-password':'new-password');if(mode!=='signin')p.minLength=12;}
+ if(codeMode())field(form,'Verification code','otp','text','one-time-code');
+ const submit=document.createElement('button');submit.type='submit';submit.textContent={signup:'Create account',verify:'Verify email',signin:'Sign in',code:'Send code',otp:'Sign in',reset:'Send reset code','reset-code':'Set password'}[mode];form.append(submit);content.append(form);
  form.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(form));void busy(submit,async()=>{
    if(mode==='signup'){
      const {error}=await auth.signUp.email({email:v.email,password:v.password,name:v.name});if(error)throw Error(error.message);pendingEmail=v.email;mode='verify';display();show('Check your email for the verification code.');
    }else if(mode==='verify'){
      const {error}=await auth.emailOtp.verifyEmail({email:pendingEmail,otp:v.otp});if(error)throw Error(error.message);mode='signin';display();show('Email verified. Sign in to continue.');
+   }else if(mode==='code'||mode==='reset'){
+     const type=mode==='reset'?'forget-password':'sign-in';const {error}=await auth.emailOtp.sendVerificationOtp({email:v.email,type});if(error)throw Error(error.message);pendingEmail=v.email;mode=type==='sign-in'?'otp':'reset-code';display();show('If your account is eligible, a code will arrive shortly.');
+   }else if(mode==='otp'){
+     const {data,error}=await auth.signIn.emailOtp({email:pendingEmail,otp:v.otp});if(error)throw Error(error.message);pendingEmail='';if(!data?.redirect)await boot();
+   }else if(mode==='reset-code'){
+     const {error}=await auth.emailOtp.resetPassword({email:pendingEmail,otp:v.otp,password:v.password});if(error)throw Error(error.message);pendingEmail='';mode='signin';display();show('Password set. Sign in to continue.');
    }else{
      const {data,error}=await auth.signIn.email({email:v.email,password:v.password});if(error){if(error.code==='EMAIL_NOT_VERIFIED'){pendingEmail=v.email;mode='verify';display();show('Verify your email to sign in.');return;}throw Error(error.message)}if(!data?.redirect)await boot();
    }
  });};
- if(mode==='verify')content.append(button('Resend code',async()=>{const {error}=await auth.emailOtp.sendVerificationOtp({email:pendingEmail,type:'email-verification'});if(error)throw Error(error.message);show('Verification code requested.');}));
- content.append(button(mode==='signin'?'Create an account':'Return to sign in',async()=>{mode=mode==='signin'?'signup':'signin';display()}));
+ if(codeMode())content.append(button('Resend code',async()=>{const {error}=await auth.emailOtp.sendVerificationOtp({email:pendingEmail,type:codeType()});if(error)throw Error(error.message);show('Verification code requested.');}));
+ if(mode==='signin')content.append(button('Sign in with email code',async()=>{mode='code';display()}),button('Set or reset password',async()=>{mode='reset';display()}),button('Create an account',async()=>{mode='signup';display()}));
+ else content.append(button('Return to sign in',async()=>{pendingEmail='';mode='signin';display()}));
 }
 async function boot(){
  const {data,error}=await auth.getSession();if(error||!data?.user||data.user.emailVerified!==true){display();return}
