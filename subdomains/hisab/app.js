@@ -143,7 +143,7 @@ async function pwaClick(b){
 
 const API='https://br-round-glitter-bg50tjd5-hisab.compute.c-9.eu-central-1.aws.neon.tech/';
 const KEY='hisab.family.session.v1',app=document.querySelector('#app'),modal=document.querySelector('#modal'),content=document.querySelector('#modal-content'),toast=document.querySelector('#toast');
-let session='';try{session=localStorage.getItem(KEY)||''}catch{}
+let hisabCentral=false;let session='';try{session=localStorage.getItem(KEY)||''}catch{}
 const launchParams=new URLSearchParams(location.search),launchView=launchParams.get('open');
 const initialView=()=>HisabRoutes.initial(location,document.body.dataset.page);
 const rememberedCurrency=()=>{try{const value=sessionStorage.getItem('hisab.currency');return ['GBP','PKR'].includes(value)?value:'GBP'}catch{return 'GBP'}};
@@ -175,9 +175,10 @@ const types={loan:'Money lent',repayment:'Repayment',settlement:'Group settlemen
 const logo='<div class="brand"><span class="logo">H</span><span>Hisaab</span></div>';
 function notify(t){toast.textContent=t;toast.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('visible'),4200)}
 function saveSession(t){session=t;try{localStorage.setItem(KEY,t)}catch{notify('This browser cannot save your login.')} }
-function clearSession(){session='';data=null;adminData=null;view='home';try{localStorage.removeItem(KEY)}catch{}}
+function clearSession(){window.SoftqiraSession?.invalidate();hisabCentral=false;session='';data=null;adminData=null;view='home';try{localStorage.removeItem(KEY)}catch{}}
+async function adoptSharedHisaab(old=session){const bridge=window.SoftqiraSession;if(!bridge)return !!session;const grant=await bridge.grant();if(old&&!hisabCentral&&/^[a-f0-9]{64}$/.test(old)){if(grant){const r=await fetch(bridge.gateway+'/__central/retire',{method:'POST',headers:{Authorization:'Bearer '+grant,'Content-Type':'application/json'},body:JSON.stringify({legacyToken:old}),signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Could not close previous Hisaab session. Retry.')}else{const r=await fetch(API,{method:'POST',headers:{Authorization:'Bearer '+old,'Content-Type':'application/json'},body:JSON.stringify({action:'logout'}),signal:AbortSignal.timeout(12000)});if(!r.ok&&r.status!==401)throw Error('Could not close previous Hisaab session. Retry.')}}try{localStorage.removeItem(KEY)}catch{}session=grant||'';hisabCentral=!!grant;if(grant)sessionStorage.removeItem('hisab_sso_signedout');return hisabCentral}
 async function api(action,payload={},token=session){
- const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...(token&&data?.family?.id?{circle:data.family.id}:{}),...payload}),cache:'no-store',signal:AbortSignal.timeout(35000)});
+ let endpoint=API,credential=token;if(token&&hisabCentral&&window.SoftqiraSession){credential=await window.SoftqiraSession.grant();if(!credential)throw Object.assign(Error('Your Softqira session ended. Sign in again.'),{status:401});endpoint=window.SoftqiraSession.gateway+'/'}const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',...(credential?{Authorization:'Bearer '+credential}:{})},body:JSON.stringify({action,...(credential&&data?.family?.id?{circle:data.family.id}:{}),...payload}),cache:'no-store',signal:AbortSignal.timeout(35000)});
  let result;try{result=await r.json()}catch{throw Error('Server unavailable. Please retry.')}
  if(!r.ok)throw Object.assign(Error(result.error||'Unable to complete request.'),{status:r.status});if(['add','decision','join_circle','create_circle','save_profile','rename','create_recurring','recurring_decision','notification_preferences','whatsapp_verify','whatsapp_preference','email_notifications','admin_gateway_save'].includes(action))syncChannel?.postMessage('changed');return result;
 }
@@ -191,7 +192,7 @@ async function startCentral(button=null,silent=false){
  const result=await api('sso_start',{binding},'');const u=new URL(result.url);if(u.origin!==HISAB_SSO_ISSUER||u.pathname!=='/neondb/auth/oauth2/authorize')throw Error('Invalid sign-in destination.');if(silent)u.searchParams.set('prompt','none');location.assign(u.href)}
  catch(e){sessionStorage.removeItem('hisab_sso_binding');busy=false;authScreen(silent?'':errorText(e))}
 }
-async function acceptCentral(r){if(!r.token)throw Error('Unable to open this account.');saveSession(r.token);sessionStorage.removeItem('hisab_sso_binding');restoreSsoPage();await refresh(true);notify('Signed in with Softqira.')}
+async function acceptCentral(r){if(!r.token)throw Error('Unable to open this account.');if(window.SoftqiraSession){hisabCentral=false;await adoptSharedHisaab(r.token);if(!session)throw Error('Your central session expired. Please sign in again.')}else saveSession(r.token);sessionStorage.removeItem('hisab_sso_binding');restoreSsoPage();if(await refresh(true))notify('Signed in with Softqira.')}
 function centralLink(grant,binding,create=false,error=''){
  let fields=create?'<label class="field">Your name<input name="name" autocomplete="name" maxlength="50" required></label><label class="field">Choose username<input name="username" autocomplete="username" minlength="3" maxlength="40" required></label>':'<label class="field">Existing Hisaab username or verified email<input name="username" autocomplete="username" maxlength="254" required></label><label class="field">Existing Hisaab password<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>';
  app.innerHTML='<main class="auth"><div class="auth-wrap"><div class="auth-hero">'+logo+'<h1>'+(create?'Create Hisaab profile':'Link existing Hisaab account')+'</h1><p>Your existing family circles, balances and access will stay unchanged.</p></div><div class="card auth-card"><form id="central-link-form" class="form">'+fields+'<div class="message error" role="alert" '+(error?'':'hidden')+'>'+esc(error)+'</div><button type="submit" class="button primary wide">'+(create?'Create profile':'Verify and link')+'</button></form><button type="button" class="button wide" id="central-switch">'+(create?'I have a Hisaab account':'I am new to Hisaab')+'</button><button type="button" class="button wide" id="central-cancel">Cancel</button></div></div></main>';
@@ -200,9 +201,9 @@ function centralLink(grant,binding,create=false,error=''){
  document.getElementById('central-link-form').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;for(const b of app.querySelectorAll('button'))b.disabled=true;try{const result=await api(create?'sso_create':'sso_link',{...Object.fromEntries(new FormData(e.currentTarget)),grant,binding},'');await acceptCentral(result)}catch(e){centralLink(grant,binding,create,errorText(e))}finally{busy=false}};
 }
 async function finishCentral(){
- const p=new URLSearchParams(location.search),binding=sessionStorage.getItem('hisab_sso_binding');if(!canSso()||!binding||(!p.has('code')&&!p.has('error'))){if(session)refresh(true);else{authScreen();if(canSso()&&sessionStorage.getItem('hisab_sso_signedout')!=='1'&&Date.now()-Number(sessionStorage.getItem('hisab_sso_probe')||0)>900000){sessionStorage.setItem('hisab_sso_probe',String(Date.now()));void startCentral(null,true)}}return}
+ const p=new URLSearchParams(location.search),binding=sessionStorage.getItem('hisab_sso_binding');if(!canSso()||!binding||(!p.has('code')&&!p.has('error'))){if(window.SoftqiraSession){try{await adoptSharedHisaab()}catch(e){authScreen(errorText(e));return}}if(session)refresh(true);else{authScreen();if(canSso()&&sessionStorage.getItem('hisab_sso_signedout')!=='1'&&Date.now()-Number(sessionStorage.getItem('hisab_sso_probe')||0)>900000){sessionStorage.setItem('hisab_sso_probe',String(Date.now()));void startCentral(null,true)}}return}
  const silent=sessionStorage.getItem('hisab_sso_silent')==='1';sessionStorage.removeItem('hisab_sso_silent');history.replaceState(null,'',location.pathname+location.hash);
- if(session){sessionStorage.removeItem('hisab_sso_binding');refresh(true);return}
+ if(session&&!window.SoftqiraSession){sessionStorage.removeItem('hisab_sso_binding');refresh(true);return}
  busy=true;try{if(!p.get('code')||!p.get('state')||p.has('error'))throw Error('Central sign-in was cancelled.');const result=await api('sso_finish',{binding,code:p.get('code'),state:p.get('state')},'');if(result.linkRequired&&result.grant)centralLink(result.grant,binding);else await acceptCentral(result);}
  catch(e){sessionStorage.removeItem('hisab_sso_binding');restoreSsoPage();authScreen(silent?'':errorText(e))}finally{busy=false}
 }
@@ -466,7 +467,7 @@ function refresh(force=false,target=undefined){
   if(data.family&&pendingInvite&&!invitePrompted&&!modal.open&&!switching){invitePrompted=true;const wasBusy=busy;busy=false;circleDialog('join');busy=wasBusy}
   return true;
  }catch(e){if(session!==currentSession)return false;
-  if(e.status===401){await clearLocalPush();clearSession();authMode='login';authScreen('Please sign in again.')}
+  if(e.status===401){await clearLocalPush();clearSession();authMode='login';authScreen('Please sign in again.')}else if(e.status===409&&hisabCentral){clearSession();authMode='login';authScreen('Connect your existing Hisaab profile to your Softqira account.')}
   else if(data){syncError='Could not refresh. Showing the last loaded ledger.';render()}
   else{app.innerHTML='<main class="loading">'+logo+'<p>Could not connect to your ledger.</p><button class="button primary" data-refresh>Retry</button><button class="linkbtn" data-logout>Sign out on this device</button></main>'}
   return false;

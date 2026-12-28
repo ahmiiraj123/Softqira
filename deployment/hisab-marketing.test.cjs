@@ -21,7 +21,7 @@ test('sitemap public only; private routes preserve noindex and app, manifest ide
  const sitemap=read('sitemap.xml');assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>x[1]),[origin+'/',origin+'/about',origin+'/privacy',origin+'/contact']);
  assert.match(read('robots.txt'),/Sitemap: https:\/\/hisab\.softqira\.com\/sitemap\.xml/);assert.doesNotMatch(read('robots.txt'),/^Disallow: \/home/m);
  for(const route of ['home','activity','family','profile','recurring','notifications','admin']){assert.match(read(route+'.html'),/noindex,nofollow/);assert.match(read(route+'.html'),/app\.js/);}
- const m=JSON.parse(read('manifest.webmanifest'));assert.equal(m.start_url,'/home');assert.equal(m.id,'./');assert.equal(m.scope,'./');assert.match(read('sw.js'),/hisab-shell-v29/);assert.match(read('sw.js'),/new URL\('home',self.registration.scope\)/);assert.match(read('sw.js'),/caches\.match\('\.\/home'\)/);
+ const m=JSON.parse(read('manifest.webmanifest'));assert.equal(m.start_url,'/home');assert.equal(m.id,'./');assert.equal(m.scope,'./');assert.match(read('sw.js'),/hisab-shell-v30/);assert.match(read('sw.js'),/new URL\('home',self.registration.scope\)/);assert.match(read('sw.js'),/caches\.match\('\.\/home'\)/);
 });
 test('production builder copies public marketing routes and sitemap',async()=>{
  const os=require('node:os'),path=require('node:path');const out=fs.mkdtempSync(path.join(os.tmpdir(),'hisab-marketing-build-'));

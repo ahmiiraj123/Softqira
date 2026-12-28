@@ -11,7 +11,7 @@ test('privacy notice is copied to the main site, not to independent apps',async(
   await fs.writeFile(path.join(root,'privacy.html'),policy);
   await fs.writeFile(path.join(root,'sitemap.xml'),'<urlset/>');await fs.writeFile(path.join(root,'robots.txt'),'User-agent: *');
   await fs.writeFile(path.join(root,'subdomains/demo/index.html'),'<html><head></head><body>Demo</body></html>');
-  await fs.writeFile(path.join(root,'shared/auth/platform.js'),'');
+  await fs.writeFile(path.join(root,'shared/auth/platform.js'),'');await fs.writeFile(path.join(root,'shared/auth/central-session-client.js'),'');
   for(const file of ['platform.css','gate.css'])await fs.writeFile(path.join(root,'shared/branding',file),'');
   await fs.writeFile(path.join(root,'deployment/app-registry.json'),'{}');
   const main=await buildSite(root,'main');
