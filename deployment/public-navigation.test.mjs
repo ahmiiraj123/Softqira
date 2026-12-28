@@ -11,7 +11,7 @@ test('all public page desktop and mobile navigation have the five real destinati
  for(const label of ['Main navigation','Mobile navigation']){
    const nav=text.match(new RegExp('<nav[^>]*aria-label="'+label+'"[^>]*>[\\s\\S]*?<\\/nav>'))?.[0];assert.ok(nav,f+' '+label);
    const links=Array.from(nav.matchAll(/<a\b([^>]*)>/g),m=>m[1]);
-   const destinations=label==='Mobile navigation'?{home:expected.home,tools:expected.tools,apps:expected.apps,portfolio:expected.portfolio,profile:canonical+'/profile?signin=1'}:expected;
+   const destinations=label==='Mobile navigation'?{home:expected.home,tools:expected.tools,apps:expected.apps,portfolio:expected.portfolio,profile:'https://accounts.softqira.com/'}:expected;
    for(const [key,href] of Object.entries(destinations))assert.ok(links.some(a=>a.includes('data-site-nav="'+key+'"')&&a.includes('href="'+href+'"')),f+' '+label+' '+key);
    assert.equal(links.filter(a=>a.includes('data-site-nav=')).length,5,f+' '+label);
    assert.ok(!links.some(a=>a.includes('data-owner-nav')||a.includes('https://admin.softqira.com/')),f+' '+label+' Admin belongs only in profile');

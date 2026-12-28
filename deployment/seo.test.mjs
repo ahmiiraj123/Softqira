@@ -56,7 +56,7 @@ test('production output exposes only intended canonical sitemap pages with uniqu
   assert.doesNotMatch(robots,/Disallow:/i);
   const redirects=await fs.readFile(path.join(out,'_redirects'),'utf8');
   assert.doesNotMatch(redirects,/^\/about(?:\.html|\/)?\s/m);
-  for(const file of ['profile.html','central-login.html','tools/reel/intro.html']){
+  for(const file of ['central-login.html','tools/reel/intro.html']){
    const html=await fs.readFile(path.join(out,file),'utf8');
    assert.match(html,/<meta name="robots" content="noindex,nofollow"/i,file);
   }

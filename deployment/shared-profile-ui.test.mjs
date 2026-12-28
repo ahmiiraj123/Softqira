@@ -6,13 +6,13 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {buildSite} from './build-site.mjs';
 
-test('main profile has a real, private settings page and admin uses the same shared script', async () => {
+test('main profile is redirected to Accounts and admin uses the same shared script', async () => {
   const out = await fs.mkdtemp(path.join(os.tmpdir(),'sq-shared-profile-'));
   try {
     await buildSite(process.cwd(),'main',path.join(out,'main'));
     await buildSite(process.cwd(),'admin',path.join(out,'admin'));
-    const html = await fs.readFile(path.join(out,'main/profile.html'),'utf8');
-    for (const key of ['profile-form','profile-name','profile-photo','profile-email','profile-phone','profile-username','profile-signout','noindex,nofollow']) assert.ok(html.includes(key),key);
+    await assert.rejects(fs.stat(path.join(out,'main/profile.html')), {code:'ENOENT'});
+    assert.match(await fs.readFile(path.join(out,'main/_redirects'),'utf8'), /\/profile https:\/\/accounts\.softqira\.com\/ 302/);
     assert.equal(await fs.readFile(path.join(out,'main/assets/platform.js'),'utf8'),await fs.readFile(path.join(out,'admin/assets/platform.js'),'utf8'));
     assert.ok((await fs.stat(path.join(out,'main/assets/profile.js'))).isFile());
   } finally { await fs.rm(out,{recursive:true,force:true}); }
@@ -42,7 +42,7 @@ test('authenticated shared profile fetch and mutation keep bearer auth, photo an
   assert.equal(S.profile.name,'Ada Updated');
   assert.equal(requests.find(r=>r.opts.method==='PATCH').opts.headers.get('Authorization'),'Bearer test-session');
   await S.openProfile();
-  assert.equal(loc.next,'https://www.softqira.com/profile');
+  assert.equal(loc.next,'https://accounts.softqira.com/');
 });
 test('untrusted profile-photo URL is never rendered',async()=>{
  const {S,account}=await setup();await S.check();
