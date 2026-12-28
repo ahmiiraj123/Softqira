@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import path from 'node:path';
 const canonical='https://www.softqira.com',expected={home:canonical+'/',tools:canonical+'/tools/',apps:canonical+'/apps',portfolio:canonical+'/portfolio',about:canonical+'/about'};
-const publicPages=['index.html','apps.html','portfolio.html','about.html','privacy.html','profile.html','central-login.html','tools/index.html','subdomains/tools/index.html','subdomains/tools/reel/index.html','reel/index.html'];
+const publicPages=['index.html','apps.html','portfolio.html','about.html','privacy.html','profile.html','central-login.html','tools/index.html','tools/reel/index.html','reel/index.html'];
 test('all public page desktop and mobile navigation have the same five real destinations, without an Admin navigation item',async()=>{
  for(const f of publicPages){
  const text=await fs.readFile(f,'utf8');

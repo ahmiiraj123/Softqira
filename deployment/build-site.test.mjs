@@ -5,7 +5,7 @@ test('website folder mapping and exclusion',async()=>{const root=await fs.mkdtem
 test('privacy notice is copied to the main site, not to independent apps',async()=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'sq-privacy-test-'));
  try{
-  for(const folder of ['assets','tools','subdomains/tools/assets','subdomains/tools/reel','subdomains/tools/tools','subdomains/demo','shared/auth','shared/branding','deployment'])await fs.mkdir(path.join(root,folder),{recursive:true});
+  for(const folder of ['assets','tools','tools/assets','tools/reel','subdomains/demo','shared/auth','shared/branding','deployment'])await fs.mkdir(path.join(root,folder),{recursive:true});
   for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','profile.html'])await fs.writeFile(path.join(root,name),'<html><head></head><body>Root page</body></html>');
   const policy='<html><head></head><body><h1>Privacy Policy</h1></body></html>';
   await fs.writeFile(path.join(root,'privacy.html'),policy);
