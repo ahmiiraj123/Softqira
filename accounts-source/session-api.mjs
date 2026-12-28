@@ -1,6 +1,8 @@
 import {createHash,randomBytes} from 'node:crypto';
 const HOST='https://accounts.softqira.com';
 const APPS=new Map([['https://www.softqira.com','main'],['https://softqira.com','main'],['https://admin.softqira.com','admin'],['https://tools.softqira.com','tools'],['https://hisab.softqira.com','hisab'],['https://kamyti.softqira.com','kamyti']]);
+const FAVORITE_ORIGINS=new Set(['https://www.softqira.com','https://softqira.com','https://tools.softqira.com']);
+const validFavorite=p=>p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).length===3&&Object.keys(p).every(k=>['kind','itemId','saved'].includes(k))&&['app','tool'].includes(p.kind)&&typeof p.itemId==='string'&&/^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$/.test(p.itemId)&&typeof p.saved==='boolean';
 const COOKIE='__Host-sq-account',hex=/^[a-f0-9]{64}$/,uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const hash=x=>createHash('sha256').update(x).digest('hex');const fresh=()=>randomBytes(32).toString('hex');
 function cookie(request){const match=(request.headers.get('cookie')||'').split(/;\s*/).find(x=>x.startsWith(COOKIE+'='));let val=match?.slice(COOKIE.length+1);return hex.test(val||'')?val:null}
@@ -13,10 +15,12 @@ export function createAccountApi({store,verify,issuer}){return async request=>{
  const u=new URL(request.url),path=u.pathname,method=request.method,origin=request.headers.get('origin'),aud=APPS.get(origin),cross=!!aud;
  const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','vary':'Origin','content-type':'application/json; charset=utf-8'};
  if(cross&&['/api/session','/api/session/proof'].includes(path)){headers['access-control-allow-origin']=origin;headers['access-control-allow-credentials']='true';headers['access-control-allow-methods']='GET, POST, OPTIONS';headers['access-control-allow-headers']='Content-Type';headers.vary='Origin'}
+ if(path==='/api/favorites'&&FAVORITE_ORIGINS.has(origin)){headers['access-control-allow-origin']=origin;headers['access-control-allow-credentials']='true';headers['access-control-allow-methods']='GET, PUT, OPTIONS';headers['access-control-allow-headers']='Content-Type'}
  const reply=(status,data,extra={})=>new Response(JSON.stringify(data),{status,headers:{...headers,...extra}});
  const unauthorized=()=>reply(401,{error:'Sign in to your Softqira account.'});const denied=()=>reply(403,{error:'Origin is not allowed.'});
  if(u.origin!==HOST)return denied();
- if(method==='OPTIONS')return cross&&['/api/session','/api/session/proof'].includes(path)?new Response(null,{status:204,headers}):denied();
+ if(path==='/api/favorites'&&!FAVORITE_ORIGINS.has(origin))return denied();
+ if(method==='OPTIONS')return (cross&&['/api/session','/api/session/proof'].includes(path)||path==='/api/favorites'&&FAVORITE_ORIGINS.has(origin))?new Response(null,{status:204,headers}):denied();
  if(origin&&origin!==HOST&&!cross)return denied();
  const key=cookie(request);
  try{
@@ -36,6 +40,11 @@ export function createAccountApi({store,verify,issuer}){return async request=>{
  const session=key?await store.getCookie(hash(key)):null;
  if(path==='/api/session'&&method==='GET')return reply(200,{signedIn:!!session});
  if(!session)return unauthorized();
+ if(path==='/api/favorites'&&method==='GET')return reply(200,{favorites:await store.listFavorites(session.subject)});
+ if(path==='/api/favorites'&&method==='PUT'){
+  let p;try{p=await body(request)}catch{return reply(400,{error:'Invalid favorite.'})}if(!validFavorite(p))return reply(400,{error:'Invalid favorite.'});
+  if(!await store.setFavorite(session.subject,p))return reply(409,{error:'Favorite limit reached. Remove a favorite before adding another.'});return reply(200,{kind:p.kind,itemId:p.itemId,saved:p.saved});
+ }
  if(path==='/api/session/proof'&&method==='POST'){
   if(!aud)return denied();const value=fresh();if(!await store.issueProof(session,aud,hash(value)))return reply(429,{error:'Too many session requests. Try again shortly.'});return reply(200,{token:value,expiresIn:900});
  }
