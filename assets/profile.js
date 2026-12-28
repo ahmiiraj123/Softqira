@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  'use strict';
  const S=window.Softqira,$=id=>document.getElementById(id);let saved=null,chosen,photoDirty=false,processing=false,busy=false,revision=0;
  const requested=new URL(location.href),autoSignIn=requested.searchParams.get('signin')==='1';let autoAttempt=autoSignIn;
- if(autoSignIn){requested.searchParams.delete('signin');history.replaceState(null,'',requested.pathname+requested.search+requested.hash)}
+ if(autoSignIn){requested.searchParams.delete('signin');window.history.replaceState(null,'',requested.pathname+requested.search+requested.hash)}
  const panels=['profile-loading','profile-signedout','profile-failure','profile-content'];
  function state(show){for(const id of panels)$(id).hidden=id!==show}
  function message(text,error=false){const p=$('profile-save-message');p.textContent=text;p.dataset.error=String(error)}
