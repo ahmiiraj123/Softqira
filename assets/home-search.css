@@ -1,0 +1,28 @@
+.site-search-section{margin:0 0 28px;max-width:100%}
+.site-search-section h2{margin:0 0 7px;font-size:clamp(1.3rem,2.4vw,1.75rem)}
+.site-search-section .subtitle{margin:0 0 14px}
+.site-search-form{display:block}
+.site-search-form .search{box-sizing:border-box;max-width:100%;min-height:56px}
+.site-search-form .search:focus-within{border-color:#72e8ff;box-shadow:0 0 0 3px #72e8ff22}
+.site-search-form input{min-width:0}
+.site-search-form input::-webkit-search-cancel-button{display:none}
+.site-search-clear{background:transparent;border:0;color:var(--muted);font:inherit;flex:none;min-height:44px;padding:0 5px;cursor:pointer}
+.site-search-clear:hover,.site-search-clear:focus-visible{color:#fff}
+.site-search-examples{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:13px;color:var(--muted);font-size:.85rem}
+.site-search-examples button{font:inherit;cursor:pointer;color:#b6c7dd;border:1px solid #33415a;background:#111b2c;border-radius:999px;padding:8px 13px;min-height:38px}
+.site-search-examples button:hover,.site-search-examples button:focus-visible{border-color:#72e8ff;color:#fff}
+.site-search-status:not(:empty){font-size:.9rem;margin:15px 0 8px;color:var(--muted)}
+.site-search-results{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.site-search-result{display:flex;justify-content:space-between;align-items:center;gap:13px;padding:15px 17px;border:1px solid #26364f;border-radius:14px;background:#111b2c;text-decoration:none;color:inherit;min-width:0}
+.site-search-result:hover,.site-search-result:focus-visible{border-color:#72e8ff;background:#16233a;outline-offset:2px}
+.site-search-copy{flex:1;min-width:0}
+.site-search-title{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.site-search-title strong{font-size:1rem;overflow-wrap:anywhere}
+.site-search-kind{color:#92dfff;border-radius:99px;padding:3px 8px;background:#163148;font-size:.72rem;font-weight:600;white-space:nowrap}
+.site-search-copy p{margin:6px 0 0;color:var(--muted);font-size:.84rem;line-height:1.5;overflow-wrap:anywhere}
+.site-search-action{display:flex;gap:9px;align-items:center;flex:none}
+.site-search-state{font-size:.73rem;color:#c1ccde;max-width:80px;overflow-wrap:anywhere;text-align:right}
+.site-search-arrow{color:#72e8ff;font-size:1.1rem}
+#site-search-more{margin:12px 0 0}
+.site-search-section [hidden]{display:none!important}
+@media(max-width:480px){.site-search-result{padding:12px;gap:8px}.site-search-action{gap:5px}.site-search-state{max-width:66px}.site-search-section .search{padding:0 12px}}
