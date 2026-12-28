@@ -960,7 +960,7 @@ async function logout(){
   stopPolling();
   try{await api('/auth/logout',{method:'POST'});}catch(e){}
   state.token='';state.user=null;state.kamytis=[];state.detail=null;state.invitations=[];state.joinRequests=[];state.removalRequests=[];state.dayView=null;state.notifications=[];state.notifUnread=0;state.notifLoaded=false;state.profileSection='';
-  localStorage.removeItem('kamyti_token');sessionStorage.setItem('kamyti_sso_signedout','1');state.authMode='login';if(location.origin===SSO_ORIGIN){location.assign('https://br-sweet-art-bhqxcw1e-accounts.compute.c-10.eu-central-1.aws.neon.tech/logout?return=kamyti');return;}
+  localStorage.removeItem('kamyti_token');sessionStorage.setItem('kamyti_sso_signedout','1');state.authMode='login';if(location.origin===SSO_ORIGIN){location.assign('https://accounts.softqira.com/logout?return=kamyti');return;}
   if(PAGE!=='home'){location.href=pageUrl('index.html');return;}
   state.view='auth';render();
 }
