@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://qrcode.softqira.com/sitemap.xml

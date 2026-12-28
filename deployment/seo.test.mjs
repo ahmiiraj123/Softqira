@@ -18,6 +18,7 @@ const canonicalRoutes=new Map([
  ['tools/index.html','/tools/'],
  ['tools/reel/index.html','/tools/reel/'],
 ]);
+canonicalRoutes.set('tools/qr/index.html','/tools/qr/');
 for(const p of Object.values(products))canonicalRoutes.set('products/'+p.key+'/index.html',productRoute(p));
 const attr=(html,key,value)=>Array.from(html.matchAll(/<meta\b[^>]*>/gi)).filter(([tag])=>tag.includes(`${key}="${value}"`));
 const content=tag=>tag.match(/content="([^"]*)"/i)?.[1];
@@ -67,10 +68,7 @@ test('production output exposes only intended canonical sitemap pages with uniqu
   }
   const social=await fs.readFile(path.join(out,'assets/seo-social.png'));assert.equal(social.subarray(1,4).toString(),'PNG');assert.equal(social.readUInt32BE(16),1200);assert.equal(social.readUInt32BE(20),630);
   const qr=await buildSite(root,'qrcode',path.join(tmp,'qrcode'));
-  assert.match(await fs.readFile(path.join(qr,'sitemap.xml'),'utf8'),/<loc>https:\/\/qrcode\.softqira\.com\/<\/loc>/);
-  assert.match(await fs.readFile(path.join(qr,'robots.txt'),'utf8'),/Sitemap: https:\/\/qrcode\.softqira\.com\/sitemap\.xml/);
-  const qrPage=await fs.readFile(path.join(qr,'index.html'),'utf8');
-  assert.match(qrPage,/rel="canonical" href="https:\/\/qrcode\.softqira\.com\//);
+  assert.match(await fs.readFile(path.join(qr,'_redirects'),'utf8'),/https:\/\/www.softqira.com\/tools\/qr\/ 301/);
   assert.doesNotMatch(sitemap,/qrcode\.softqira\.com/);
  }finally{await fs.rm(tmp,{recursive:true,force:true})}
 });
