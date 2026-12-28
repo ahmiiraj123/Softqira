@@ -1,7 +1,7 @@
-const CACHE='hisab-shell-v27',SHELL=['./','./index.html','./style.css?v=21','./app.js?v=26','./routes.js?v=3','./home','./activity','./family','./recurring','./profile','./admin','./notifications','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest','./safari-smooth-guide.gif'];
+const CACHE='hisab-shell-v28',SHELL=['./','./index.html','./landing-entry.js','./marketing.css','./about','./privacy','./contact','./style.css?v=21','./app.js?v=26','./routes.js?v=3','./home','./activity','./family','./recurring','./profile','./admin','./notifications','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest','./safari-smooth-guide.gif'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('hisab-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin||!e.request.url.startsWith(self.registration.scope))return;e.respondWith(fetch(e.request,{cache:"no-cache"}).then(r=>{if(r.ok&&SHELL.some(v=>new URL(v,self.registration.scope).href===e.request.url)){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}return r}).catch(async()=>await caches.match(e.request)||(e.request.mode==='navigate'?await caches.match(new URL(e.request.url).origin+new URL(e.request.url).pathname)||await caches.match('./index.html'):Response.error())))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin||!e.request.url.startsWith(self.registration.scope))return;e.respondWith(fetch(e.request,{cache:"no-cache"}).then(r=>{if(r.ok&&SHELL.some(v=>new URL(v,self.registration.scope).href===e.request.url)){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}return r}).catch(async()=>await caches.match(e.request)||(e.request.mode==='navigate'?await caches.match(new URL(e.request.url).origin+new URL(e.request.url).pathname)||await caches.match('./home'):Response.error())))});
 self.addEventListener('push',event=>{
  let payload={};try{payload=event.data?.json()||{}}catch{}
  const texts={approval_required:'A payment needs your confirmation.',receipt_recorded:'A payment has been recorded by the recipient.',payment_confirmed:'A payment has been confirmed.',payment_rejected:'A payment has been rejected.',payment_cancelled:'A pending payment has been cancelled.',member_joined:'A new member has joined your family circle.',test:'Your Hisab notifications are working.'};
@@ -19,12 +19,12 @@ self.addEventListener('push',event=>{
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
- const target=new URL('./',self.registration.scope);
+ const target=new URL('home',self.registration.scope);
  const kind=event.notification.data?.kind;
  const circle=event.notification.data?.circle;if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(circle||''))target.searchParams.set('circle',circle);
- if(event.notification.data?.open==='recurring')target.searchParams.set('open','recurring');
- else if(kind==='member_joined')target.searchParams.set('open','family');
- else if(kind!=='test')target.searchParams.set('open','activity');
+ if(event.notification.data?.open==='recurring'){target.pathname=new URL('recurring',self.registration.scope).pathname;target.searchParams.set('open','recurring');}
+ else if(kind==='member_joined'){target.pathname=new URL('family',self.registration.scope).pathname;target.searchParams.set('open','family');}
+ else if(kind!=='test'){target.pathname=new URL('activity',self.registration.scope).pathname;target.searchParams.set('open','activity');}
  event.waitUntil((async()=>{
   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   const client=clients.find(c=>c.url.startsWith(self.registration.scope));
