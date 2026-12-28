@@ -6,8 +6,8 @@ const source=await fs.readFile(new URL('./app-source.mjs',import.meta.url),'utf8
 const start=source.indexOf('async function logoutEverywhereHere(){'),end=source.indexOf("if(location.pathname==='/logout')",start);
 assert.ok(start>=0&&end>start);
 async function simulate(key,{signOutError=false,active=false}={}){
- let next=null,signouts=0,checks=0;
- const ctx={title:{},description:{},content:{replaceChildren(){}},auth:{async signOut(){signouts++;return signOutError?{error:{message:'Denied'}}:{}},async getSession(){checks++;return {data:active?{user:{}}:null}}},q:new URLSearchParams({return:key}),location:{replace(url){next=url}}};
+ let next=null,signouts=0,checks=0,revoked=false;
+ const returns={main:'https://www.softqira.com/',tools:'https://www.softqira.com/tools/',admin:'https://admin.softqira.com/',kamyti:'https://kamyti.softqira.com/',hisab:'https://hisab.softqira.com/','hisab-domain':'https://hisab.softqira.com/'};const ctx={revokeBroker:async()=>{revoked=true},accountReturn:key=>Object.hasOwn(returns,key)?returns[key]:null,title:{},description:{},content:{replaceChildren(){}},auth:{async signOut(){assert.ok(revoked);signouts++;return signOutError?{error:{message:'Denied'}}:{}},async getSession(){checks++;return {data:active?{user:{}}:null}}},q:new URLSearchParams({return:key}),location:{replace(url){next=url}}};
  vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);
  try{await ctx.logoutEverywhereHere();return {next,signouts,checks}}catch(e){return {next,signouts,checks,error:e.message}}
 }

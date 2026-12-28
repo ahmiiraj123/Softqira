@@ -1,4 +1,5 @@
 import {createAuthClient} from '@neon/auth';
+import {accountReturn,isBrandedAccount,profilePhoto,accountRequest,establishCentralSession,imageFile} from './profile-client.mjs';
 const auth=createAuthClient(__AUTH_ISSUER__);
 const q=new URLSearchParams(location.search),oauth=q.has('client_id')&&q.has('redirect_uri'),consent=location.pathname==='/consent';
 const title=document.getElementById('title'),description=document.getElementById('description'),content=document.getElementById('content'),status=document.getElementById('status');
@@ -40,23 +41,40 @@ function display(){content.replaceChildren();const titles={signup:'Create your a
  if(mode==='signin')content.append(button('Sign in with email code',async()=>{mode='code';display()}),button('Set or reset password',async()=>{mode='reset';display()}),button('Create an account',async()=>{mode='signup';display()}));
  else content.append(button('Return to sign in',async()=>{pendingEmail='';mode='signin';display()}));
 }
+function link(label,url){const a=document.createElement('a');a.className='app-link secondary';a.href=url;a.textContent=label;return a}
+function profileView(profile){
+ title.textContent='Your Softqira account';description.textContent='Manage your shared identity and access your connected apps.';content.replaceChildren();
+ const avatar=document.createElement('div');avatar.className='profile-avatar';const identity=document.createElement('p');identity.className='profile-name';identity.textContent=profile.name||'Softqira account';const panel=document.createElement('div');panel.className='profile-identity';panel.append(avatar,identity);content.append(panel);let chosen=profilePhoto(profile.photo),dirty=false,processing=false;
+ function photo(){avatar.replaceChildren();if(chosen){const img=document.createElement('img');img.alt='';img.src=chosen;avatar.append(img)}else avatar.textContent=(profile.name||'S').trim().split(/\s+/).slice(0,2).map(v=>v[0]).join('').toUpperCase()||'S'}photo();
+ if(profile.linked){const form=document.createElement('form');field(form,'Display name','name','text','name');const name=form.elements.name;name.value=profile.name||'';name.maxLength=50;
+ const image=document.createElement('label');image.textContent='Profile photo';const file=document.createElement('input');file.type='file';file.accept='image/*';image.append(file);form.append(image);
+ const remove=button('Remove photo',async()=>{chosen=null;dirty=true;photo()});remove.disabled=!chosen;form.append(remove);const save=document.createElement('button');save.type='submit';save.textContent='Save profile';form.append(save);
+ file.onchange=async()=>{try{if(!file.files?.[0])return;processing=true;save.disabled=true;chosen=await imageFile(file.files[0]);dirty=true;photo();remove.disabled=false;show('Photo ready to save.')}catch(e){show(e.message)}finally{processing=false;save.disabled=false}};
+ form.onsubmit=e=>{e.preventDefault();if(processing)return;void busy(save,async()=>{const p=await accountRequest('/api/profile',{method:'PATCH',body:JSON.stringify({name:name.value.trim(),...(dirty?{photo:chosen}:{})})});profileView(p.profile);show('Profile saved.')})};content.append(form);
+ }else{const note=document.createElement('p');note.textContent='Connect your existing Softqira profile once to manage your saved details. Your other accounts and records remain unchanged.';content.append(note,link('Connect existing profile','https://www.softqira.com/central-login'))}
+ const details=document.createElement('dl');details.className='profile-details';for(const [label,value] of [['Email',profile.email],['Username',profile.username],['Phone',profile.phone]]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value||'Not set';details.append(dt,dd)}content.append(details);
+ const heading=document.createElement('h2');heading.textContent='Your apps';content.append(heading,link('Softqira',accountReturn('main')),link('Hisaab',accountReturn('hisab')),link('Kamyti',accountReturn('kamyti')));if(profile.role==='admin')content.append(link('Admin dashboard',accountReturn('admin')));
+ if(profile.history?.length){const h=document.createElement('h2');h.textContent='Recent tool activity';const list=document.createElement('ul');for(const item of profile.history){const li=document.createElement('li');li.textContent=String(item.tool_id||'Tool');list.append(li)}content.append(h,list)}
+ content.append(button('Set or reset password',async()=>{mode='reset';display()}),button('Sign out',async()=>{location.assign('/logout')}));
+}
+async function revokeBroker(){if(isBrandedAccount(location.origin))await accountRequest('/api/session/logout',{method:'POST',body:'{}'})}
 async function boot(){
  const {data,error}=await auth.getSession();if(error||!data?.user||data.user.emailVerified!==true){display();return}
+ if(isBrandedAccount(location.origin))await establishCentralSession(data);
  if(consent&&q.has('client_id')){
    const {data:client,error:e}=await auth.oauth2.publicClient({query:{client_id:q.get('client_id')}});if(e||!client)throw Error('This sign-in request is invalid or expired.');
    title.textContent='Continue to '+(client.clientName||client.name||'Softqira app');description.textContent='The requested app will receive your verified account identity, not your password or other app records.';content.replaceChildren();
    content.append(button('Allow access',async()=>{const {error}=await auth.oauth2.consent({accept:true});if(error)throw Error(error.message)},''),button('Deny',async()=>{const {error}=await auth.oauth2.consent({accept:false});if(error)throw Error(error.message)}));return;
  }
  if(oauth){const {error}=await auth.oauth2.continue({selected:true});if(error)throw Error('This login request expired. Go back to the app and try again.');return;}
- title.textContent='Your Softqira account';description.textContent=data.user.email;content.replaceChildren();
- const note=document.createElement('p');note.textContent='Your email is verified. Connected apps require their own account linking once.';content.append(note,button('Sign out',async()=>{await auth.signOut();mode='signin';display()}));
+ if(isBrandedAccount(location.origin)){const target=accountReturn(q.get('return'));if(target){location.replace(target);return}const r=await accountRequest('/api/profile');profileView(r.profile);return}
+ location.replace('https://accounts.softqira.com/');
 }
 async function logoutEverywhereHere(){
  title.textContent='Signing out';description.textContent='Ending your common Softqira session.';content.replaceChildren();
- const result=await auth.signOut();if(result.error)throw Error(result.error.message||'Could not end the central session.');
- const session=await auth.getSession();if(session.data?.user)throw Error('Central session is still active. Please retry.');
- const returns={main:'https://www.softqira.com/',tools:'https://www.softqira.com/tools/',admin:'https://admin.softqira.com/',kamyti:'https://kamyti.softqira.com/',hisab:'https://hisab.softqira.com/','hisab-domain':'https://hisab.softqira.com/'};
- const key=q.get('return');location.replace(Object.hasOwn(returns,key)?returns[key]:returns.main);
+ await revokeBroker();const result=await auth.signOut();if(result.error)throw Error(result.error.message||'Could not end the central session.');
+ const session=await auth.getSession();if(session.error)throw Error('Could not verify sign out. Please retry.');if(session.data?.user)throw Error('Central session is still active. Please retry.');
+ const key=q.get('return');location.replace(accountReturn(key)||accountReturn('main'));
 }
 if(location.pathname==='/logout'){logoutEverywhereHere().catch(e=>{title.textContent='Sign out incomplete';description.textContent=e.message;content.replaceChildren(button('Retry sign out',logoutEverywhereHere));});}
 else boot().catch(e=>{display();show(e.message||'Could not access account service.')});
