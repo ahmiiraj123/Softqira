@@ -75,6 +75,7 @@ function publicNavRoute(pathname,hash,origin){
  if(/^\/tools(?:\/|$)/.test(path)||/^\/reel(?:\/|$)/.test(path))return 'tools';
  if(/^\/apps(?:\.html)?$/.test(path))return 'apps';
  if(/^\/about(?:\.html)?$/.test(path))return 'about';
+ if(/^\/profile(?:\.html)?$/.test(path))return 'profile';
  if(/^\/portfolio(?:\.html)?$/.test(path))return ['about','founder','process','why'].includes(String(hash||'').replace(/^#/,'').split('?')[0])?'about':'portfolio';
  return null
 }

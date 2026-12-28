@@ -19,7 +19,7 @@ test('About is a standalone company page; legacy founder section stays navigable
  assert.ok(ld['@graph'].some(n=>n['@type']==='AboutPage'&&n.url===origin+'/about'));
  assert.ok(ld['@graph'].some(n=>n['@type']==='Organization'&&n.name==='Softqira'));
  const portfolio=await fs.readFile('portfolio.html','utf8');
- assert.match(portfolio,/<section id="about"/);assert.match(portfolio,/href="#about" data-route="about"/);
+ assert.match(portfolio,/<section id="about"/);assert.match(portfolio,/href="#about" data-route="about"/);assert.match(portfolio,/Software that makes work simpler/);assert.match(portfolio,/href="https:\/\/www\.softqira\.com\/about">Read our company story/);assert.match(portfolio,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'sq-about-'));
  try{
   const out=await buildSite(process.cwd(),'main',path.join(tmp,'main'));
