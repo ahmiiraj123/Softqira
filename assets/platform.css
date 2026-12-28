@@ -180,3 +180,6 @@
     transition:none!important;
   }
 }
+
+/* The mobile dock provides the account entry; keep desktop access. */
+@media screen and (max-width:900px){body:has(nav.mobile.sq-public-nav) header.top #account{display:none!important}}

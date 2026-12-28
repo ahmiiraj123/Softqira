@@ -5,7 +5,7 @@ function anchor(label,href){
  const a={childNodes:[svg,node],getAttribute:k=>attrs.get(k)??null,hasAttribute:k=>attrs.has(k),setAttribute:(k,v)=>attrs.set(k,v),append:x=>a.childNodes.push(x)};
  return [a,svg];
 }
-const routes=[['Home','/'],['Tools','/tools/'],['Web Apps','/apps'],['Portfolio','/portfolio'],['Profile','/profile']];
+const routes=[['Home','/'],['Tools','/tools/'],['Web Apps','/apps'],['Portfolio','/portfolio'],['Profile','/profile?signin=1']];
 const links=routes.map(([label,href])=>anchor(label,href));
 const attrs=new Map();
 const dock={hasAttribute:k=>attrs.has(k),setAttribute:(k,v)=>attrs.set(k,v),querySelectorAll:q=>{assert.equal(q,'a[data-site-nav]');return links.map(x=>x[0]);}};
