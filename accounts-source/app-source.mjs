@@ -1,4 +1,6 @@
 import {createAuthClient} from '@neon/auth';
+import originalProfile from '../profile.html';
+import {profileMarkup} from './profile-template.mjs';
 import {accountReturn,isBrandedAccount,profilePhoto,accountRequest,establishCentralSession,imageFile} from './profile-client.mjs';
 const auth=createAuthClient(__AUTH_ISSUER__);
 const q=new URLSearchParams(location.search),oauth=q.has('client_id')&&q.has('redirect_uri'),consent=location.pathname==='/consent';
@@ -15,7 +17,7 @@ function field(form,label,name,type='text',autocomplete='off'){
  const l=document.createElement('label');l.textContent=label;
  const i=document.createElement('input');i.name=name;i.type=type;i.autocomplete=autocomplete;i.required=true;if(type==='email')i.maxLength=254;if(type==='password')i.maxLength=128;if(name==='otp'){i.inputMode='numeric';i.maxLength=6;i.pattern='[0-9]{6}'};l.append(i);form.append(l);return i;
 }
-function display(){content.replaceChildren();const titles={signup:'Create your account',verify:'Verify your email',signin:'Welcome back',code:'Sign in with email code',otp:'Enter your sign-in code',reset:'Set or reset password','reset-code':'Choose a new password'};title.textContent=titles[mode]||titles.signin;description.textContent=codeMode()?'Enter the six-digit code sent to your email.':'One verified account for your Softqira apps.';
+function display(){document.getElementById('account-profile-shell')?.remove();document.body.classList.remove('account-profile-view','profile-page');document.getElementById('account-login').hidden=false;document.getElementById('original-profile-css').media='not all';content.replaceChildren();const titles={signup:'Create your account',verify:'Verify your email',signin:'Welcome back',code:'Sign in with email code',otp:'Enter your sign-in code',reset:'Set or reset password','reset-code':'Choose a new password'};title.textContent=titles[mode]||titles.signin;description.textContent=codeMode()?'Enter the six-digit code sent to your email.':'One verified account for your Softqira apps.';
  const form=document.createElement('form');
  if(mode==='signup')field(form,'Name','name','text','name');
  if(!codeMode())field(form,'Email','email','email','email');
@@ -43,19 +45,19 @@ function display(){content.replaceChildren();const titles={signup:'Create your a
 }
 function link(label,url){const a=document.createElement('a');a.className='app-link secondary';a.href=url;a.textContent=label;return a}
 function profileView(profile){
- title.textContent='Your Softqira account';description.textContent='Manage your shared identity and access your connected apps.';content.replaceChildren();
- const avatar=document.createElement('div');avatar.className='profile-avatar';const identity=document.createElement('p');identity.className='profile-name';identity.textContent=profile.name||'Softqira account';const panel=document.createElement('div');panel.className='profile-identity';panel.append(avatar,identity);content.append(panel);let chosen=profilePhoto(profile.photo),dirty=false,processing=false;
- function photo(){avatar.replaceChildren();if(chosen){const img=document.createElement('img');img.alt='';img.src=chosen;avatar.append(img)}else avatar.textContent=(profile.name||'S').trim().split(/\s+/).slice(0,2).map(v=>v[0]).join('').toUpperCase()||'S'}photo();
- if(profile.linked){const form=document.createElement('form');field(form,'Display name','name','text','name');const name=form.elements.name;name.value=profile.name||'';name.maxLength=50;
- const image=document.createElement('label');image.textContent='Profile photo';const file=document.createElement('input');file.type='file';file.accept='image/*';image.append(file);form.append(image);
- const remove=button('Remove photo',async()=>{chosen=null;dirty=true;photo()});remove.disabled=!chosen;form.append(remove);const save=document.createElement('button');save.type='submit';save.textContent='Save profile';form.append(save);
- file.onchange=async()=>{try{if(!file.files?.[0])return;processing=true;save.disabled=true;chosen=await imageFile(file.files[0]);dirty=true;photo();remove.disabled=false;show('Photo ready to save.')}catch(e){show(e.message)}finally{processing=false;save.disabled=false}};
- form.onsubmit=e=>{e.preventDefault();if(processing)return;void busy(save,async()=>{const p=await accountRequest('/api/profile',{method:'PATCH',body:JSON.stringify({name:name.value.trim(),...(dirty?{photo:chosen}:{})})});profileView(p.profile);show('Profile saved.')})};content.append(form);
- }else{const note=document.createElement('p');note.textContent='Connect your existing Softqira profile once to manage your saved details. Your other accounts and records remain unchanged.';content.append(note,link('Connect existing profile','https://www.softqira.com/central-login'))}
- const details=document.createElement('dl');details.className='profile-details';for(const [label,value] of [['Email',profile.email],['Username',profile.username],['Phone',profile.phone]]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value||'Not set';details.append(dt,dd)}content.append(details);
- const heading=document.createElement('h2');heading.textContent='Your apps';content.append(heading,link('Softqira',accountReturn('main')),link('Hisaab',accountReturn('hisab')),link('Kamyti',accountReturn('kamyti')));if(profile.role==='admin')content.append(link('Admin dashboard',accountReturn('admin')));
- if(profile.history?.length){const h=document.createElement('h2');h.textContent='Recent tool activity';const list=document.createElement('ul');for(const item of profile.history){const li=document.createElement('li');li.textContent=String(item.tool_id||'Tool');list.append(li)}content.append(h,list)}
- content.append(button('Set or reset password',async()=>{mode='reset';display()}),button('Sign out',async()=>{location.assign('/logout')}));
+ document.getElementById('account-profile-shell')?.remove();document.body.classList.add('account-profile-view','profile-page');document.getElementById('account-login').hidden=true;document.getElementById('original-profile-css').media='all';
+ const shell=document.createElement('div');shell.id='account-profile-shell';shell.innerHTML=profileMarkup(originalProfile);document.body.append(shell);const $=id=>document.getElementById(id);
+ for(const id of ['profile-loading','profile-signedout','profile-failure'])$(id).hidden=true;$('profile-content').hidden=false;
+ for(const a of shell.querySelectorAll('nav.mobile.sq-public-nav a[data-site-nav]')){const text=Array.from(a.childNodes).filter(n=>n.nodeType===3);const label=text.map(n=>n.textContent).join('').trim();for(const n of text)n.remove();const span=document.createElement('span');span.className='sq-dock-label';span.textContent=label;span.setAttribute('aria-hidden','true');a.setAttribute('aria-label',label);a.append(span)}
+ const name=$('profile-name'),avatar=$('profile-avatar'),save=$('profile-save'),remove=$('profile-remove-photo'),file=$('profile-photo'),msg=$('profile-save-message');let chosen=profilePhoto(profile.photo),dirty=false,processing=false;
+ function message(text,error=false){msg.textContent=text;msg.dataset.error=String(error)}
+ function paintPhoto(){avatar.replaceChildren();if(chosen){const img=document.createElement('img');img.alt='';img.src=chosen;avatar.append(img)}else avatar.textContent=(profile.name||'Account').trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('').toUpperCase()||'A';remove.disabled=!chosen}
+ name.value=profile.name||'';$('profile-display-name').textContent=profile.name||'Account';$('profile-preview-user').textContent=profile.username?'@'+profile.username.replace(/^@/,''):'Shared account';$('profile-username').value=profile.username||'Not set';$('profile-email').value=profile.email||'Not set';$('profile-phone').value=profile.phone||'Not set';$('profile-admin-panel').hidden=profile.role!=='admin';paintPhoto();
+ const history=$('profile-history');history.replaceChildren();for(const item of (profile.history||[]).slice(0,8)){const li=document.createElement('li'),date=new Date(item.created_at);li.textContent=String(item.tool_id||'Tool')+(Number.isNaN(date.valueOf())?'':' · '+date.toLocaleString());history.append(li)}if(!history.children.length){const li=document.createElement('li');li.textContent='No save actions yet.';history.append(li)}
+ if(!profile.linked){name.readOnly=true;file.disabled=true;remove.disabled=true;save.disabled=true;message('Connect your existing profile to edit your saved details.');const a=link('Connect existing profile','https://www.softqira.com/central-login');a.className='btn primary';$('profile-form').querySelector('.profile-save-row').append(a)}
+ else {file.onchange=async()=>{try{if(!file.files?.[0])return;processing=true;save.disabled=true;chosen=await imageFile(file.files[0]);dirty=true;paintPhoto();message('Photo ready to save.')}catch(e){message(e.message,true)}finally{processing=false;save.disabled=false}};remove.onclick=()=>{chosen=null;dirty=true;file.value='';paintPhoto();message('Photo will be removed when you save.')};$('profile-form').onsubmit=async e=>{e.preventDefault();if(processing||save.disabled)return;save.disabled=true;save.textContent='Saving…';try{const r=await accountRequest('/api/profile',{method:'PATCH',body:JSON.stringify({name:name.value.trim(),...(dirty?{photo:chosen}:{})})});profileView(r.profile);document.getElementById('profile-save-message').textContent='Profile saved.'}catch(e){message(e.message,true)}finally{save.disabled=false;save.textContent='Save profile'}}}
+ const signout=()=>location.assign('/logout?return=account');$('profile-signout').onclick=signout;const head=$('profile-header-signout');if(head)head.onclick=signout;
+ const panel=document.createElement('section');panel.className='profile-panel profile-security';const copy=document.createElement('div'),heading=document.createElement('h2'),p=document.createElement('p');heading.textContent='Password settings';p.textContent='Set or reset your Softqira account password securely.';copy.append(heading,p);const reset=button('Reset password',async()=>{mode='reset';display()});reset.className='btn quiet';panel.append(copy,reset);$('profile-content').insertBefore(panel,$('profile-signout').closest('section'));
 }
 async function revokeBroker(){if(isBrandedAccount(location.origin))await accountRequest('/api/session/logout',{method:'POST',body:'{}'})}
 async function boot(){
@@ -74,7 +76,7 @@ async function logoutEverywhereHere(){
  title.textContent='Signing out';description.textContent='Ending your common Softqira session.';content.replaceChildren();
  await revokeBroker();const result=await auth.signOut();if(result.error)throw Error(result.error.message||'Could not end the central session.');
  const session=await auth.getSession();if(session.error)throw Error('Could not verify sign out. Please retry.');if(session.data?.user)throw Error('Central session is still active. Please retry.');
- const key=q.get('return');location.replace(accountReturn(key)||accountReturn('main'));
+ const key=q.get('return');location.replace(key==='account'?'https://accounts.softqira.com/':accountReturn(key)||accountReturn('main'));
 }
 if(location.pathname==='/logout'){logoutEverywhereHere().catch(e=>{title.textContent='Sign out incomplete';description.textContent=e.message;content.replaceChildren(button('Retry sign out',logoutEverywhereHere));});}
 else boot().catch(e=>{display();show(e.message||'Could not access account service.')});
