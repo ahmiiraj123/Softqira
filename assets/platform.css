@@ -183,3 +183,6 @@
 
 /* The mobile dock provides the account entry; keep desktop access. */
 @media screen and (max-width:900px){body:has(nav.mobile.sq-public-nav) header.top #account{display:none!important}}
+
+/* Non-blocking, equally weighted cookie consent controls. */
+.sq-cookie-banner{position:fixed;z-index:1900;right:24px;bottom:24px;width:min(460px,calc(100% - 32px));padding:18px;border-radius:20px;border:1px solid #3c4b67;background:#182338;color:#edf3ff;box-shadow:0 16px 48px #0009;max-height:70vh;overflow:auto}.sq-cookie-banner[hidden],.sq-cookie-banner [hidden]{display:none!important}.sq-cookie-banner h2{font-size:19px;margin:0 0 8px}.sq-cookie-banner p{font-size:13px;line-height:1.5;margin:8px 0}.sq-cookie-banner a{color:#72e8ff;text-decoration:underline}.sq-cookie-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sq-cookie-options button{min-height:44px;white-space:normal;text-align:center}.sq-cookie-options [data-cookie-manage]{grid-column:1/-1}.sq-cookie-banner [data-cookie-details]{padding:10px 0 0}.sq-cookie-toggle{display:flex;gap:10px;align-items:center;margin:12px 0}.sq-cookie-banner [data-cookie-status]:empty{display:none}@media(max-width:900px){.sq-cookie-banner{left:16px;right:16px;bottom:calc(100px + env(safe-area-inset-bottom,0px));width:auto;max-height:65vh}}
