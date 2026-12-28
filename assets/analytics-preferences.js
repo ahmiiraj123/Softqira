@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const ORIGIN='https://www.softqira.com',API='https://br-sweet-art-bhqxcw1e-platform.compute.c-10.eu-central-1.aws.neon.tech/api/analytics/config';
-const KEY='sq_web_analytics_choice_v1',paths=new Set(['/','/index.html','/about','/about.html','/portfolio','/portfolio.html','/apps','/apps.html','/tools','/tools/','/tools/index.html']);
+const KEY='sq_web_analytics_choice_v1',paths=new Set(['/','/index.html','/about','/about.html','/portfolio','/portfolio.html','/apps','/apps.html','/tools','/tools/','/tools/index.html','/products/table/','/products/chair/','/products/class/','/products/bite/','/products/health/','/products/hisab/','/products/circle/','/products/call/','/products/fit/','/products/qr/']);
 const privateSignals=()=>navigator.globalPrivacyControl===true||['1','yes'].includes(String(navigator.doNotTrack||window.doNotTrack||'').toLowerCase());
 function savedChoice(){try{const c=localStorage.getItem(KEY);return ['allow','deny'].includes(c)?c:null}catch{return null}}
 function choice(){return savedChoice()==='allow'&&!privateSignals()}

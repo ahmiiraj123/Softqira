@@ -77,7 +77,7 @@ function publicNavRoute(pathname,hash,origin){
  if(origin==='https://tools.softqira.com')return 'tools';
  if(path==='/'||path==='/index.html')return 'home';
  if(/^\/tools(?:\/|$)/.test(path)||/^\/reel(?:\/|$)/.test(path))return 'tools';
- if(/^\/apps(?:\.html)?$/.test(path))return 'apps';
+ if(/^\/apps(?:\.html)?$/.test(path)||/^\/products(?:\/|$)/.test(path))return 'apps';
  if(/^\/about(?:\.html)?$/.test(path))return 'about';
  if(/^\/profile(?:\.html)?$/.test(path))return 'profile';
  if(/^\/portfolio(?:\.html)?$/.test(path))return 'portfolio';

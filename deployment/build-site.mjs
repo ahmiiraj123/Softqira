@@ -1,5 +1,6 @@
 import {sharedFaviconHTML,usesSharedBrand} from '../shared/branding/favicon.mjs';
 import {discoverApps} from './app-directory.mjs';
+import {products,productRoute,productHTML} from './product-catalog.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 export const safeName = /^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
@@ -15,7 +16,9 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug))
  await fs.mkdir(out,{recursive:true});for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','profile.html','privacy.html','sitemap.xml','robots.txt'])await copyFile(path.join(root,name),path.join(out,name));
  await copyTree(path.join(root,'assets'),path.join(out,'assets'));await copyTree(path.join(root,'tools'),path.join(out,'tools')); // canonical source for all tools
  for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','profile.html','privacy.html','sitemap.xml','robots.txt'])await copyFile(path.join(root,name),path.join(out,name));
- await fs.writeFile(path.join(out,'app-directory.json'),JSON.stringify(await discoverApps(root)));
+ const apps=await discoverApps(root);await fs.writeFile(path.join(out,'app-directory.json'),JSON.stringify(apps));
+ const marketing=apps.filter(a=>products[a.slug]);const template=await fs.readFile(path.join(out,'apps.html'),'utf8');for(const a of marketing){const product=products[a.slug],folder=path.join(out,'products',product.key);await fs.mkdir(folder,{recursive:true});await fs.writeFile(path.join(folder,'index.html'),productHTML(a.slug,product,template))}
+ if(marketing.length){const sitemap=await fs.readFile(path.join(out,'sitemap.xml'),'utf8');await fs.writeFile(path.join(out,'sitemap.xml'),sitemap.replace('</urlset>',marketing.map(a=>'  <url><loc>https://www.softqira.com'+productRoute(products[a.slug])+'</loc></url>').join('\n')+'\n</urlset>'));const links=marketing.map(a=>'<li><a href="'+a.info+'">'+a.name+'</a></li>').join('');await fs.writeFile(path.join(out,'apps.html'),template.replace('<footer>','<section class="card"><h2>Explore our products</h2><ul>'+links+'</ul></section><footer>'))}
  await fs.writeFile(path.join(out,'_redirects'),'/admin.html https://admin.softqira.com/ 302\n/admin https://admin.softqira.com/ 302\n/hisab https://hisab.softqira.com/ 302\n/hisab/* https://hisab.softqira.com/:splat 302\n/reel /tools/reel/ 302\n/reel/* /tools/reel/:splat 302\n');
  }else{if(!(await fs.stat(path.join(source,'index.html'))).isFile())throw Error('Website must contain index.html');await fs.mkdir(out,{recursive:true});await copyTree(source,out);if(['qrcode','hisab'].includes(slug)){await copyFile(path.join(source,'sitemap.xml'),path.join(out,'sitemap.xml'));}}
  if(['admin','tools','main'].includes(slug)){await copyFile(path.join(root,'shared','auth','platform.js'),path.join(out,'assets','platform.js'));for(const f of ['platform.css','gate.css'])await copyFile(path.join(root,'shared','branding',f),path.join(out,'assets',f));}

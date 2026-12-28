@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildSite} from './build-site.mjs';
+import {products,productRoute} from './product-catalog.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const origin='https://www.softqira.com';
@@ -17,6 +18,7 @@ const canonicalRoutes=new Map([
  ['tools/index.html','/tools/'],
  ['tools/reel/index.html','/tools/reel/'],
 ]);
+for(const p of Object.values(products))canonicalRoutes.set('products/'+p.key+'/index.html',productRoute(p));
 const attr=(html,key,value)=>Array.from(html.matchAll(/<meta\b[^>]*>/gi)).filter(([tag])=>tag.includes(`${key}="${value}"`));
 const content=tag=>tag.match(/content="([^"]*)"/i)?.[1];
 
