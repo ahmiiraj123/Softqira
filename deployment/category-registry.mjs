@@ -39,7 +39,7 @@ export async function discoverCategories(root){
    if(!published(data)||!await realFile(path.join(item,'index.html')))continue;
    items.push(meta(data,id,'/'+slug+'/'+id+'/'));
   }
-  if(items.length)found.push({...meta(v,slug,'/'+slug+'/'),icon:Object.hasOwn(icons,v.icon)?v.icon:iconFor(slug),button:clean(v.button,80)||'Browse '+(clean(v.name,100)||title(slug)),itemLabel:clean(v.itemLabel,40)||(slug==='games'?'Game':'Item'),items});
+  found.push({...meta(v,slug,'/'+slug+'/'),icon:Object.hasOwn(icons,v.icon)?v.icon:iconFor(slug),button:clean(v.button,80)||'Browse '+(clean(v.name,100)||title(slug)),itemLabel:clean(v.itemLabel,40)||(slug==='games'?'Game':'Item'),items});
  }
  return found;
 }
@@ -52,7 +52,7 @@ export async function registeredBuiltins(root){
  }));
 }
 export function categoryCard(c){return '<article class="card"><div class="iconbox" aria-hidden="true">'+icon(c.icon)+'</div><h3>'+esc(c.name)+'</h3><p>'+esc(c.description)+'</p><a class="btn '+(c.slug==='portfolio'?'quiet':'primary')+'" href="'+esc(c.href)+'">'+esc(c.button)+' →</a></article>'}
-export function itemCards(c){return '<section class="grid" aria-label="'+esc(c.name)+'">'+c.items.map(i=>'<article class="card"><h2>'+esc(i.name)+'</h2><p>'+esc(i.description)+'</p><a class="btn primary" href="'+esc(i.href)+'">Open '+esc(i.name)+' →</a></article>').join('')+'</section>'}
+export function itemCards(c){if(!c.items.length)return '<section class="card" aria-label="'+esc(c.name)+'"><p>There is nothing in this category yet.</p></section>';return '<section class="grid" aria-label="'+esc(c.name)+'">'+c.items.map(i=>'<article class="card"><h2>'+esc(i.name)+'</h2><p>'+esc(i.description)+'</p><a class="btn primary" href="'+esc(i.href)+'">Open '+esc(i.name)+' →</a></article>').join('')+'</section>'}
 export function defaultCategoryHTML(c){return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(c.name)+' | Softqira</title><link rel="stylesheet" href="/assets/platform.css?v=brand3"><script defer src="/assets/analytics-preferences.js?v=2"></script></head><body><header class="top"><div class="shell"><a class="brand" href="/">SOFTQIRA</a><a class="btn quiet" href="/">Home</a></div></header><main class="shell"><section class="section-head"><div><h1>'+esc(c.name)+'</h1><p class="subtitle">'+esc(c.description)+'</p></div></section><!-- sq-category-items --><footer><a href="/privacy">Privacy Policy</a><a href="/privacy#analytics-preferences" data-cookie-settings>Cookie settings</a></footer></main></body></html>'}
 export function renderCategoryCards(html,categories){
  const marker='aria-label="Explore Softqira">';
