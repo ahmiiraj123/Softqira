@@ -1,8 +1,10 @@
 import {createAuthClient} from '@neon/auth';
 import originalProfile from '../profile.html';
 import {profileMarkup} from './profile-template.mjs';
+import {applyAccountBrand,loadAccountBrand} from './brand-client.mjs';
 import {accountReturn,isBrandedAccount,profilePhoto,accountRequest,establishCentralSession,imageFile} from './profile-client.mjs';
 const auth=createAuthClient(__AUTH_ISSUER__);
+void loadAccountBrand();
 const q=new URLSearchParams(location.search),oauth=q.has('client_id')&&q.has('redirect_uri'),consent=location.pathname==='/consent';
 const title=document.getElementById('title'),description=document.getElementById('description'),content=document.getElementById('content'),status=document.getElementById('status');
 let mode='signin',pendingEmail='';
@@ -46,7 +48,7 @@ function display(){document.getElementById('account-profile-shell')?.remove();do
 function link(label,url){const a=document.createElement('a');a.className='app-link secondary';a.href=url;a.textContent=label;return a}
 function profileView(profile){
  document.getElementById('account-profile-shell')?.remove();document.body.classList.add('account-profile-view','profile-page');document.getElementById('account-login').hidden=true;document.getElementById('original-profile-css').media='all';
- const shell=document.createElement('div');shell.id='account-profile-shell';shell.innerHTML=profileMarkup(originalProfile);document.body.append(shell);const $=id=>document.getElementById(id);
+ const shell=document.createElement('div');shell.id='account-profile-shell';shell.innerHTML=profileMarkup(originalProfile);document.body.append(shell);applyAccountBrand(shell);const $=id=>document.getElementById(id);
  for(const id of ['profile-loading','profile-signedout','profile-failure'])$(id).hidden=true;$('profile-content').hidden=false;
  for(const a of shell.querySelectorAll('nav.mobile.sq-public-nav a[data-site-nav]')){const text=Array.from(a.childNodes).filter(n=>n.nodeType===3);const label=text.map(n=>n.textContent).join('').trim();for(const n of text)n.remove();const span=document.createElement('span');span.className='sq-dock-label';span.textContent=label;span.setAttribute('aria-hidden','true');a.setAttribute('aria-label',label);a.append(span)}
  const name=$('profile-name'),avatar=$('profile-avatar'),save=$('profile-save'),remove=$('profile-remove-photo'),file=$('profile-photo'),msg=$('profile-save-message');let chosen=profilePhoto(profile.photo),dirty=false,processing=false;
