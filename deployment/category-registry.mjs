@@ -58,5 +58,17 @@ export function renderCategoryCards(html,categories){
  const marker='aria-label="Explore Softqira">';
  const start=html.indexOf(marker),end=html.indexOf('</section>',start);
  if(start<0||end<0)return html; // Legacy minimal build fixtures.
- return html.slice(0,start+marker.length)+categories.map(categoryCard).join('')+html.slice(end);
+ return html.slice(0,start+marker.length)+categories.slice(0,4).map(categoryCard).join('')+html.slice(end,end+10)+'<p class="category-view-all"><a class="btn quiet" href="/categories/">View All Categories →</a></p>'+html.slice(end+10);
+}
+
+export const categoryPageSize=12;
+const directoryHref=page=>page===1?'/categories/':'/categories/page/'+page+'/';
+export function categoryDirectoryHTML(categories,page,sharedHeader){
+ const pages=Math.max(1,Math.ceil(categories.length/categoryPageSize)),start=(page-1)*categoryPageSize;
+ if(!Number.isInteger(page)||page<1||page>pages)throw Error('Invalid category page');
+ const header=sharedHeader.match(/<header\b[\s\S]*?<\/header>/i)?.[0],dock=sharedHeader.match(/<nav\b[^>]*aria-label="Mobile navigation"[\s\S]*?<\/nav>/i)?.[0];
+ if(!header||!dock)throw Error('Invalid shared header');
+ const button=(n,label)=>'<a class="btn quiet" href="'+directoryHref(n)+'">'+label+'</a>';
+ const pagination='<nav aria-label="Category pagination" class="category-pagination">'+(page>1?button(page-1,'← Previous'):'')+'<span aria-current="page">Page '+page+' of '+pages+'</span>'+(page<pages?button(page+1,'Next →'):'')+'</nav>';
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>All Categories'+(page>1?' – Page '+page:'')+' | Softqira</title><link rel="canonical" href="https://www.softqira.com'+directoryHref(page)+'"><link rel="stylesheet" href="/assets/platform.css?v=header1"><style>.category-pagination{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin:32px 0}.category-pagination span{font-weight:600}</style><script defer src="/assets/analytics-preferences.js?v=2"></script><script defer src="/assets/platform.js?v=header1"></script></head><body>'+header+'<main class="shell"><section class="section-head"><div><h1>All Categories</h1><p class="subtitle">Explore '+categories.length+' categories on Softqira.</p></div><a class="btn quiet" href="/">← Home</a></section><section class="grid" aria-label="All categories">'+categories.slice(start,start+categoryPageSize).map(categoryCard).join('')+'</section>'+pagination+'<footer><a href="/privacy">Privacy Policy</a><a href="/privacy#analytics-preferences" data-cookie-settings>Cookie settings</a></footer></main>'+dock+'</body></html>';
 }

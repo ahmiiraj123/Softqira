@@ -2,7 +2,7 @@ import {sharedFaviconHTML,usesSharedBrand} from '../shared/branding/favicon.mjs'
 import {renderPublicHeader} from '../shared/components/public-header.mjs';
 import {subdomainSources} from './subdomain-root.mjs';
 import {discoverApps} from './app-directory.mjs';
-import {discoverCategories,registeredBuiltins,renderCategoryCards,itemCards,defaultCategoryHTML} from './category-registry.mjs';
+import {discoverCategories,registeredBuiltins,renderCategoryCards,itemCards,defaultCategoryHTML,categoryPageSize,categoryDirectoryHTML} from './category-registry.mjs';
 import {products,productRoute,productHTML} from './product-catalog.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -45,7 +45,14 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug))
   for(const item of category.items)await copyTree(path.join(src,item.slug),path.join(dest,item.slug));
  }
  const home=path.join(out,'index.html');
- await fs.writeFile(home,renderCategoryCards(await fs.readFile(home,'utf8'),[...await registeredBuiltins(root),...categories]));
+ const allCategories=[...await registeredBuiltins(root),...categories];
+ await fs.writeFile(home,renderCategoryCards(await fs.readFile(home,'utf8'),allCategories));
+ const sharedHeader=await fs.readFile(new URL('../shared/components/header.html',import.meta.url),'utf8');
+ for(let page=1;page<=Math.max(1,Math.ceil(allCategories.length/categoryPageSize));page++){
+  const dest=page===1?path.join(out,'categories'):path.join(out,'categories','page',String(page));
+  await fs.mkdir(dest,{recursive:true});
+  await fs.writeFile(path.join(dest,'index.html'),categoryDirectoryHTML(allCategories,page,sharedHeader));
+ }
  const apps=await discoverApps(root);const qr={slug:'qrcode',name:products.qrcode.name,category:'QR & documents',description:products.qrcode.description,url:'https://www.softqira.com/tools/qr/',former:products.qrcode.former,info:productRoute(products.qrcode)};const hasQr=await fs.stat(path.join(out,'tools/qrcode/index.html')).then(x=>x.isFile()).catch(()=>false);if(hasQr){await copyTree(path.join(out,'tools/qrcode'),path.join(out,'tools/qr'));await fs.rm(path.join(out,'tools/qrcode'),{recursive:true,force:true});}await fs.writeFile(path.join(out,'app-directory.json'),JSON.stringify(apps));await fs.writeFile(path.join(out,'hosted-tool-directory.json'),JSON.stringify(hasQr?[qr]:[]));
  const marketing=[...apps,...(hasQr?[qr]:[])].filter(a=>products[a.slug]);const template=await fs.readFile(path.join(out,'apps.html'),'utf8');for(const a of marketing){const product=products[a.slug],folder=path.join(out,'products',product.key);await fs.mkdir(folder,{recursive:true});await fs.writeFile(path.join(folder,'index.html'),productHTML(a.slug,product,template))}
  if(marketing.length){const sitemap=await fs.readFile(path.join(out,'sitemap.xml'),'utf8');await fs.writeFile(path.join(out,'sitemap.xml'),sitemap.replace('</urlset>',marketing.map(a=>'  <url><loc>https://www.softqira.com'+productRoute(products[a.slug])+'</loc></url>').join('\n')+(hasQr?'\n  <url><loc>https://www.softqira.com/tools/qr/</loc></url>':'')+'\n</urlset>'));const links=marketing.filter(a=>a.slug!=='qrcode').map(a=>'<li><a href="'+a.info+'">'+a.name+'</a></li>').join('');await fs.writeFile(path.join(out,'apps.html'),template.replace('<footer>','<section class="card"><h2>Explore our products</h2><ul>'+links+'</ul></section><footer>'))}
