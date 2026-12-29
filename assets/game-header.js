@@ -9,8 +9,9 @@
   account.replaceChildren(make(p?name:'?',photo),label);account.href='https://accounts.softqira.com/'+(p?'profile':'');account.setAttribute('aria-label',p?'Open your Softqira profile':'Sign in to Softqira');
  }
  async function refresh(){
-  const bridge=window.SoftqiraSession;if(!bridge||running)return;running=true;
+  const games=location.origin==='https://games.softqira.com',bridge=window.SoftqiraSession;if((!games&&!bridge)||running)return;running=true;
   try{
+   if(games){const r=await fetch('https://accounts.softqira.com/api/game-profile',{credentials:'include',mode:'cors',cache:'no-store',signal:AbortSignal.timeout(12000)});if(r.status===401){render(null);return}if(!r.ok)return;const data=await r.json();if(typeof data.profile?.name==='string')render(data.profile);return}
    let proof=await bridge.grant();if(!proof){render(null);return}
    const get=t=>fetch(bridge.gateway+'/api/profile',{headers:{Authorization:'Bearer '+t},cache:'no-store',signal:AbortSignal.timeout(12000)});
    let r=await get(proof);

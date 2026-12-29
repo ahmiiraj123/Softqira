@@ -1,5 +1,5 @@
 import {createHash,randomBytes} from 'node:crypto';
-const HOST='https://accounts.softqira.com';
+const HOST='https://accounts.softqira.com',GAMES='https://games.softqira.com';
 const APPS=new Map([['https://www.softqira.com','main'],['https://softqira.com','main'],['https://admin.softqira.com','admin'],['https://tools.softqira.com','tools'],['https://hisab.softqira.com','hisab'],['https://kamyti.softqira.com','kamyti']]);
 const FAVORITE_ORIGINS=new Set(['https://www.softqira.com','https://softqira.com','https://tools.softqira.com']);
 const validFavorite=p=>p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).length===3&&Object.keys(p).every(k=>['kind','itemId','saved'].includes(k))&&['app','tool'].includes(p.kind)&&typeof p.itemId==='string'&&/^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$/.test(p.itemId)&&typeof p.saved==='boolean';
@@ -19,6 +19,12 @@ export function createAccountApi({store,verify,issuer}){return async request=>{
  const reply=(status,data,extra={})=>new Response(JSON.stringify(data),{status,headers:{...headers,...extra}});
  const unauthorized=()=>reply(401,{error:'Sign in to your Softqira account.'});const denied=()=>reply(403,{error:'Origin is not allowed.'});
  if(u.origin!==HOST)return denied();
+ if(path==='/api/game-profile'){
+  if(origin!==GAMES||!['GET','OPTIONS'].includes(method))return denied();
+  Object.assign(headers,{'access-control-allow-origin':GAMES,'access-control-allow-credentials':'true','access-control-allow-methods':'GET, OPTIONS'});
+  if(method==='OPTIONS')return new Response(null,{status:204,headers});
+  const key=cookie(request);try{const session=key?await store.getCookie(hash(key)):null;if(!session)return unauthorized();const p=await store.getGameProfile(session.subject);return p?reply(200,{profile:{name:p.name,photo:p.photo||null}}):unauthorized()}catch{return reply(503,{error:'Account service unavailable. Please try again.'})}
+ }
  if(path==='/api/favorites'&&!FAVORITE_ORIGINS.has(origin))return denied();
  if(method==='OPTIONS')return (cross&&['/api/session','/api/session/proof'].includes(path)||path==='/api/favorites'&&FAVORITE_ORIGINS.has(origin))?new Response(null,{status:204,headers}):denied();
  if(origin&&origin!==HOST&&!cross)return denied();
