@@ -42,7 +42,7 @@ test('authenticated shared profile fetch and mutation keep bearer auth, photo an
   assert.equal(S.profile.name,'Ada Updated');
   assert.equal(requests.find(r=>r.opts.method==='PATCH').opts.headers.get('Authorization'),'Bearer test-session');
   await S.openProfile();
-  assert.equal(loc.next,'https://accounts.softqira.com/');
+  assert.equal(loc.next,'https://accounts.softqira.com/profile');
 });
 test('untrusted profile-photo URL is never rendered',async()=>{
  const {S,account}=await setup();await S.check();
@@ -55,3 +55,5 @@ test('public catalog and appearance requests omit unnecessary auth and JSON head
  for(const r of requests.slice(0,3)){assert.equal(r.opts.headers.has('Authorization'),false);assert.equal(r.opts.headers.has('Content-Type'),false)}
  assert.equal(requests[3].opts.headers.get('Authorization'),'Bearer test-session');
 });
+
+test('signed-out account button uses the normal Accounts sign-in entrance',async()=>{const {S,loc}=await setup();await S.openProfile();assert.equal(loc.next,'https://accounts.softqira.com/');});

@@ -20,7 +20,31 @@ function field(form,label,name,type='text',autocomplete='off'){
  const l=document.createElement('label');l.textContent=label;
  const i=document.createElement('input');i.name=name;i.type=type;i.autocomplete=autocomplete;i.required=true;if(type==='email')i.maxLength=254;if(type==='password')i.maxLength=128;if(name==='otp'){i.inputMode='numeric';i.maxLength=6;i.pattern='[0-9]{6}'};l.append(i);form.append(l);return i;
 }
-function display(){document.getElementById('account-profile-shell')?.remove();document.body.classList.remove('account-profile-view','profile-page');document.getElementById('account-login').hidden=false;document.getElementById('original-profile-css').media='not all';content.replaceChildren();const titles={signup:'Create your account',verify:'Verify your email',signin:'Welcome back',code:'Sign in with email code',otp:'Enter your sign-in code',reset:'Set or reset password','reset-code':'Choose a new password'};title.textContent=titles[mode]||titles.signin;description.textContent=codeMode()?'Enter the six-digit code sent to your email.':'One verified account for your Softqira apps.';
+function beginBootstrap(heading='Checking your account…',message='Connecting securely to your Softqira account.'){
+ document.getElementById('account-profile-shell')?.remove();
+ document.body.classList.remove('account-profile-view','profile-page');
+ document.getElementById('account-login').hidden=true;
+ document.getElementById('original-profile-css').media='not all';
+ document.getElementById('account-bootstrap').hidden=false;
+ document.getElementById('account-bootstrap-title').textContent=heading;
+ document.getElementById('account-bootstrap-message').textContent=message;
+ document.getElementById('account-bootstrap-grid').hidden=false;
+ const retry=document.getElementById('account-bootstrap-retry');retry.hidden=true;retry.onclick=null;
+}
+function showBootstrapError(_error,retryAction,heading='Could not check your account'){
+ beginBootstrap(heading,'Your account may still be signed in. Please try again.');
+ document.getElementById('account-bootstrap-grid').hidden=true;
+ const retry=document.getElementById('account-bootstrap-retry');
+ retry.hidden=false;retry.onclick=()=>{retry.hidden=true;void retryAction()};
+}
+function showLoginShell(){
+ document.getElementById('account-profile-shell')?.remove();
+ document.body.classList.remove('account-profile-view','profile-page');
+ document.getElementById('original-profile-css').media='not all';
+ document.getElementById('account-bootstrap').hidden=true;
+ document.getElementById('account-login').hidden=false;
+}
+function display(){showLoginShell();content.replaceChildren();const titles={signup:'Create your account',verify:'Verify your email',signin:'Welcome back',code:'Sign in with email code',otp:'Enter your sign-in code',reset:'Set or reset password','reset-code':'Choose a new password'};title.textContent=titles[mode]||titles.signin;description.textContent=codeMode()?'Enter the six-digit code sent to your email.':'One verified account for your Softqira apps.';
  const form=document.createElement('form');
  if(mode==='signup')field(form,'Name','name','text','name');
  if(!codeMode())field(form,'Email','email','email','email');
@@ -63,7 +87,7 @@ function profileStylesReady(){
 }
 async function profileView(profile){
  await profileStylesReady();
- document.getElementById('account-profile-shell')?.remove();document.body.classList.add('account-profile-view','profile-page');document.getElementById('account-login').hidden=true;document.getElementById('original-profile-css').media='all';
+ document.getElementById('account-profile-shell')?.remove();document.body.classList.add('account-profile-view','profile-page');document.getElementById('account-login').hidden=true;document.getElementById('original-profile-css').media='all';document.getElementById('account-bootstrap').hidden=true;
  const shell=document.createElement('div');shell.id='account-profile-shell';shell.innerHTML=profileMarkup(originalProfile,sharedHeader);document.body.append(shell);applyAccountBrand(shell);const $=id=>document.getElementById(id);
  for(const id of ['profile-loading','profile-signedout','profile-failure'])$(id).hidden=true;$('profile-content').hidden=false;
  for(const a of shell.querySelectorAll('nav.mobile.sq-public-nav a[data-site-nav]')){if(a.querySelector('.sq-dock-label'))continue;const text=Array.from(a.childNodes).filter(n=>n.nodeType===3);const label=text.map(n=>n.textContent).join('').trim();for(const n of text)n.remove();const span=document.createElement('span');span.className='sq-dock-label';span.textContent=label;span.setAttribute('aria-hidden','true');a.setAttribute('aria-label',label);a.append(span)}
@@ -78,17 +102,31 @@ async function profileView(profile){
  const panel=document.createElement('section');panel.className='profile-panel profile-security';const copy=document.createElement('div'),heading=document.createElement('h2'),p=document.createElement('p');heading.textContent='Password settings';p.textContent='Set or reset your Softqira account password securely.';copy.append(heading,p);const reset=button('Reset password',async()=>{mode='reset';display()});reset.className='btn quiet';panel.append(copy,reset);$('profile-content').insertBefore(panel,$('profile-signout').closest('section'));
 }
 async function revokeBroker(){if(isBrandedAccount(location.origin))await accountRequest('/api/session/logout',{method:'POST',body:'{}'})}
-async function boot(){
- const {data,error}=await auth.getSession();if(error||!data?.user||data.user.emailVerified!==true){display();return}
- if(isBrandedAccount(location.origin))await establishCentralSession(data);
- if(consent&&q.has('client_id')){
-   const {data:client,error:e}=await auth.oauth2.publicClient({query:{client_id:q.get('client_id')}});if(e||!client)throw Error('This sign-in request is invalid or expired.');
-   title.textContent='Continue to '+(client.clientName||client.name||'Softqira app');description.textContent='The requested app will receive your verified account identity, not your password or other app records.';content.replaceChildren();
-   content.append(button('Allow access',async()=>{const {error}=await auth.oauth2.consent({accept:true});if(error)throw Error(error.message)},''),button('Deny',async()=>{const {error}=await auth.oauth2.consent({accept:false});if(error)throw Error(error.message)}));return;
- }
- if(oauth){const {error}=await auth.oauth2.continue({selected:true});if(error)throw Error('This login request expired. Go back to the app and try again.');return;}
- if(isBrandedAccount(location.origin)){const target=accountReturn(q.get('return'));if(target){location.replace(target);return}const r=await accountRequest('/api/profile');await profileView(r.profile);return}
- location.replace('https://accounts.softqira.com/');
+async function boot({preferExisting=false}={}){
+ if(boot.inFlight)return;boot.inFlight=true;
+ beginBootstrap();
+ try{
+  // A profile link from an already authenticated app can reuse the existing HttpOnly
+  // broker cookie. /api/profile verifies the live provider session on the server.
+  // Never shortcut provider verification after explicit sign-in or during OAuth/return.
+  if(preferExisting&&isBrandedAccount(location.origin)&&location.pathname==='/profile'&&!oauth&&!consent&&!q.has('return')){
+   try{const r=await accountRequest('/api/profile',{signal:AbortSignal.timeout(12000)});if(!r.profile)throw Error('Profile unavailable');await profileView(r.profile);return}
+   catch(e){if(e.status!==401)throw e}
+  }
+  const {data,error}=await auth.getSession();
+  if(error&&!(Number(error.status??error.statusCode)===401&&!data?.user))throw Error('Could not check your account session.');
+  if(!data?.user||data.user.emailVerified!==true){mode='signin';display();return}
+  if(isBrandedAccount(location.origin))await establishCentralSession(data);
+  if(consent&&q.has('client_id')){
+    const {data:client,error:e}=await auth.oauth2.publicClient({query:{client_id:q.get('client_id')}});if(e||!client)throw Error('This sign-in request is invalid or expired.');
+    showLoginShell();title.textContent='Continue to '+(client.clientName||client.name||'Softqira app');description.textContent='The requested app will receive your verified account identity, not your password or other app records.';content.replaceChildren();
+    content.append(button('Allow access',async()=>{const {error}=await auth.oauth2.consent({accept:true});if(error)throw Error(error.message)},''),button('Deny',async()=>{const {error}=await auth.oauth2.consent({accept:false});if(error)throw Error(error.message)}));return;
+  }
+  if(oauth){const {error}=await auth.oauth2.continue({selected:true});if(error)throw Error('This login request expired. Go back to the app and try again.');return;}
+  if(isBrandedAccount(location.origin)){const target=accountReturn(q.get('return'));if(target){location.replace(target);return}const r=await accountRequest('/api/profile');await profileView(r.profile);return}
+  location.replace('https://accounts.softqira.com/');
+ }catch(e){showBootstrapError(e,()=>boot({preferExisting}));}
+ finally{boot.inFlight=false;}
 }
 async function logoutEverywhereHere(){
  title.textContent='Signing out';description.textContent='Ending your common Softqira session.';content.replaceChildren();
@@ -96,5 +134,9 @@ async function logoutEverywhereHere(){
  const session=await auth.getSession();if(session.error)throw Error('Could not verify sign out. Please retry.');if(session.data?.user)throw Error('Central session is still active. Please retry.');
  const key=q.get('return');location.replace(key==='account'?'https://accounts.softqira.com/':accountReturn(key)||accountReturn('main'));
 }
-if(location.pathname==='/logout'){logoutEverywhereHere().catch(e=>{title.textContent='Sign out incomplete';description.textContent=e.message;content.replaceChildren(button('Retry sign out',logoutEverywhereHere));});}
-else boot().catch(e=>{display();show(e.message||'Could not access account service.')});
+async function runLogout(){
+ beginBootstrap('Signing out…','Ending your common Softqira session.');
+ try{await logoutEverywhereHere()}catch(e){showBootstrapError(e,runLogout,'Sign out incomplete');}
+}
+if(location.pathname==='/logout')void runLogout();
+else void boot({preferExisting:true});

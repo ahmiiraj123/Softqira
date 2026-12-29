@@ -15,3 +15,38 @@
 @media(max-width:850px){#account-login{max-width:540px;padding:20px;justify-content:flex-start}.account-layout{grid-template-columns:minmax(0,1fr);gap:12px}.account-intro{display:none}.account-header{margin-bottom:16px}.account-header .brand img{max-height:44px}.account-header .brand{font-size:13px;gap:8px}.account-home{font-size:12px}#account-login .card{padding:26px}.account-footer{margin-top:22px}}
 @media(max-width:370px){#account-login{padding:14px}#account-login .card{padding:21px}.account-header .brand{gap:5px}.account-home{font-size:11px}}
 @media(prefers-reduced-motion:reduce){#account-login *{animation:none!important;transition:none!important}}
+
+/* A neutral full-width loading surface, matching the profile's first-paint dimensions.
+   Never render authentication controls until the provider confirms they are needed. */
+#account-bootstrap[hidden],#account-bootstrap [hidden]{display:none!important}
+#account-bootstrap{min-height:100svh}
+.account-bootstrap-bar{border-bottom:1px solid var(--line);background:var(--bg)}
+.account-bootstrap-bar-inner{min-height:75px;max-width:1440px;margin:auto;padding-inline:clamp(28px,3vw,48px);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.account-bootstrap-bar .brand{display:flex;gap:10px;align-items:center;min-width:0;overflow:hidden;text-decoration:none;color:var(--text);font:800 15px/1.55 Manrope,system-ui,sans-serif;letter-spacing:.09em;white-space:nowrap}
+.account-bootstrap-bar .sq-brand-image{width:auto;height:min(var(--sq-logo-height,60px),60px);max-width:min(var(--sq-logo-width,180px),calc(100% - 78px));object-fit:contain;flex:none}
+.account-bootstrap-bar .sq-brand-name{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.account-bootstrap-meta{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--muted);flex:none}
+.account-bootstrap-main{width:100%;max-width:1240px;margin-inline:auto;padding:48px clamp(28px,3vw,48px) 34px}
+.account-bootstrap-heading{margin-bottom:30px}
+.account-bootstrap-heading .eyebrow{color:var(--cyan);letter-spacing:.12em;font-size:11px;font-weight:800;margin:0}
+.account-bootstrap-heading h1{font-size:clamp(2rem,4vw,2.7rem);margin:6px 0 5px;letter-spacing:-.04em;line-height:1.16}
+.account-bootstrap-heading p{color:var(--muted);margin:0;line-height:1.55}
+.account-bootstrap-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:22px;align-items:stretch}
+.account-bootstrap-panel{min-width:0;border:1px solid var(--line);border-radius:21px;background:var(--surface);overflow:hidden}
+.account-bootstrap-identity{display:flex;gap:23px;padding:32px;align-items:center;background:linear-gradient(135deg,#24384d,#242140 75%);border-bottom:1px solid var(--line)}
+.account-bootstrap-avatar{width:104px;height:104px;flex:none;border-radius:50%;background:#42536b;opacity:.65}
+.account-bootstrap-lines{display:grid;gap:15px;flex:1;min-width:0}
+.account-bootstrap-lines>span{height:17px;border-radius:8px;background:#34445c;width:100%;opacity:.6}
+.account-bootstrap-lines>span:nth-child(2){width:68%}
+.account-bootstrap-lines>span:nth-child(3){width:42%}
+.account-bootstrap-fields,.account-bootstrap-details,.account-bootstrap-small{padding:28px}
+.account-bootstrap-fields{min-height:154px}.account-bootstrap-details{align-content:center}
+.account-bootstrap-small{min-height:108px}
+.account-bootstrap-grid:not([hidden]) .account-bootstrap-lines>span,.account-bootstrap-grid:not([hidden]) .account-bootstrap-avatar{animation:account-placeholder-pulse 1.8s ease-in-out infinite alternate}
+@keyframes account-placeholder-pulse{to{opacity:.35}}
+.account-bootstrap-retry{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 24px;border:0;border-radius:12px;background:var(--grad);color:#0b1122;font:800 15px/1.4 Manrope,system-ui,sans-serif;cursor:pointer}
+.account-bootstrap-retry:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+@media(max-width:1099px){.account-bootstrap-main{max-width:850px;padding-top:34px}.account-bootstrap-grid{grid-template-columns:minmax(0,1fr);gap:15px}.account-bootstrap-heading{margin-bottom:23px}}
+@media(max-width:900px){.account-bootstrap-bar-inner{min-height:64px;padding-inline:18px}.account-bootstrap-bar .brand{font-size:13px}.account-bootstrap-bar .sq-brand-image{height:min(var(--sq-logo-height,60px),40px);max-width:min(var(--sq-logo-width,180px),100px)}.account-bootstrap-main{padding-inline:18px}.account-bootstrap-meta{display:none}}
+@media(max-width:600px){.account-bootstrap-main{padding-top:23px}.account-bootstrap-identity{padding:20px 16px;gap:15px}.account-bootstrap-avatar{width:74px;height:74px}.account-bootstrap-fields,.account-bootstrap-details,.account-bootstrap-small{padding:17px}}
+@media(prefers-reduced-motion:reduce){.account-bootstrap-grid .account-bootstrap-lines>span,.account-bootstrap-grid .account-bootstrap-avatar{animation:none!important}}
