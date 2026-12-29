@@ -2,7 +2,7 @@ name: Publish Softqira subdomains
 on:
   push:
     branches: [main]
-    paths: ['subdomains/**', 'tools/**', 'reel/**', 'deployment/**', '.github/workflows/publish-subdomains.yml']
+    paths: ['subdomains/**', 'tools/**', 'deployment/**', '.github/workflows/publish-subdomains.yml']
   workflow_dispatch:
 permissions:
   contents: read

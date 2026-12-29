@@ -1,5 +1,5 @@
 import {githubPublisherClaims} from './github-publisher.mjs';
-import {validateManifest} from './deployment/publisher-manifest.mjs';
+import {validateManifest,reelMaker,reelListings} from './deployment/publisher-manifest.mjs';
 import {discoverMonorepo,prepareFolderHosting} from './monorepo.mjs';
 import {appSlug,provision,cloudflareClient,effectiveDeployment} from './provision.mjs';
 import {startAuthorization,finishAuthorization,findLink,issueLinkGrant,consumeLinkGrant,linkVerified} from './identity.mjs';
@@ -42,17 +42,17 @@ const projects=[
 {id:'blood-link',name:'Blood Link',stage:'In development'}
 ];
 function decode(s){return s.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>')}
-let cachedReels=[{name:'Founder intro',path:'reel/intro.html',id:'intro'}];
-let cachedTools=[{id:'reel',name:'Reel Maker',description:'Create a personalised short intro video in your browser.',category:'Video & creative',path:'reel/index.html'}],cacheTime=0,refreshing=null;
+let cachedReels=reelListings([]);
+let cachedTools=[reelMaker],cacheTime=0,refreshing=null;
 async function discover(){
  if(Date.now()-cacheTime<300000)return cachedTools;
  if(refreshing)return refreshing;
  refreshing=(async()=>{try{
  const stored=await q('SELECT manifest,commit_sha FROM sq_verified_publish_manifest WHERE id=1');if(stored.rows[0]){const m=validateManifest(stored.rows[0].manifest,stored.rows[0].commit_sha);cachedTools=m.tools;cachedReels=m.reels;cacheTime=Date.now();return cachedTools;}
  const resp=await fetch('https://api.github.com/repos/ahmiiraj123/Softqira/git/trees/main?recursive=1',{headers:{'User-Agent':'Softqira catalog','Accept':'application/vnd.github+json'},signal:AbortSignal.timeout(7000)});if(!resp.ok)throw Error('GitHub catalog unavailable');
- const tree=await resp.json();cachedReels=[{name:'Founder intro',path:'reel/intro.html',id:'intro'},...tree.tree.filter(t=>t.type==='blob'&&/^reel\/templates\/[a-z0-9_-]+\.html$/i.test(t.path)).map(t=>({name:t.path.split('/').pop().replace(/\.html$/,'').replace(/[-_]/g,' '),path:t.path,id:t.path.split('/').pop().replace(/\.html$/,'')}))];let candidates=tree.tree.filter(t=>t.type==='blob'&&( /^tools\/[a-zA-Z0-9_-]+(?:\.html|\/index\.html)$/.test(t.path)||/^subdomains\/tools\/[a-zA-Z0-9_-]+(?:\.html|\/index\.html)$/.test(t.path))&&!/(?:\/_|\/(?:index|admin|login|settings|portfolio|about|reel)\.html$)/.test(t.path));const byRoute=new Map();for(const t of candidates){const normalized=t.path.replace(/^subdomains\/tools\//,'tools/');if(!byRoute.has(normalized)||t.path.startsWith('subdomains/'))byRoute.set(normalized,{...t,normalized})}let list=[...byRoute.values()].slice(0,100);
+ const tree=await resp.json();cachedReels=reelListings(tree.tree.filter(t=>t.type==='blob').map(t=>t.path));let candidates=tree.tree.filter(t=>t.type==='blob'&&( /^tools\/[a-zA-Z0-9_-]+(?:\.html|\/index\.html)$/.test(t.path)||/^subdomains\/tools\/[a-zA-Z0-9_-]+(?:\.html|\/index\.html)$/.test(t.path))&&!/(?:\/_|\/(?:index|admin|login|settings|portfolio|about|reel)\.html$)/.test(t.path));const byRoute=new Map();for(const t of candidates){const normalized=t.path.replace(/^subdomains\/tools\//,'tools/');if(!byRoute.has(normalized)||t.path.startsWith('subdomains/'))byRoute.set(normalized,{...t,normalized})}let list=[...byRoute.values()].filter(t=>t.normalized!=='tools/reel/index.html').slice(0,99);
  const extra=await Promise.all(list.map(async t=>{try{const resp=await fetch('https://raw.githubusercontent.com/ahmiiraj123/Softqira/main/'+t.path.split('/').map(encodeURIComponent).join('/'),{signal:AbortSignal.timeout(5000)});if(!resp.ok)return null;const src=(await resp.text()).slice(0,30000);const meta=n=>{const tag=src.match(new RegExp('<meta\\s+[^>]*name=["\\\']'+n+'["\\\'][^>]*>','i'))?.[0];return tag?.match(/content=["']([^"']*)["']/i)?.[1]};if(meta('softqira-tool')==='false')return null;return {id:slug(t.normalized.replace(/^tools\//,'').replace(/\/index\.html$|\.html$/,'')),name:decode(src.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]||t.path.split('/').pop().replace('.html','')),description:decode(meta('description')||'Explore this Softqira tool.'),category:decode(meta('tool-category')||'Utilities'),path:t.normalized,git:'https://github.com/ahmiiraj123/Softqira/edit/main/'+t.path.split('/').map(encodeURIComponent).join('/')} }catch{return null}}));
- cachedTools=[cachedTools[0],...extra.filter(Boolean)];await q('insert into sq_catalog_cache(id,tools) values(1,$1::jsonb) on conflict(id) do update set tools=excluded.tools',[JSON.stringify(cachedTools)]);
+ cachedTools=[reelMaker,...extra.filter(Boolean)];await q('insert into sq_catalog_cache(id,tools) values(1,$1::jsonb) on conflict(id) do update set tools=excluded.tools',[JSON.stringify(cachedTools)]);
  }catch{let r=await q('select tools from sq_catalog_cache where id=1');if(r.rows[0]?.tools?.length)cachedTools=r.rows[0].tools}
  cacheTime=Date.now();return cachedTools})().finally(()=>refreshing=null);
  return refreshing;

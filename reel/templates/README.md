@@ -1,1 +1,0 @@
-Add new self-contained HTML templates here. Automatically listed after catalogue refresh. Include ../../assets/platform.js and call SoftqiraGate.guard('reel'); use authorizeSave('reel') before exporting. Template page IDs derive from the filename. Existing intro lives at reel/intro.html.

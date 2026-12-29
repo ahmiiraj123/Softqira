@@ -4,7 +4,7 @@ const reserved=new Set(['admin','www','tools','tool','mail','smtp','imap','pop',
 const label=/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 export function appSlug(input){const s=typeof input==='string'?input.trim().toLowerCase():'';if(!label.test(s)||reserved.has(s))throw Error('Choose an unused, non-reserved subdomain name.');return s}
 export function toolRoute(path){
- if(path==='reel/index.html'||path==='reel/')return '/reel/';
+ if(path==='reel/index.html'||path==='reel/'||path==='tools/reel/index.html')return '/reel/';
  if(typeof path!=='string'||path.includes('..'))throw Error('Invalid public tool path.');
  const m=path.match(/^tools\/([a-zA-Z0-9_-]+)(?:\.html|\/index\.html)$/);
  if(!m)throw Error('Use tools/name.html or tools/name/index.html.');

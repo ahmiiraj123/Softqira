@@ -8,7 +8,7 @@ test('valid unique slug and reserved or unsafe names denied',()=>{
 test('clean public tool paths only',()=>{
  assert.equal(toolRoute('tools/qr-generator.html'),'/qr-generator');
  assert.equal(toolRoute('tools/qr-generator/index.html'),'/qr-generator');
- assert.equal(toolRoute('reel/index.html'),'/reel/');
+ assert.equal(toolRoute('reel/index.html'),'/reel/');assert.equal(toolRoute('tools/reel/index.html'),'/reel/');
  for(const p of ['https://evil.example/','tools/../admin.html','tools/admin.html','tools/server/private.html','tools/readme.md'])assert.throws(()=>toolRoute(p));
 });
 function provider({status='active',existing=[],domain,project={name:'sample-app',subdomain:'sample-app.pages.dev',source:{config:{owner:'ahmiiraj123'}},latest_deployment:{latest_stage:{status:'success'}}}}={}){
