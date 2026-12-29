@@ -5,8 +5,7 @@ const slugPattern=/^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
 const reserved=new Set('accounts accounts-source admin apps assets backend build categories config database db deployment dist dist-sites docs functions hisab node_modules portfolio private profile products qa reel scripts secrets server shared subdomains supabase test tests tools web-apps'.split(' '));
 const builtin={
  tools:{name:'Tools',description:'Useful browser-based tools for creators and businesses.',href:'/tools/',button:'Browse tools',icon:'tools'},
- subdomains:{name:'Web Apps',description:'Explore our standalone applications and their live availability.',href:'/apps',button:'Browse web apps',icon:'apps'},
- portfolio:{name:'Portfolio',description:'Discover our services, industries, design and custom software expertise.',href:'/portfolio',button:'View portfolio',icon:'portfolio'}
+ subdomains:{name:'Web Apps',description:'Explore our standalone applications and their live availability.',href:'/apps',button:'Browse web apps',icon:'apps'}
 };
 const icons={
  tools:'<path d="M14 6a4 4 0 0 0-5 5l-6 6 4 4 6-6a4 4 0 0 0 5-5l-3 3-3-3z"/>',

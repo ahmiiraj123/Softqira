@@ -32,11 +32,13 @@ test('build publishes folders including empty and custom-index categories, exclu
   for(let i=1;i<=12;i++)await fs.mkdir(path.join(root,'categories/section-'+String(i).padStart(2,'0')),{recursive:true});
   const out=await buildSite(root,'main',path.join(root,'out'));
   const home=await fs.readFile(path.join(out,'index.html'),'utf8');
-  assert.match(home,/View All Categories/);assert.match(home,/href="\/categories\/"/);const homepageCards=home.split('aria-label="Explore Softqira">')[1].split('</section>')[0];assert.equal((homepageCards.match(/<article class="card">/g)||[]).length,4);assert.doesNotMatch(homepageCards,/Browse Games|Browse rentals/);assert.match(home,/Browse tools/i);assert.match(home,/<svg[^>]*aria-hidden="true"/);
+  assert.match(home,/View All Categories/);assert.match(home,/href="\/categories\/"/);const homepageCards=home.split('aria-label="Explore Softqira">')[1].split('</section>')[0];assert.equal((homepageCards.match(/<article class="card">/g)||[]).length,4);assert.doesNotMatch(homepageCards,/Browse Games|Browse rentals|Portfolio/);assert.match(home,/Browse tools/i);assert.match(home,/<svg[^>]*aria-hidden="true"/);
   assert.match(home,/Browse Custom/);assert.doesNotMatch(home,/Browse hidden/);
   const first=await fs.readFile(path.join(out,'categories/index.html'),'utf8');const second=await fs.readFile(path.join(out,'categories/page/2/index.html'),'utf8');
-  assert.equal((first.match(/<article class="card">/g)||[]).length,12);assert.equal((second.match(/<article class="card">/g)||[]).length,7);
-  assert.match(first,/Browse Games/);assert.match(first,/Browse Empty/);assert.match(first,/href="\/categories\/page\/2\/"/);assert.match(second,/href="\/categories\/"/);assert.match(second,/Browse Section 12/);assert.doesNotMatch(first+second,/Browse hidden/);
+  assert.equal((first.match(/<article class="card">/g)||[]).length,12);assert.equal((second.match(/<article class="card">/g)||[]).length,6);
+  assert.match(first,/Browse Games/);assert.match(first,/Browse Empty/);assert.match(first,/href="\/categories\/page\/2\/"/);assert.match(second,/href="\/categories\/"/);assert.match(second,/Browse Section 12/);assert.doesNotMatch(first+second,/Browse hidden|View portfolio/);
+  for(const html of [home,first,second])assert.match(html,/data-site-nav="portfolio"/);
+  assert.match(await fs.readFile(path.join(out,'portfolio.html'),'utf8'),/<title>[^<]*Portfolio/i);
   const cat=JSON.parse(await fs.readFile(path.join(out,'category-registry.json'),'utf8'));
   assert.deepEqual(cat.map(c=>c.slug),['custom','empty','games','rentals',...Array.from({length:12},(_,i)=>'section-'+String(i+1).padStart(2,'0'))]);
   assert.deepEqual(cat.find(c=>c.slug==='empty').items,[]);
