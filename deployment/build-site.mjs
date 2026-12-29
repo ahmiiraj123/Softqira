@@ -1,4 +1,5 @@
 import {sharedFaviconHTML,usesSharedBrand} from '../shared/branding/favicon.mjs';
+import {renderPublicHeader} from '../shared/components/public-header.mjs';
 import {subdomainSources} from './subdomain-root.mjs';
 import {discoverApps} from './app-directory.mjs';
 import {discoverCategories,registeredBuiltins,renderCategoryCards,itemCards,defaultCategoryHTML} from './category-registry.mjs';
@@ -12,8 +13,19 @@ const forbiddenFile=/^(?:\.env|package(?:-lock)?\.json|.*(?:secret|credential|pa
 export function safeAsset(relative){const parts=relative.split('/');if(parts.some(x=>!x||x==='.'||x==='..'||x.startsWith('.')||blocked.has(x.toLowerCase())))return false;const file=parts.at(-1);if(forbiddenFile.test(file)||['_worker.js','_routes.json'].includes(file))return false;if(file==='_headers'||file==='_redirects')return true;return extensions.has(path.extname(file).toLowerCase());}
 export function secretLike(text){return /(?:-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b|\bpostgres(?:ql)?:\/\/[^\s/@:]+:[^\s/@]+@|\b(?:ghp_|github_pat_|sk-proj-)[A-Za-z0-9_\-]{20,})/.test(text);}
 async function copyTree(src,dst,relative=''){for(const e of await fs.readdir(src,{withFileTypes:true})){const rel=relative?relative+'/'+e.name:e.name;if(e.name.startsWith('.')||blocked.has(e.name.toLowerCase())||e.isSymbolicLink())continue;if(e.isDirectory()){await copyTree(path.join(src,e.name),dst,rel);continue}if(!e.isFile()||!safeAsset(rel))continue;const origin=path.join(src,e.name),dest=path.join(dst,rel);if(/\.(html|js|mjs|json|txt|css)$/i.test(e.name)&&secretLike(await fs.readFile(origin,'utf8')))throw Error('Potential credential in public asset: '+rel);await fs.mkdir(path.dirname(dest),{recursive:true});await fs.copyFile(origin,dest)}}
-async function applySharedIcons(dir){for(const e of await fs.readdir(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())await applySharedIcons(p);else if(e.isFile()&&/\.html$/i.test(e.name)){const html=await fs.readFile(p,'utf8');const next=sharedFaviconHTML(html);if(next!==html)await fs.writeFile(p,next)}}}
-async function applyCentralClient(dir,slug){const re=slug==='hisab'?/<script[^>]*src=["'][^"']*app\.js(?:\?[^"']*)?["'][^>]*>/i:/<script[^>]*src=["'][^"']*platform\.js(?:\?[^"']*)?["'][^>]*>/i;for(const e of await fs.readdir(dir,{withFileTypes:true})){const f=path.join(dir,e.name);if(e.isDirectory())await applyCentralClient(f,slug);else if(e.isFile()&&e.name.endsWith('.html')){const html=await fs.readFile(f,'utf8');if(re.test(html)&&!html.includes('/central-session.js?v=1'))await fs.writeFile(f,html.replace(re,m=>'<script defer src="/central-session.js?v=1"></script>'+m.replace(/platform\.js\?v=[\w.-]+/,'platform.js?v=shared-session1')))}}}
+async function applySharedIcons(dir){for(const e of await fs.readdir(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())await applySharedIcons(p);else if(e.isFile()&&/\.html$/i.test(e.name)){const html=await fs.readFile(p,'utf8');let next=sharedFaviconHTML(html);if(/(?:^|[\\/])tools[\\/]reel[\\/]intro\.html$/i.test(p)&&!next.includes('/assets/brand-icon.js?v=1'))next=next.replace(/(<link\b[^>]*data-sq-brand-favicon[^>]*>)/i,'$1<script defer src="/assets/brand-icon.js?v=1"></script>');if(next!==html)await fs.writeFile(p,next)}}}
+async function applyCentralClient(dir,slug){const re=slug==='hisab'?/<script[^>]*src=["'][^"']*app\.js(?:\?[^"']*)?["'][^>]*>/i:/<script[^>]*src=["'][^"']*platform\.js(?:\?[^"']*)?["'][^>]*>/i;for(const e of await fs.readdir(dir,{withFileTypes:true})){const f=path.join(dir,e.name);if(e.isDirectory())await applyCentralClient(f,slug);else if(e.isFile()&&e.name.endsWith('.html')){const html=await fs.readFile(f,'utf8');if(re.test(html)&&!html.includes('/central-session.js?v=1'))await fs.writeFile(f,html.replace(re,m=>'<script defer src="/central-session.js?v=1"></script>'+m.replace(/platform\.js\?v=[\w.-]+/,'platform.js?v=header1')))}}}
+async function applyPublicHeaders(out){
+ const template=await fs.readFile(new URL('../shared/components/header.html',import.meta.url),'utf8');
+ const entries=[['index.html','home'],['tools/index.html','tools'],['tools/reel/index.html','tools'],['apps.html','apps'],['portfolio.html','portfolio'],['about.html','about'],['privacy.html',null],['central-login.html',null]];
+ const productsDir=path.join(out,'products');
+ for(const e of await fs.readdir(productsDir,{withFileTypes:true}).catch(()=>[]))if(e.isDirectory())entries.push(['products/'+e.name+'/index.html','apps']);
+ for(const [name,active] of entries){
+  const file=path.join(out,name);let html;try{html=await fs.readFile(file,'utf8')}catch(e){if(e.code==='ENOENT')continue;throw e}
+  const next=renderPublicHeader(html,template,active).replace(/(assets\/platform\.css)\?v=[\w.-]+/g,'$1?v=header1');
+  if(next!==html)await fs.writeFile(file,next);
+ }
+}
 async function copyFile(src,dst){await fs.mkdir(path.dirname(dst),{recursive:true});await fs.copyFile(src,dst)}
 export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug)){if(!safeName.test(slug))throw Error('Invalid website folder');const source=slug==='main'||slug==='qrcode'?null:(await subdomainSources(root)).get(slug);if(slug==='main'){
  await fs.mkdir(out,{recursive:true});for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','privacy.html','sitemap.xml','robots.txt'])await copyFile(path.join(root,name),path.join(out,name));
@@ -53,7 +65,8 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug))
   const privateSEOHeaders=['/central-login','/central-login.html','/central-login/','/tools/reel/intro','/tools/reel/intro.html','/tools/reel/intro/'].map(route=>route+'\n  X-Robots-Tag: noindex, nofollow\n').join('\n');
   await fs.writeFile(path.join(out,'_headers'),common+(slug==='admin'?admin:'')+'\n'+(slug==='main'?'\n'+profileHeaders+'\n'+privateSEOHeaders:''));
  }
+ if(slug==='main')await applyPublicHeaders(out);
  if(['main','tools','admin','hisab'].includes(slug)){await copyFile(path.join(root,'shared','auth','central-session-client.js'),path.join(out,'central-session.js'));await applyCentralClient(out,slug)}
- const registry=await fs.readFile(path.join(root,'deployment/app-registry.json'),'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return {};throw e});if(usesSharedBrand(slug,registry))await applySharedIcons(out);
+ const registry=await fs.readFile(path.join(root,'deployment/app-registry.json'),'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return {};throw e});if(usesSharedBrand(slug,registry)){await copyFile(new URL('../assets/softqira-favicon.png',import.meta.url),path.join(out,'assets','softqira-favicon.png'));await applySharedIcons(out);}
  return out;}
 if(process.argv[1]&&path.resolve(process.argv[1])===new URL(import.meta.url).pathname){await buildSite(process.cwd(),process.argv[2]||'main');}

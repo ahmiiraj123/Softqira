@@ -191,3 +191,26 @@
 
 /* Give public Softqira catalogues a breathable desktop grid without changing mobile or admin layouts. */
 @media(min-width:1100px){body:not(.sq-admin-page) .shell{max-width:1440px;padding-inline:clamp(28px,3vw,48px)}body:not(.sq-admin-page) main.shell>.hero{margin-top:44px;padding:clamp(48px,5vw,76px) clamp(42px,5vw,76px);gap:44px}body:not(.sq-admin-page) main.shell>.grid{gap:22px}body:not(.sq-admin-page) main.shell>.grid>.card{padding:28px}body:not(.sq-admin-page) main.shell>.section-head{margin-top:35px;margin-bottom:18px}}
+
+/* Canonical public header: fixed slots preserve geometry before branding/auth arrive.
+   Page-local styles must not alter the shared header or its responsive metrics. */
+.top.sq-public-header>.shell{width:100%;max-width:1440px;height:75px;margin-inline:auto;padding-inline:clamp(28px,3vw,48px);display:grid;grid-template-columns:clamp(190px,21vw,300px) minmax(0,1fr) 168px;gap:12px;align-items:center;font:700 15px/1.55 Manrope,system-ui,sans-serif}
+.top.sq-public-header .brand{display:flex;align-items:center;gap:10px;width:100%;min-width:0;height:60px;overflow:hidden;font:800 15px/1.55 Manrope,system-ui,sans-serif;letter-spacing:.09em;text-decoration:none;white-space:nowrap}
+.top.sq-public-header .sq-brand-image{display:block;flex:none;width:auto;height:min(var(--sq-logo-height,60px),60px);max-width:min(var(--sq-logo-width,180px),calc(100% - 78px));max-height:60px;object-fit:contain;object-position:left center}
+.top.sq-public-header .sq-brand-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top.sq-public-header nav.sq-public-nav{display:grid;grid-template-columns:repeat(5,minmax(0,83px));justify-content:start;align-items:center;gap:6px;margin:0;min-width:0;height:44px}
+.top.sq-public-header nav.sq-public-nav a,.top.sq-public-header nav.sq-public-nav a.active{display:grid;place-items:center;min-width:0;height:44px;padding:0;text-align:center;font:700 13px/1.2 Manrope,system-ui,sans-serif;white-space:nowrap}
+.top.sq-public-header .sq-header-actions{display:grid;grid-template-columns:116px 44px;justify-content:end;align-items:center;gap:8px;min-width:0;width:168px;height:44px}
+.top.sq-public-header #account,.top.sq-public-header #account.sq-account{width:116px;max-width:116px;min-width:0;height:44px;min-height:44px;max-height:44px;padding:4px 8px!important;margin:0;font:700 13px/1.2 Manrope,system-ui,sans-serif;border-radius:14px;justify-content:center}
+.top.sq-public-header #account .sq-account-avatar{width:32px;height:32px}
+.top.sq-public-header .sq-header-signout{grid-column:2;grid-row:1;width:44px;height:44px;min-height:44px;max-height:44px;min-width:44px;margin:0;padding:0!important;justify-self:end}
+.top.sq-public-header .sq-header-signout[hidden]{display:none!important}
+@media(max-width:900px){
+ .top.sq-public-header>.shell{height:64px;padding-inline:18px;grid-template-columns:minmax(0,1fr) 44px;gap:10px}
+ .top.sq-public-header .brand{height:44px;font-size:13px}
+ .top.sq-public-header .sq-brand-image{height:min(var(--sq-logo-height,60px),40px);max-width:min(var(--sq-logo-width,180px),100px);max-height:40px}
+ .top.sq-public-header nav.sq-public-nav{display:none}
+ .top.sq-public-header .sq-header-actions{width:44px;grid-template-columns:44px;gap:0}
+ .top.sq-public-header #account{display:none!important}
+ .top.sq-public-header .sq-header-signout{grid-column:1}
+}
