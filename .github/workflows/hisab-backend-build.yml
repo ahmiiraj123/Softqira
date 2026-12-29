@@ -4,8 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "hisab/backend/**"
+      - "subdomains/hisab/backend/**"
       - ".github/workflows/hisab-backend-build.yml"
+      - "deployment/hisab-backend-change.mjs"
   workflow_dispatch:
 
 permissions:
@@ -16,14 +17,24 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: hisab/backend
+        working-directory: subdomains/hisab/backend
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Detect backend source changes
+        id: backend_diff
+        working-directory: .
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: echo "changed=$(node deployment/hisab-backend-change.mjs "$BEFORE" "$AFTER")" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: hisab/backend/package.json
+          cache-dependency-path: subdomains/hisab/backend/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Test gateway and notification contracts
@@ -33,6 +44,7 @@ jobs:
       - name: Package function ZIP (index.mjs at archive root)
         run: zip -j hisab-function.zip index.mjs
       - name: Deploy to Neon when deployment credential is configured
+        if: github.event_name == 'workflow_dispatch' || steps.backend_diff.outputs.changed == 'true'
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         shell: bash
@@ -68,6 +80,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: hisab-neon-function
-          path: hisab/backend/hisab-function.zip
+          path: subdomains/hisab/backend/hisab-function.zip
           if-no-files-found: error
           retention-days: 3

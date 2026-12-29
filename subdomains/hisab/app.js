@@ -172,7 +172,7 @@ const initials=n=>String(n||'H').trim().split(/\s+/).slice(0,2).map(s=>s[0]).joi
 const day=v=>new Date(v.length===10?v+'T12:00:00':v).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const nowDate=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const types={loan:'Money lent',repayment:'Repayment',settlement:'Group settlement'};
-const logo='<div class="brand"><span class="logo">H</span><span>Hisaab</span></div>';
+const logo='<a class="brand public-home-brand" href="https://hisab.softqira.com/?public=1" aria-label="Website home"><span class="logo" aria-hidden="true">H</span><span>Hisaab<small>Website home</small></span></a>';
 function notify(t){toast.textContent=t;toast.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('visible'),4200)}
 function saveSession(t){session=t;try{localStorage.setItem(KEY,t)}catch{notify('This browser cannot save your login.')} }
 function clearSession(){window.SoftqiraSession?.invalidate();hisabCentral=false;session='';data=null;adminData=null;view='home';try{localStorage.removeItem(KEY)}catch{}}

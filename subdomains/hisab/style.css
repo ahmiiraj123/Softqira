@@ -645,3 +645,8 @@ a[data-page-link]{color:inherit;text-decoration:none;cursor:pointer}a[data-page-
 .profile-signout{display:flex;align-items:center;justify-content:space-between;gap:14px}.profile-signout .button{flex:none}
 @media(max-width:600px){.profile-layout{gap:14px}.profile-field-grid,.profile-contact-grid{grid-template-columns:1fr;gap:12px}.profile-identity{padding:20px 16px;gap:14px;align-items:flex-start}.profile-layout .profile-avatar{width:76px;height:76px}.profile-details,.profile-contact-card,.profile-layout .notification-prefs,.profile-layout .profile-signout{padding:17px}.profile-photo-actions{gap:6px}.profile-photo-actions .button{padding-inline:12px}.profile-head .eyebrow{margin-bottom:5px}.profile-head h1{font-size:1.8rem}}
 @media(max-width:350px){.profile-identity{flex-direction:column}.profile-head .button{flex:none}}
+
+/* A visible, separate public-home destination; in-app Home remains dashboard. */
+.brand.public-home-brand{color:var(--ink);text-decoration:none}
+.brand.public-home-brand small{display:block;color:var(--muted);font-size:.64rem;font-weight:640;letter-spacing:.01em;line-height:1.35}
+.brand.public-home-brand:hover small{color:var(--green)}

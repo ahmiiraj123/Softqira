@@ -4,10 +4,10 @@ Private multi-member family lending and repayment ledger. This directory is inde
 
 ## Deployment
 
-- Frontend: GitHub Pages /Softqira/hisab/
+- Frontend: https://hisab.softqira.com/ (canonical); legacy GitHub Pages /Softqira/hisab/ remains for compatibility
 - Backend: isolated Neon project `Hisab`, main branch; Neon Functions slug `hisab`.
 - SQL: `schema.sql`; applied to the project's dedicated database. No public Data API is needed.
-- Backend source: `backend/api.mjs`; requires Node 24, pg and Nodemailer. Build with esbuild into index.mjs, zip that file at archive root, and deploy using Neon Functions. DATABASE_URL is injected by Neon. Never commit passwords, invite codes or session tokens. The additive migration `migration-002.sql` adds standalone registration and persistent account sessions; `migration-004.sql` distinguishes cancelled from rejected entries and corrects the documented legacy cancellations.
+- Backend source: `../backend/api.mjs`; requires Node 24, pg and Nodemailer. Build with esbuild into index.mjs, zip that file at archive root, and deploy using Neon Functions. DATABASE_URL is injected by Neon. Never commit passwords, invite codes or session tokens. The additive migration `migration-002.sql` adds standalone registration and persistent account sessions; `migration-004.sql` distinguishes cancelled from rejected entries and corrects the documented legacy cancellations.
 
 ## How it works
 
