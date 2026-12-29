@@ -91,8 +91,16 @@
   }
   const catalogLink=(kind,name)=> (kind==='Tool'?'/tools/':'/apps')+'?q='+encodeURIComponent(name);
   function stateFor(catalog,url){const ms=[...rows(catalog.projectStates),...rows(catalog.projects)].filter(s=>s?.url===url);return {hidden:ms.some(s=>s.status==='hidden'),locked:ms.some(s=>s.status==='locked'),live:ms.some(s=>s.status==='open'&&s.stage==='Live')}}
-  function buildIndex(catalog,apps=[],hosted=[]){
+  function buildIndex(catalog,apps=[],hosted=[],categories=[]){
     const index=pages.map(([id,name,description,href,keywords])=>({id:'page-'+id,name,description,href,keywords,kind:'Page',status:''}));
+    for(const c of rows(categories)){
+      if(!validId(c?.slug)||!text(c.name)||c.href!=='/'+c.slug+'/')continue;
+      index.push({id:'category-'+c.slug,name:text(c.name,120),description:text(c.description),keywords:text(c.keywords),kind:'Category',href:c.href,status:''});
+      for(const i of rows(c.items)){
+        if(!validId(i?.slug)||!text(i.name)||i.href!=='/'+c.slug+'/'+i.slug+'/')continue;
+        index.push({id:c.slug+'-'+i.slug,name:text(i.name,120),description:text(i.description),keywords:text(i.keywords),category:text(c.name,100),kind:text(c.itemLabel,40)||'Item',href:i.href,status:'Available'});
+      }
+    }
     if(!catalog||typeof catalog!=='object')return index;
     const seen=new Set();
     const qrState=stateFor(catalog,legacyQR);

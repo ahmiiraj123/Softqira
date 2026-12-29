@@ -9,17 +9,17 @@ document.addEventListener('DOMContentLoaded',()=>{
   async function load(){
     if(pending||ready)return;
     pending=true;render();
-    const [catalog,directory,hosted]=await Promise.allSettled([Softqira.api('/catalog'),json('/app-directory.json'),json('/hosted-tool-directory.json')]);
-    entries=search.buildIndex(catalog.status==='fulfilled'?catalog.value:null,directory.status==='fulfilled'?directory.value:[],hosted.status==='fulfilled'?hosted.value:[]);
-    partial=catalog.status==='rejected'||directory.status==='rejected';
+    const [catalog,directory,hosted,categories]=await Promise.allSettled([Softqira.api('/catalog'),json('/app-directory.json'),json('/hosted-tool-directory.json'),json('/category-registry.json')]);
+    entries=search.buildIndex(catalog.status==='fulfilled'?catalog.value:null,directory.status==='fulfilled'?directory.value:[],hosted.status==='fulfilled'?hosted.value:[],categories.status==='fulfilled'?categories.value:[]);
+    partial=catalog.status==='rejected'||directory.status==='rejected'||categories.status==='rejected';
     pending=false;ready=true;render();
   }
   function render(){
     const q=input.value.trim();clear.hidden=!q;examples.hidden=!!q;results.replaceChildren();more.hidden=true;
     if(!q){status.textContent='';return}
     const ranked=search.rank(entries,q);
-    const detail=pending?' Loading tools and apps…':partial?' Some catalog results are unavailable. Try refreshing.':'';
-    status.textContent=ranked.length?ranked.length+' result'+(ranked.length!==1?'s':'')+'.'+detail:pending?'Searching the catalog…':(partial?'No matches in the available public pages. Some catalog results could not load.':'No matching tools, web apps, services or pages. Try another phrase.');
+    const detail=pending?' Loading public catalog…':partial?' Some catalog results are unavailable. Try refreshing.':'';
+    status.textContent=ranked.length?ranked.length+' result'+(ranked.length!==1?'s':'')+'.'+detail:pending?'Searching the catalog…':(partial?'No matches in the available public pages. Some catalog results could not load.':'No matching public tools, apps, categories, services or pages. Try another phrase.');
     for(const item of ranked.slice(0,limit)){
       const li=node('li','site-search-item'),a=node('a','site-search-result');
       a.href=item.href;
