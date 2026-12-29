@@ -6,13 +6,13 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {buildSite} from './build-site.mjs';
 
-test('build output excludes Hisaab backend and private documents, leaving both canonical and legacy frontend intact',async()=>{
+test('build output excludes Hisaab backend and private documents, and leaves only canonical frontend',async()=>{
  const root=new URL('..',import.meta.url).pathname, out=await fs.mkdtemp(path.join(os.tmpdir(),'sq-hisab-relocation-'));
  try {
   assert.ok((await fs.stat(path.join(root,'subdomains/hisab/backend/api.mjs'))).isFile());
   assert.ok((await fs.stat(path.join(root,'subdomains/hisab/private/schema.sql'))).isFile());
-  await assert.rejects(fs.stat(path.join(root,'hisab/backend')),{code:'ENOENT'});
-  for(const file of ['index.html','app.js','sw.js','manifest.webmanifest'])assert.ok((await fs.stat(path.join(root,'hisab',file))).isFile(),'legacy PWA compatibility: '+file);
+  await assert.rejects(fs.stat(path.join(root,'hisab')),{code:'ENOENT'});
+  for(const file of ['index.html','app.js','sw.js','manifest.webmanifest'])assert.ok((await fs.stat(path.join(root,'subdomains/hisab',file))).isFile(),'canonical PWA: '+file);
   await buildSite(root,'hisab',out);
   for(const folder of ['backend','private'])await assert.rejects(fs.stat(path.join(out,folder)),{code:'ENOENT'});
   for(const file of ['home.html','app.js','sw.js'])assert.ok((await fs.stat(path.join(out,file))).isFile());
