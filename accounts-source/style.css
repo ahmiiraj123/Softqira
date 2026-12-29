@@ -50,3 +50,15 @@
 @media(max-width:900px){.account-bootstrap-bar-inner{min-height:64px;padding-inline:18px}.account-bootstrap-bar .brand{font-size:13px}.account-bootstrap-bar .sq-brand-image{height:min(var(--sq-logo-height,60px),40px);max-width:min(var(--sq-logo-width,180px),100px)}.account-bootstrap-main{padding-inline:18px}.account-bootstrap-meta{display:none}}
 @media(max-width:600px){.account-bootstrap-main{padding-top:23px}.account-bootstrap-identity{padding:20px 16px;gap:15px}.account-bootstrap-avatar{width:74px;height:74px}.account-bootstrap-fields,.account-bootstrap-details,.account-bootstrap-small{padding:17px}}
 @media(prefers-reduced-motion:reduce){.account-bootstrap-grid .account-bootstrap-lines>span,.account-bootstrap-grid .account-bootstrap-avatar{animation:none!important}}
+
+/* Hard bounds prevent an intrinsic-size photo from expanding the public dock,
+   including during an out-of-order profile stylesheet refresh on mobile Safari. */
+@media screen and (max-width:900px){
+ body.account-profile-view nav.mobile.sq-public-nav{height:65px!important;min-height:65px!important;max-height:65px!important}
+ body.account-profile-view nav.mobile.sq-public-nav>a[data-site-nav]{max-height:52px!important;overflow:hidden}
+ body.account-profile-view nav.mobile.sq-public-nav>a[data-site-nav="profile"]>.sq-dock-avatar{display:block;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;max-width:28px!important;max-height:28px!important;flex:0 0 28px!important;object-fit:cover;border-radius:50%;order:-1}
+ body.account-profile-view nav.mobile.sq-public-nav>a[data-site-nav="profile"]>[hidden]{display:none!important}
+}
+@media screen and (max-width:350px){
+ body.account-profile-view nav.mobile.sq-public-nav>a[data-site-nav="profile"]>.sq-dock-avatar{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;max-width:26px!important;max-height:26px!important;flex-basis:26px!important}
+}

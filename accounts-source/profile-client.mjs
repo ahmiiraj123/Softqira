@@ -13,7 +13,7 @@ export function paintDockAvatar(root,value){
  if(!link||!icon)return;
  link.querySelector('.sq-dock-avatar')?.remove();icon.removeAttribute('hidden');
  const photo=profilePhoto(value);if(!photo)return;
- const pic=link.ownerDocument.createElement('img');pic.className='sq-dock-avatar';pic.alt='';pic.hidden=true;
+ const pic=link.ownerDocument.createElement('img');pic.className='sq-dock-avatar';pic.width=28;pic.height=28;pic.alt='';pic.hidden=true;
  pic.onload=()=>{if(link.querySelector('.sq-dock-avatar')===pic){pic.hidden=false;icon.setAttribute('hidden','')}};
  pic.onerror=()=>{if(link.querySelector('.sq-dock-avatar')===pic){pic.remove();icon.removeAttribute('hidden')}};
  link.prepend(pic);pic.src=photo;
