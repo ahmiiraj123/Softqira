@@ -3,6 +3,7 @@ import {renderPublicHeader} from '../shared/components/public-header.mjs';
 import {subdomainSources} from './subdomain-root.mjs';
 import {discoverApps} from './app-directory.mjs';
 import {discoverCategories,registeredBuiltins,renderCategoryCards,itemCards,defaultCategoryHTML,categoryPageSize,categoryDirectoryHTML} from './category-registry.mjs';
+import {applyGameHeader} from './game-header.mjs';
 import {products,productRoute,productHTML} from './product-catalog.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -44,6 +45,7 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug))
   if(await fs.lstat(assets).then(x=>x.isDirectory()).catch(e=>{if(e.code==='ENOENT')return false;throw e}))await copyTree(assets,path.join(dest,'assets'));
   for(const item of category.items)await copyTree(path.join(src,item.slug),path.join(dest,item.slug));
  }
+ await applyGameHeader(out,categories);
  const home=path.join(out,'index.html');
  const allCategories=[...await registeredBuiltins(root),...categories];
  await fs.writeFile(home,renderCategoryCards(await fs.readFile(home,'utf8'),allCategories));
