@@ -7,7 +7,7 @@ export async function buildGames(root,out=path.join(root,'dist-sites','games')){
  const games=(await discoverCategories(root)).find(c=>c.slug==='games');if(!games)throw Error('Games category missing');
  const temp=await fs.mkdtemp(path.join(os.tmpdir(),'sq-games-source-'));
  try{
-  await buildSite(root,'main',temp);await fs.mkdir(out,{recursive:true});await fs.mkdir(path.join(out,'assets'),{recursive:true});
+  await buildSite(root,'main',temp,{localGames:true});await fs.mkdir(out,{recursive:true});await fs.mkdir(path.join(out,'assets'),{recursive:true});
   for(const f of ['game-header.css','game-header.js','platform.css','seo-logo.png','softqira-favicon.png'])await fs.copyFile(path.join(temp,'assets',f),path.join(out,'assets',f));
   const sharedHeader=headerLinks(await fs.readFile(new URL('../shared/components/game-header.html',import.meta.url),'utf8'));
   const cards=itemCards({...games,items:games.items.map(i=>({...i,href:'/'+i.slug+'/'}))});

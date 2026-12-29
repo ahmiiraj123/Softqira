@@ -13,7 +13,7 @@ test('shared header is injected into each published game entry; game code and ot
   await save('deployment/app-registry.json','{}');
   const game='<!doctype html><html><head><title>Test game</title></head><body class="home"><canvas></canvas><script>window.gameCode=1;</script></body></html>';
   await save('categories/games/city-driver/index.html',game);await save('categories/games/second/index.html',game);await save('categories/rentals/house/index.html',game);
-  const out=await buildSite(root,'main',path.join(root,'out'));
+  const out=await buildSite(root,'main',path.join(root,'out'),{localGames:true});
   for(const slug of ['city-driver','second']){
    const h=await fs.readFile(path.join(out,'games',slug,'index.html'),'utf8');
    assert.equal((h.match(/id="sq-game-header"/g)||[]).length,1);

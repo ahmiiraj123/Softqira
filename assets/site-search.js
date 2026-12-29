@@ -94,10 +94,10 @@
   function buildIndex(catalog,apps=[],hosted=[],categories=[]){
     const index=pages.map(([id,name,description,href,keywords])=>({id:'page-'+id,name,description,href,keywords,kind:'Page',status:''}));
     for(const c of rows(categories)){
-      if(!validId(c?.slug)||!text(c.name)||c.href!=='/'+c.slug+'/')continue;
+      if(!validId(c?.slug)||!text(c.name)||c.href!=='/'+c.slug+'/'&&!(c.slug==='games'&&c.href==='https://games.softqira.com/'))continue;
       index.push({id:'category-'+c.slug,name:text(c.name,120),description:text(c.description),keywords:text(c.keywords),kind:'Category',href:c.href,status:''});
       for(const i of rows(c.items)){
-        if(!validId(i?.slug)||!text(i.name)||i.href!=='/'+c.slug+'/'+i.slug+'/')continue;
+        if(!validId(i?.slug)||!text(i.name)||i.href!=='/'+c.slug+'/'+i.slug+'/'&&!(c.slug==='games'&&c.href==='https://games.softqira.com/'&&i.href==='https://games.softqira.com/'+i.slug+'/'))continue;
         index.push({id:c.slug+'-'+i.slug,name:text(i.name,120),description:text(i.description),keywords:text(i.keywords),category:text(c.name,100),kind:text(c.itemLabel,40)||'Item',href:i.href,status:'Available'});
       }
     }

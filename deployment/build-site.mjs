@@ -28,13 +28,15 @@ async function applyPublicHeaders(out){
  }
 }
 async function copyFile(src,dst){await fs.mkdir(path.dirname(dst),{recursive:true});await fs.copyFile(src,dst)}
-export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug)){if(!safeName.test(slug))throw Error('Invalid website folder');const source=slug==='main'||slug==='qrcode'?null:(await subdomainSources(root)).get(slug);if(slug==='main'){
+export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug),{localGames=false}={}){if(!safeName.test(slug))throw Error('Invalid website folder');const source=slug==='main'||slug==='qrcode'?null:(await subdomainSources(root)).get(slug);if(slug==='main'){
  await fs.mkdir(out,{recursive:true});for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','privacy.html','sitemap.xml','robots.txt'])await copyFile(path.join(root,name),path.join(out,name));
  await copyTree(path.join(root,'assets'),path.join(out,'assets'));await copyTree(path.join(root,'tools'),path.join(out,'tools')); // canonical source for all tools
  for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','privacy.html','sitemap.xml','robots.txt'])await copyFile(path.join(root,name),path.join(out,name));
- const categories=await discoverCategories(root);
+ const discovered=await discoverCategories(root);
+ const categories=localGames?discovered:discovered.map(c=>c.slug==='games'?{...c,href:'https://games.softqira.com/',items:c.items.map(i=>({...i,href:'https://games.softqira.com/'+i.slug+'/'}))}:c);
  await fs.writeFile(path.join(out,'category-registry.json'),JSON.stringify(categories));
  for(const category of categories){
+  if(category.slug==='games'&&!localGames)continue;
   const src=path.join(root,'categories',category.slug),dest=path.join(out,category.slug);
   await fs.mkdir(dest,{recursive:true});
   const custom=path.join(src,'index.html');
@@ -45,7 +47,7 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug))
   if(await fs.lstat(assets).then(x=>x.isDirectory()).catch(e=>{if(e.code==='ENOENT')return false;throw e}))await copyTree(assets,path.join(dest,'assets'));
   for(const item of category.items)await copyTree(path.join(src,item.slug),path.join(dest,item.slug));
  }
- await applyGameHeader(out,categories);
+ if(localGames)await applyGameHeader(out,categories);
  const home=path.join(out,'index.html');
  const allCategories=[...await registeredBuiltins(root),...categories];
  await fs.writeFile(home,renderCategoryCards(await fs.readFile(home,'utf8'),allCategories));
@@ -58,7 +60,7 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug))
  const apps=await discoverApps(root);const qr={slug:'qrcode',name:products.qrcode.name,category:'QR & documents',description:products.qrcode.description,url:'https://www.softqira.com/tools/qr/',former:products.qrcode.former,info:productRoute(products.qrcode)};const hasQr=await fs.stat(path.join(out,'tools/qrcode/index.html')).then(x=>x.isFile()).catch(()=>false);if(hasQr){await copyTree(path.join(out,'tools/qrcode'),path.join(out,'tools/qr'));await fs.rm(path.join(out,'tools/qrcode'),{recursive:true,force:true});}await fs.writeFile(path.join(out,'app-directory.json'),JSON.stringify(apps));await fs.writeFile(path.join(out,'hosted-tool-directory.json'),JSON.stringify(hasQr?[qr]:[]));
  const marketing=[...apps,...(hasQr?[qr]:[])].filter(a=>products[a.slug]);const template=await fs.readFile(path.join(out,'apps.html'),'utf8');for(const a of marketing){const product=products[a.slug],folder=path.join(out,'products',product.key);await fs.mkdir(folder,{recursive:true});await fs.writeFile(path.join(folder,'index.html'),productHTML(a.slug,product,template))}
  if(marketing.length){const sitemap=await fs.readFile(path.join(out,'sitemap.xml'),'utf8');await fs.writeFile(path.join(out,'sitemap.xml'),sitemap.replace('</urlset>',marketing.map(a=>'  <url><loc>https://www.softqira.com'+productRoute(products[a.slug])+'</loc></url>').join('\n')+(hasQr?'\n  <url><loc>https://www.softqira.com/tools/qr/</loc></url>':'')+'\n</urlset>'));const links=marketing.filter(a=>a.slug!=='qrcode').map(a=>'<li><a href="'+a.info+'">'+a.name+'</a></li>').join('');await fs.writeFile(path.join(out,'apps.html'),template.replace('<footer>','<section class="card"><h2>Explore our products</h2><ul>'+links+'</ul></section><footer>'))}
- await fs.writeFile(path.join(out,'_redirects'),'/profile https://accounts.softqira.com/ 302\n/profile.html https://accounts.softqira.com/ 302\n/profile/ https://accounts.softqira.com/ 302\n/admin.html https://admin.softqira.com/ 302\n/admin https://admin.softqira.com/ 302\n/hisab https://hisab.softqira.com/ 302\n/hisab/* https://hisab.softqira.com/:splat 302\n/reel /tools/reel/ 302\n/reel/* /tools/reel/:splat 302\n/tools/qrcode /tools/qr/ 301\n/tools/qrcode/* /tools/qr/ 301\n');
+ await fs.writeFile(path.join(out,'_redirects'),(localGames?'':'/games https://games.softqira.com/ 301\n/games/ https://games.softqira.com/ 301\n/games/* https://games.softqira.com/:splat 301\n')+'/profile https://accounts.softqira.com/ 302\n/profile.html https://accounts.softqira.com/ 302\n/profile/ https://accounts.softqira.com/ 302\n/admin.html https://admin.softqira.com/ 302\n/admin https://admin.softqira.com/ 302\n/hisab https://hisab.softqira.com/ 302\n/hisab/* https://hisab.softqira.com/:splat 302\n/reel /tools/reel/ 302\n/reel/* /tools/reel/:splat 302\n/tools/qrcode /tools/qr/ 301\n/tools/qrcode/* /tools/qr/ 301\n');
  if(hasQr){const gate=await fs.readFile(new URL('../shared/project-gate.mjs',import.meta.url),'utf8');await fs.writeFile(path.join(out,'_worker.js'),gate+'\nexport default makeGate("qrcode",async(endpoint,options)=>{const status=await fetch(endpoint,options);if(!status.ok)return status;const data=await status.json();if(data.locked!==false)return Response.json(data);const tool=await fetch(STATUS_ORIGIN+"/api/tools/qrcode",options);if(tool.status===404)return Response.json({locked:true});if(!tool.ok)return tool;const item=await tool.json();return Response.json({locked:item.status!=="open"});});\n');await fs.writeFile(path.join(out,'_routes.json'),JSON.stringify({version:1,include:['/tools/qr','/tools/qr/*'],exclude:[]}));}
 
  }else if(slug==='qrcode'){await fs.mkdir(out,{recursive:true});await fs.writeFile(path.join(out,'index.html'),'<!doctype html><html><head><meta name="robots" content="noindex"><title>Softqira QR has moved</title></head><body><a href="https://www.softqira.com/tools/qr/">Open Softqira QR</a></body></html>');await fs.writeFile(path.join(out,'_redirects'),'/sitemap.xml https://www.softqira.com/sitemap.xml 301\n/robots.txt https://www.softqira.com/robots.txt 301\n/ https://www.softqira.com/tools/qr/ 301\n/* https://www.softqira.com/tools/qr/ 301\n');return out;

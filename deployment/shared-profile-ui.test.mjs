@@ -20,14 +20,14 @@ test('main profile is redirected to Accounts and admin uses the same shared scri
 
 const makeNode=()=>({children:[],classes:new Set(),classList:{add(){},remove(){},toggle(){}},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},append(...n){this.children.push(...n)},replaceChildren(...n){this.children=n}});
 async function setup(origin='https://www.softqira.com') {
-  const account=makeNode(),owner=makeNode(),store=new Map([['sq_session','test-session']]),requests=[],loc={origin,pathname:'/',search:'',hash:'',assign(v){this.next=v}};
-  const doc={currentScript:{src:origin+'/assets/platform.js'},querySelector(s){return s==='#account'?account:s==='#owner-nav'?owner:null;},createElement:makeNode,addEventListener(){},querySelectorAll(){return []}};
+  const account=makeNode(),owner=makeNode(),icon={tag:'svg',hidden:false},dock={children:[icon],querySelector(s){return s==='svg'?icon:this.children.find(n=>n.className==='sq-dock-avatar')||null},append(n){n.remove=()=>{this.children=this.children.filter(x=>x!==n)};this.children.push(n)}},store=new Map([['sq_session','test-session']]),requests=[],loc={origin,pathname:'/',search:'',hash:'',assign(v){this.next=v}};
+  const doc={currentScript:{src:origin+'/assets/platform.js'},querySelector(s){return s==='#account'?account:s==='#owner-nav'?owner:null;},createElement:makeNode,addEventListener(){},querySelectorAll(s){return s==='nav.mobile.sq-public-nav a[data-site-nav="profile"]'?[dock]:[]}};
   let profile={name:'Ada Test',username:'adatest',email:'ada@example.test',phone:'+440000000000',photo:'data:image/jpeg;base64,YQ=='};
   const context=vm.createContext({document:doc,window:{},location:loc,URL,URLSearchParams,sessionStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},AbortSignal,Headers,fetch:async(url,opts)=>{requests.push({url,opts});if(url.endsWith('/me'))return {ok:true,json:async()=>({user:{name:'Ada',role:'admin',email:'ada@example.test'}})};
     if(url.endsWith('/profile')){if(opts.method==='PATCH')profile={...profile,...JSON.parse(opts.body)};return {ok:true,json:async()=>({profile})}}
     return {ok:true,json:async()=>({})};},console:{warn(){}}});
   vm.runInContext(await fs.readFile('shared/auth/platform.js','utf8'),context);
-  return {S:context.window.Softqira,account,owner,loc,requests};
+  return {S:context.window.Softqira,account,owner,loc,requests,dock,icon};
 }
 test('authenticated shared profile fetch and mutation keep bearer auth, photo and role',async()=>{
   const {S,account,owner,loc,requests}=await setup('https://admin.softqira.com');
@@ -57,3 +57,5 @@ test('public catalog and appearance requests omit unnecessary auth and JSON head
 });
 
 test('signed-out account button uses the normal Accounts sign-in entrance',async()=>{const {S,loc}=await setup();await S.openProfile();assert.equal(loc.next,'https://accounts.softqira.com/');});
+
+test('dock shows verified profile photo only after load, preserves icon during load and removes photo on logout', async()=>{const {S,dock,icon,loc}=await setup();assert.equal(icon.hidden,false);assert.equal(dock.children.length,1);await S.check();await S.getProfile();const photo=dock.children[1];assert.equal(photo.src,'data:image/jpeg;base64,YQ==');assert.equal(photo.hidden,true);assert.equal(icon.hidden,false);photo.onload();assert.equal(photo.hidden,false);assert.equal(icon.hidden,true);await S.saveProfile({name:'Ada Test',photo:null});assert.equal(dock.children.length,1);assert.equal(icon.hidden,false);await S.saveProfile({name:'Ada Test',photo:'data:image/jpeg;base64,YQ=='});const next=dock.children[1];next.onerror();assert.equal(icon.hidden,false);assert.equal(dock.children.length,1);await S.saveProfile({name:'Ada Test',photo:'data:image/jpeg;base64,Yg=='});const last=dock.children[1];last.onload();await S.logout();assert.equal(dock.children.length,1);assert.equal(icon.hidden,false);assert.match(loc.next,/accounts.softqira.com\/logout/)});

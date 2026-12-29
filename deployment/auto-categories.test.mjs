@@ -43,10 +43,10 @@ test('build publishes folders including empty and custom-index categories, exclu
   assert.match(await fs.readFile(path.join(out,'empty/index.html'),'utf8'),/There is nothing in this category yet/);
   assert.match(await fs.readFile(path.join(out,'custom/index.html'),'utf8'),/HELLO/);
   assert.deepEqual(cat.find(c=>c.slug==='games').items.map(i=>i.slug),['city-driver']);
-  assert.match(await fs.readFile(path.join(out,'games/index.html'),'utf8'),/City Driver/);
-  assert.equal(await fs.readFile(path.join(out,'games/city-driver/index.html'),'utf8').then(s=>s.includes('play')),true);
+  assert.equal(cat.find(c=>c.slug==='games').href,'https://games.softqira.com/');
+  await assert.rejects(fs.stat(path.join(out,'games/city-driver/index.html')),{code:'ENOENT'});
   for(const p of ['games/secret-test/index.html','games/locked/index.html','hidden/index.html'])await assert.rejects(fs.stat(path.join(out,p)));
   const ctx=vm.createContext({});vm.runInContext(await fs.readFile(path.join(here,'assets/site-search.js'),'utf8'),ctx);
-  assert.ok(ctx.SoftqiraSearch.rank(ctx.SoftqiraSearch.buildIndex(null,[],[],cat),'city driver').some(x=>x.href==='/games/city-driver/'));
+  assert.ok(ctx.SoftqiraSearch.rank(ctx.SoftqiraSearch.buildIndex(null,[],[],cat),'city driver').some(x=>x.href==='https://games.softqira.com/city-driver/'));
  }finally{await fs.rm(root,{recursive:true,force:true})}
 });
