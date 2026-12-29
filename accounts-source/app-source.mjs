@@ -3,7 +3,7 @@ import originalProfile from '../profile.html';
 import sharedHeader from '../shared/components/header.html';
 import {profileMarkup} from './profile-template.mjs';
 import {applyAccountBrand,loadAccountBrand} from './brand-client.mjs';
-import {accountReturn,isBrandedAccount,profilePhoto,accountRequest,establishCentralSession,imageFile} from './profile-client.mjs';
+import {accountReturn,isBrandedAccount,profilePhoto,accountRequest,establishCentralSession,imageFile,paintDockAvatar} from './profile-client.mjs';
 const auth=createAuthClient(__AUTH_ISSUER__);
 void loadAccountBrand();
 const q=new URLSearchParams(location.search),oauth=q.has('client_id')&&q.has('redirect_uri'),consent=location.pathname==='/consent';
@@ -91,6 +91,7 @@ async function profileView(profile){
  const shell=document.createElement('div');shell.id='account-profile-shell';shell.innerHTML=profileMarkup(originalProfile,sharedHeader);document.body.append(shell);applyAccountBrand(shell);const $=id=>document.getElementById(id);
  for(const id of ['profile-loading','profile-signedout','profile-failure'])$(id).hidden=true;$('profile-content').hidden=false;
  for(const a of shell.querySelectorAll('nav.mobile.sq-public-nav a[data-site-nav]')){if(a.querySelector('.sq-dock-label'))continue;const text=Array.from(a.childNodes).filter(n=>n.nodeType===3);const label=text.map(n=>n.textContent).join('').trim();for(const n of text)n.remove();const span=document.createElement('span');span.className='sq-dock-label';span.textContent=label;span.setAttribute('aria-hidden','true');a.setAttribute('aria-label',label);a.append(span)}
+ paintDockAvatar(shell,profile.photo);
  const name=$('profile-name'),avatar=$('profile-avatar'),save=$('profile-save'),remove=$('profile-remove-photo'),file=$('profile-photo'),msg=$('profile-save-message');let chosen=profilePhoto(profile.photo),dirty=false,processing=false;
  function message(text,error=false){msg.textContent=text;msg.dataset.error=String(error)}
  function paintPhoto(){avatar.replaceChildren();if(chosen){const img=document.createElement('img');img.alt='';img.src=chosen;avatar.append(img)}else avatar.textContent=(profile.name||'Account').trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('').toUpperCase()||'A';remove.disabled=!chosen}
