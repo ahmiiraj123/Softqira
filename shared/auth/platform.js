@@ -39,11 +39,11 @@ function refreshDockPhoto(){
   const icon=link.querySelector('svg');if(!icon)continue;
   const old=link.querySelector('.sq-dock-avatar');
   if(photo&&old?.src===photo)continue;
-  if(old)old.remove();icon.hidden=false;
+  if(old)old.remove();icon.removeAttribute('hidden');
   if(!photo)continue;
   const pic=el('img','sq-dock-avatar');pic.alt='';pic.hidden=true;
-  pic.onload=()=>{if(link.querySelector('.sq-dock-avatar')===pic){pic.hidden=false;icon.hidden=true}};
-  pic.onerror=()=>{if(link.querySelector('.sq-dock-avatar')===pic){pic.remove();icon.hidden=false}};
+  pic.onload=()=>{if(link.querySelector('.sq-dock-avatar')===pic){pic.hidden=false;icon.setAttribute('hidden','')}};
+  pic.onerror=()=>{if(link.querySelector('.sq-dock-avatar')===pic){pic.remove();icon.removeAttribute('hidden')}};
   link.append(pic);pic.src=photo;
  }
 }

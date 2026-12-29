@@ -23,7 +23,7 @@ async function applyPublicHeaders(out){
  for(const e of await fs.readdir(productsDir,{withFileTypes:true}).catch(()=>[]))if(e.isDirectory())entries.push(['products/'+e.name+'/index.html','apps']);
  for(const [name,active] of entries){
   const file=path.join(out,name);let html;try{html=await fs.readFile(file,'utf8')}catch(e){if(e.code==='ENOENT')continue;throw e}
-  const next=renderPublicHeader(html,template,active).replace(/(assets\/platform\.css)\?v=[\w.-]+/g,'$1?v=header1');
+  const next=renderPublicHeader(html,template,active).replace(/(assets\/platform\.(?:css|js))\?v=[\w.-]+/g,'$1?v=header1-dock2');
   if(next!==html)await fs.writeFile(file,next);
  }
 }
