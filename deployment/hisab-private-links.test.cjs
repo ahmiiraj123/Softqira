@@ -1,6 +1,6 @@
 const {test}=require('node:test');const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const code='a'.repeat(64),canonical='https://hisab.softqira.com/',old='https://ahmiiraj123.github.io/Softqira/hisab/';
-for(const file of ['subdomains/hisab/app.js'])test(file+' uses canonical invites and accepts only known legacy/public app links',()=>{
+for(const file of ['categories/subdomains/hisab/app.js'])test(file+' uses canonical invites and accepts only known legacy/public app links',()=>{
   const s=fs.readFileSync(file,'utf8'),i=s.indexOf('function canonicalInviteLink('),end=s.indexOf('function inviteCode(',i);assert.ok(i>=0&&end>i);
   const parseEnd=s.indexOf('\n',end);const ctx={URL,URLSearchParams,HISAB_PUBLIC_URL:canonical};vm.runInNewContext(s.slice(i,parseEnd)+'\nthis.link=canonicalInviteLink;this.parse=inviteCode;',ctx);
   assert.equal(ctx.link(code),canonical+'#invite='+code);assert.equal(ctx.parse(code),code);

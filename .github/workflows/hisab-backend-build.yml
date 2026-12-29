@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "subdomains/hisab/backend/**"
+      - "categories/subdomains/hisab/backend/**"
       - ".github/workflows/hisab-backend-build.yml"
       - "deployment/hisab-backend-change.mjs"
   workflow_dispatch:
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: subdomains/hisab/backend
+        working-directory: categories/subdomains/hisab/backend
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: subdomains/hisab/backend/package.json
+          cache-dependency-path: categories/subdomains/hisab/backend/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Test gateway and notification contracts
@@ -80,6 +80,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: hisab-neon-function
-          path: subdomains/hisab/backend/hisab-function.zip
+          path: categories/subdomains/hisab/backend/hisab-function.zip
           if-no-files-found: error
           retention-days: 3

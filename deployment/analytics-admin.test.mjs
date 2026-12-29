@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import fs from 'node:fs/promises';
-const source=await fs.readFile(new URL('../subdomains/admin/assets/analytics-admin.js',import.meta.url),'utf8');
+const source=await fs.readFile(new URL('../categories/subdomains/admin/assets/analytics-admin.js',import.meta.url),'utf8');
 function fixture(result){
  const node=()=>({children:[],textContent:'',className:'',disabled:false,handlers:{},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},addEventListener(n,f){this.handlers[n]=f}});
  const ids=['analytics-days','analytics-refresh','analytics-message','analytics-range-note','analytics-operational','analytics-web','analytics-report'],elements=Object.fromEntries(ids.map(id=>[id,node()])),calls=[],panel={hidden:false};

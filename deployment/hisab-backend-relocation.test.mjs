@@ -9,10 +9,10 @@ import {buildSite} from './build-site.mjs';
 test('build output excludes Hisaab backend and private documents, and leaves only canonical frontend',async()=>{
  const root=new URL('..',import.meta.url).pathname, out=await fs.mkdtemp(path.join(os.tmpdir(),'sq-hisab-relocation-'));
  try {
-  assert.ok((await fs.stat(path.join(root,'subdomains/hisab/backend/api.mjs'))).isFile());
-  assert.ok((await fs.stat(path.join(root,'subdomains/hisab/private/schema.sql'))).isFile());
+  assert.ok((await fs.stat(path.join(root,'categories/subdomains/hisab/backend/api.mjs'))).isFile());
+  assert.ok((await fs.stat(path.join(root,'categories/subdomains/hisab/private/schema.sql'))).isFile());
   await assert.rejects(fs.stat(path.join(root,'hisab')),{code:'ENOENT'});
-  for(const file of ['index.html','app.js','sw.js','manifest.webmanifest'])assert.ok((await fs.stat(path.join(root,'subdomains/hisab',file))).isFile(),'canonical PWA: '+file);
+  for(const file of ['index.html','app.js','sw.js','manifest.webmanifest'])assert.ok((await fs.stat(path.join(root,'categories/subdomains/hisab',file))).isFile(),'canonical PWA: '+file);
   await buildSite(root,'hisab',out);
   for(const folder of ['backend','private'])await assert.rejects(fs.stat(path.join(out,folder)),{code:'ENOENT'});
   for(const file of ['home.html','app.js','sw.js'])assert.ok((await fs.stat(path.join(out,file))).isFile());
@@ -29,7 +29,8 @@ test('backend deployment guard skips identical relocation, metadata-only changes
   await save('hisab/backend/api.mjs','hello');git('add','.');git('commit','-qm','before');const before=git('rev-parse','HEAD');
   await fs.mkdir(path.join(repo,'subdomains/hisab'),{recursive:true});git('mv','hisab/backend','subdomains/hisab/backend');await save('subdomains/hisab/private/schema.sql','unchanged private docs');git('add','.');git('commit','-qm','relocation');
   assert.equal(guard(before),'false');assert.equal(guard('0'.repeat(40)),'false');
+  const oldRoot=git('rev-parse','HEAD');await fs.mkdir(path.join(repo,'categories/subdomains'),{recursive:true});git('mv','subdomains/hisab','categories/subdomains/hisab');git('commit','-qm','move into categories');assert.equal(guard(oldRoot),'false');
   const relocated=git('rev-parse','HEAD');await save('README.md','docs');git('add','.');git('commit','-qm','docs');assert.equal(guard(relocated),'false');
-  const docs=git('rev-parse','HEAD');await save('subdomains/hisab/backend/api.mjs','real new code');git('add','.');git('commit','-qm','code');assert.equal(guard(docs),'true');
+  const docs=git('rev-parse','HEAD');await save('categories/subdomains/hisab/backend/api.mjs','real new code');git('add','.');git('commit','-qm','code');assert.equal(guard(docs),'true');
  }finally{await fs.rm(repo,{recursive:true,force:true})}
 });

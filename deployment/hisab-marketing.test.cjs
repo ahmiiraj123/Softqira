@@ -1,5 +1,5 @@
 const fs=require('node:fs'),test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
-const base='subdomains/hisab/', origin='https://hisab.softqira.com';
+const base='categories/subdomains/hisab/', origin='https://hisab.softqira.com';
 const read=n=>fs.readFileSync(base+n,'utf8');
 test('public documents have unique metadata, meaningful content and no private app script',()=>{
  const names=['index','about','privacy','contact'];const titles=[];

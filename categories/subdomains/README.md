@@ -1,1 +1,1 @@
-Existing Web Apps registration; public route /apps.
+Standalone subdomain applications live here: categories/subdomains/<app>/index.html. Build and deployment discover valid first-level folders automatically. They retain their own domains, data and account mode; this folder is never copied wholesale to the public main website. Keep backend/private source within blocked directories.

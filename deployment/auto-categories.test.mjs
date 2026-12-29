@@ -10,7 +10,7 @@ const json=(p,v)=>fs.writeFile(p,JSON.stringify(v));
 test('build discovers only published categories with published items and renders searchable links',async()=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'sq-category-'));
  try {
-  for(const dir of ['assets','tools/assets','shared/auth','shared/branding','deployment','subdomains'])await fs.mkdir(path.join(root,dir),{recursive:true});
+  for(const dir of ['assets','tools/assets','shared/auth','shared/branding','deployment','categories/subdomains'])await fs.mkdir(path.join(root,dir),{recursive:true});
   for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','privacy.html','sitemap.xml','robots.txt'])await fs.copyFile(path.join(here,name),path.join(root,name));
   for(const [dir,names] of [['shared/auth',['platform.js','central-session-client.js']],['shared/branding',['platform.css','gate.css']]])for(const name of names)await fs.writeFile(path.join(root,dir,name),'');
   await json(path.join(root,'deployment/app-registry.json'),{});

@@ -19,7 +19,7 @@ test('all public page desktop and mobile navigation have the five real destinati
  }
 });
 test('all admin headers retain admin separation and provide a direct Back to Home link',async()=>{
- const admin=['admin.html',...(await fs.readdir('subdomains/admin')).filter(f=>f.endsWith('.html')).map(f=>path.join('subdomains/admin',f))];
+ const admin=['admin.html',...(await fs.readdir('categories/subdomains/admin')).filter(f=>f.endsWith('.html')).map(f=>path.join('categories/subdomains/admin',f))];
  for(const f of admin){const html=await fs.readFile(f,'utf8');const h=html.match(/<header\b[\s\S]*?<\/header>/)?.[0];assert.ok(h,f);assert.match(h,/href="https:\/\/www\.softqira\.com\/"[^>]*>Back to Home<\/a>/);assert.match(h,/id="account"/);assert.doesNotMatch(h,/data-site-nav=/);}
 });
 test('route-based active selection handles direct reload, profile, and About hash/aliases',async()=>{
@@ -30,8 +30,8 @@ test('route-based active selection handles direct reload, profile, and About has
  assert.match(src,/querySelectorAll\('\[data-owner-nav\]'\)/);
 });
 test('branding favicon upload/remove controls and field-specific patch preserve current logo',async()=>{
- for(const f of ['admin.html','subdomains/admin/index.html','subdomains/admin/admin.html','subdomains/admin/tools-admin.html']){const s=await fs.readFile(f,'utf8');assert.match(s,/name="favicon" type="hidden"/);assert.match(s,/id="favicon-upload" type="file"/);assert.match(s,/id="favicon-preview"/);assert.match(s,/id="favicon-remove"/);}
- const src=await fs.readFile('subdomains/admin/assets/admin.js','utf8');const start=src.indexOf('function brandingPayload('),end=src.indexOf('function renderFaviconPreview(',start);assert.ok(start>=0&&end>start);
+ for(const f of ['admin.html','categories/subdomains/admin/index.html','categories/subdomains/admin/admin.html','categories/subdomains/admin/tools-admin.html']){const s=await fs.readFile(f,'utf8');assert.match(s,/name="favicon" type="hidden"/);assert.match(s,/id="favicon-upload" type="file"/);assert.match(s,/id="favicon-preview"/);assert.match(s,/id="favicon-remove"/);}
+ const src=await fs.readFile('categories/subdomains/admin/assets/admin.js','utf8');const start=src.indexOf('function brandingPayload('),end=src.indexOf('function renderFaviconPreview(',start);assert.ok(start>=0&&end>start);
  const ctx={};vm.runInNewContext(src.slice(start,end)+'\nthis.payload=brandingPayload;',ctx);
  const base={logo:'original-logo',favicon:'original-icon'};
  const onlyIcon=ctx.payload({name:'Softqira',logo:base.logo,favicon:'new-icon'},base);assert.equal(onlyIcon.logo,undefined);assert.equal(onlyIcon.favicon,'new-icon');

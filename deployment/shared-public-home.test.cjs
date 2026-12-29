@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const root=path.join(process.cwd(),'subdomains/hisab');
+const root=path.join(process.cwd(),'categories/subdomains/hisab');
 const origin='https://hisab.softqira.com';
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 test('marketing pages offer one dashboard CTA per sign-in group, without private app boot',()=>{
