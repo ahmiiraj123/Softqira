@@ -18,7 +18,7 @@ async function applySharedIcons(dir){for(const e of await fs.readdir(dir,{withFi
 async function applyCentralClient(dir,slug){const re=slug==='hisab'?/<script[^>]*src=["'][^"']*app\.js(?:\?[^"']*)?["'][^>]*>/i:/<script[^>]*src=["'][^"']*platform\.js(?:\?[^"']*)?["'][^>]*>/i;for(const e of await fs.readdir(dir,{withFileTypes:true})){const f=path.join(dir,e.name);if(e.isDirectory())await applyCentralClient(f,slug);else if(e.isFile()&&e.name.endsWith('.html')){const html=await fs.readFile(f,'utf8');if(re.test(html)&&!html.includes('/central-session.js?v=1'))await fs.writeFile(f,html.replace(re,m=>'<script defer src="/central-session.js?v=1"></script>'+m.replace(/platform\.js\?v=[\w.-]+/,'platform.js?v=header1')))}}}
 async function applyPublicHeaders(out){
  const template=await fs.readFile(new URL('../shared/components/header.html',import.meta.url),'utf8');
- const entries=[['index.html','home'],['tools/index.html','tools'],['tools/reel/index.html','tools'],['apps.html','apps'],['portfolio.html','portfolio'],['about.html','about'],['privacy.html',null],['central-login.html',null]];
+ const entries=[['index.html','home'],['tools/index.html','tools'],['tools/qr/index.html','tools'],['tools/reel/index.html','tools'],['apps.html','apps'],['portfolio.html','portfolio'],['about.html','about'],['privacy.html',null],['central-login.html',null]];
  const productsDir=path.join(out,'products');
  for(const e of await fs.readdir(productsDir,{withFileTypes:true}).catch(()=>[]))if(e.isDirectory())entries.push(['products/'+e.name+'/index.html','apps']);
  for(const [name,active] of entries){
