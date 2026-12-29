@@ -35,8 +35,9 @@ test('actual main build registers Web Apps but never exposes subdomain tree as a
  const root=new URL('..',import.meta.url).pathname,out=await fs.mkdtemp(path.join(os.tmpdir(),'sq-subdomains-main-'));
  try{
   await buildSite(root,'main',out);
-  for(const p of ['subdomains','categories','hisab/backend','hisab/private','tools/backend'])await assert.rejects(fs.stat(path.join(out,p)),{code:'ENOENT'});
+  for(const p of ['subdomains','categories/subdomains','categories/tools','categories/portfolio','hisab/backend','hisab/private','tools/backend'])await assert.rejects(fs.stat(path.join(out,p)),{code:'ENOENT'});
   assert.ok((await fs.stat(path.join(out,'tools/reel/index.html'))).isFile());
+  assert.match(await fs.readFile(path.join(out,'categories/index.html'),'utf8'),/All Categories/);
   const categories=JSON.parse(await fs.readFile(path.join(out,'category-registry.json'),'utf8'));
   assert.ok(!categories.some(x=>x.slug==='subdomains'));
   const appDir=JSON.parse(await fs.readFile(path.join(out,'app-directory.json'),'utf8'));
