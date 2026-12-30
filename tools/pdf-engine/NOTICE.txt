@@ -1,0 +1,4 @@
+qpdf-run 0.2.1 browser worker and vendored QPDF WebAssembly runtime, from https://www.npmjs.com/package/qpdf-run/v/0.2.1
+qpdf-run: MIT license (see LICENSE-qpdf-run.txt).
+QPDF: Apache License 2.0; upstream source and notices: https://github.com/qpdf/qpdf
+QPDF is a third-party library, not affiliated with Softqira.
