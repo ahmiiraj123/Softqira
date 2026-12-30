@@ -1,0 +1,44 @@
+FREERADIUS POSTGRESQL CONNECTOR — PILOT ONLY
+================================================
+This is a reference adapter for an existing, authorised FreeRADIUS server
+using the standard PostgreSQL radcheck and radacct tables in public schema.
+It is not a general-purpose RADIUS server and has NOT been tested with a
+live FreeRADIUS installation. Do not run on production subscribers until
+your provider validates the site's SQL authorisation rules and NAS
+Disconnect-Request/ACK behaviour on a dedicated test connection.
+
+Requirements:
+- A private SQL database where FreeRADIUS reads radcheck on every login,
+  honours Auth-Type := Reject, and maintains radacct with current session
+  records. Other AAA policies can still deny an account.
+- An existing NAS configured for authorised RFC 5176 disconnect requests
+  from the connector, with valid shared secret. Only one explicitly named
+  IPv4 NAS is allowed by this adapter.
+- Python 3 and psycopg (pip install 'psycopg[binary]'); radclient from the
+  official FreeRADIUS distribution installed for write mode.
+- Your ISP's explicit consent and a dedicated test subscriber.
+
+Register a device as Linux / Other or its vendor, management interface
+RADIUS. Generate a dedicated connector key, then link that device to the
+test subscriber. Download radius-connector.py and run read-only first:
+  python3 radius-connector.py --nas 192.168.64.10 --allow-user TEST_USERNAME
+Enter the connector key and authorised local PostgreSQL DSN at prompts.
+Inspect the subscriber. SQL authentication policy is not proof of active
+traffic or full identity authentication.
+
+Only after validation, initialise tracking with --initialize-tracking;
+this creates the softqira_isp_radius_blocks table in your local database.
+For a dedicated test user, optionally use --enable-writes and
+--nas-secret-file /secure/path/secret.txt. Protect that file (mode 600).
+Write mode inserts a per-user SQL reject rule and tracks the row ID.
+It never deletes or changes an externally inserted deny rule. It sends
+Disconnect-Request to the authorised NAS for known active accounting
+sessions, checks ACK, and waits for accounting closure. If results are
+uncertain, the job reports failure instead of confirmed disconnection.
+Restoration removes only the tracked Softqira rejection rule. A device
+may reconnect automatically, but actual traffic is not verified by this
+adapter. Speed/profile changes are intentionally not supported.
+
+References:
+https://www.freeradius.org/radiusd/man/radclient.html
+https://wiki.freeradius.org/config/Radclient
