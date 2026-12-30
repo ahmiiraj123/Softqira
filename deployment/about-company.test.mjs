@@ -9,9 +9,9 @@ const origin='https://www.softqira.com';
 test('About is a standalone company page; legacy founder section stays navigable',async()=>{
  const source=await fs.readFile('about.html','utf8');
  assert.match(source,/<h1 id="company-heading">Technology that makes/);
- assert.match(source,/OUR MISSION/);
- assert.match(source,/WHAT WE BUILD/);
- assert.match(source,/THE SOFTQIRA ECOSYSTEM/);
+ assert.match(source,/Our mission/i);
+ assert.match(source,/What we build/i);
+ assert.match(source,/The SoftQira ecosystem/i);
  assert.match(source,/Respect information boundaries/);
  assert.equal((source.match(/Ahmar Manzoor/g)||[]).length,1);
  assert.doesNotMatch(source,/http-equiv="refresh"/i);
