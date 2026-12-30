@@ -17,6 +17,8 @@ const canonicalRoutes=new Map([
  ['privacy.html','/privacy'],
  ['tools/index.html','/tools/'],
  ['tools/reel/index.html','/tools/reel/'],
+ ['tools/pdf-lock.html','/tools/pdf-lock'],
+ ['tools/pdf-unlock.html','/tools/pdf-unlock'],
 ]);
 canonicalRoutes.set('tools/qr/index.html','/tools/qr/');
 for(const p of Object.values(products))canonicalRoutes.set('products/'+p.key+'/index.html',productRoute(p));

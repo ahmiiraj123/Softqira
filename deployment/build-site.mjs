@@ -1,3 +1,4 @@
+import {applyLiquidPublicDesign} from './liquid-public-design.mjs';
 import {sharedFaviconHTML,usesSharedBrand} from '../shared/branding/favicon.mjs';
 import {renderPublicHeader} from '../shared/components/public-header.mjs';
 import {subdomainSources} from './subdomain-root.mjs';
@@ -76,7 +77,7 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug),
   const privateSEOHeaders=['/central-login','/central-login.html','/central-login/','/tools/reel/intro','/tools/reel/intro.html','/tools/reel/intro/'].map(route=>route+'\n  X-Robots-Tag: noindex, nofollow\n').join('\n');
   await fs.writeFile(path.join(out,'_headers'),common+(slug==='admin'?admin:'')+'\n'+(slug==='main'?'\n'+profileHeaders+'\n'+privateSEOHeaders:''));
  }
- if(slug==='main')await applyPublicHeaders(out);
+ if(slug==='main'){await applyPublicHeaders(out);await applyLiquidPublicDesign(out);}
  if(['main','tools','admin','hisab'].includes(slug)){await copyFile(path.join(root,'shared','auth','central-session-client.js'),path.join(out,'central-session.js'));await applyCentralClient(out,slug)}
  const registry=await fs.readFile(path.join(root,'deployment/app-registry.json'),'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return {};throw e});if(usesSharedBrand(slug,registry)){await copyFile(new URL('../assets/softqira-favicon.png',import.meta.url),path.join(out,'assets','softqira-favicon.png'));await applySharedIcons(out);}
  return out;}
