@@ -22,7 +22,8 @@
     "callroom": "independent",
     "gym": "independent",
     "by-tahira-booking": "independent",
-    "qrcode": "independent"
+    "qrcode": "independent",
+    "isp": "independent"
   },
   "defaultAccountMode": "independent"
 }

@@ -1,0 +1,43 @@
+SOFTQIRA ISP NETWORK CONNECTOR — MIKROTIK LAB
+================================================
+1. Sign in to your ISP workspace. Create a package and an existing local PPPoE
+   subscriber record whose username exactly matches a DEDICATED TEST PPPoE
+   secret on your CHR. Do not use a real customer's account for initial tests.
+2. Network devices > Register device > MikroTik / RouterOS API. Generate a
+   private connector key. The token is displayed once. Do not share it.
+3. Attach the registered device to the test subscriber record.
+4. On the authorised computer inside your router network, install the pinned
+   dependency in a Python virtual environment:
+       python3 -m venv ~/isp-connector-env
+       source ~/isp-connector-env/bin/activate
+       pip install routeros-api==0.21.0
+5. Save connector.py, then start READ-ONLY mode from that directory:
+       python3 connector.py --host 192.168.64.2 --router-user admin --allow-user softqira-test-001 --isolated-lab
+   Enter your generated connector key and RouterOS password at the prompts.
+   Use a dedicated least-privilege service account instead of admin in production.
+   The isolated-lab flag permits plaintext API ONLY on your local test VM.
+6. Wait for the device to show Online. Inspect the test subscriber in the app.
+   Verify the PPP secret and active session state in WebFig.
+7. To test suspension/restoration on the dedicated user, stop the read-only
+   connector and relaunch with --enable-writes. Never use it for real accounts
+   until you have verified the lab's end-to-end PPPoE client traffic and permissions.
+8. For an actual ISP, omit --isolated-lab, use API-SSL with a trusted certificate
+   and matching hostname, isolate management networking, use minimal permissions,
+   allowlist only authorised accounts, and keep the connector key private.
+9. Active means the PPPoE secret is enabled (permitted to authenticate), not that
+   an actual WAN client is connected. The job result separately reports active
+   PPPoE session presence. Applying a profile may require reconnecting the session.
+10. Connector must run while network operations are needed; if offline, cloud
+    refuses new tasks. Every running job expires instead of silently claiming success.
+    After failure or expiry, physically inspect before retrying.
+
+CONNECTOR HTTP PROTOCOL
+Base: https://br-sweet-art-bhqxcw1e-isp.compute.c-10.eu-central-1.aws.neon.tech
+Use HTTPS and Authorization: Bearer <private device key>.
+POST /agent/poll {"capabilities":["inspect","suspend","restore","package"]}
+Response {"job":null} or {"job":{"id":...,"kind":...,"username":...,"desired_profile":...}}
+POST /agent/ack {"id":...,"success":true,"actual":"Active" or "Suspended","result":"verified outcome"}
+Only advertise implemented capabilities. For unsupported jobs, report failure.
+Never accept arbitrary commands. Each adapter must enforce local authorisation,
+device scope, exact subscriber match, verified outcome, and bounded operation.
+RADIUS, Cisco, Huawei, etc. need separate adapters and integration tests.
