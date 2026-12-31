@@ -1,9 +1,10 @@
 /* The Accounts surface uses the public Softqira Discover palette and crystal
    material. The wallpaper is static and local; only chrome blurs its backdrop.
-   No per-card canvases, frame callbacks, remote textures, or auth state changes. */
-:root{color-scheme:light;--bg:#e5eff8;--surface:#f5faff;--line:#b5c8db;--text:#162d46;--muted:#405a73;--cyan:#24658f;--violet:#6b609c;--grad:linear-gradient(145deg,#faffff,#cfebf8 58%,#b4d7ec);--sq-account-glass:linear-gradient(150deg,#ffffffa6 0%,#f3fbff80 42%,#d2e9f56e 100%);--sq-account-rim:inset 0 2px 2px #ffffffed,inset 0 -3px 7px #476e9535,0 0 0 1px #a2bdd284,0 6px 17px #31587818;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
+   One local GPU scene; no per-card canvases, remote textures or auth state changes. */
+:root{color-scheme:light;--bg:#e5eff8;--surface:#f5faff;--line:#b5c8db;--text:#162d46;--muted:#405a73;--cyan:#24658f;--violet:#6b609c;--grad:linear-gradient(145deg,#faffff,#cfebf8 58%,#b4d7ec);--sq-account-glass:linear-gradient(150deg,#fff9 0%,#f3fbff44 46%,#d9e9f45e 100%);--sq-account-rim:inset 0 1px 2px #fffc,inset 0 -2px 6px #496e9524,0 1px 1px #7398b12b,0 8px 25px #31587812;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
 body,body.account-profile-view{background:transparent;color:#162d46;min-height:100svh;isolation:isolate}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:#e5eff8 url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20780%201200%22%20preserveAspectRatio=%22xMidYMid%20slice%22%3E%0A%20%3Cdefs%3E%0A%20%3ClinearGradient%20id=%22base%22%20x2=%22.8%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23eff7ff%22/%3E%3Cstop%20offset=%22.5%22%20stop-color=%22%23e0edf8%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23edf1fa%22/%3E%3C/linearGradient%3E%0A%20%3ClinearGradient%20id=%22blue%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23a8cfe9%22/%3E%3Cstop%20offset=%22.49%22%20stop-color=%22%23d2e8f5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23b7cae9%22/%3E%3C/linearGradient%3E%0A%20%3ClinearGradient%20id=%22green%22%20x2=%22.85%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23bee4de%22/%3E%3Cstop%20offset=%22.5%22%20stop-color=%22%23b9dbe9%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23c7c8ed%22/%3E%3C/linearGradient%3E%0A%20%3ClinearGradient%20id=%22white%22%20x2=%221%22%20y2=%22.9%22%3E%3Cstop%20stop-color=%22%23fcffff%22/%3E%3Cstop%20offset=%22.54%22%20stop-color=%22%23dcebf9%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23e9e0f8%22/%3E%3C/linearGradient%3E%0A%20%3C/defs%3E%0A%20%3Cpath%20fill=%22url(%23base)%22%20d=%22M0%200h780v1200H0z%22/%3E%0A%20%3Cpath%20fill=%22url(%23blue)%22%20d=%22M-40%2070C190%2036%20470%20250%20850%20110V208C480%20350%20230%20100-40%20192z%22/%3E%0A%20%3Cpath%20fill=%22url(%23blue)%22%20d=%22M-40%20312C170%20255%20410%20620%20850%20455V720C430%20826%20230%20464-40%20584z%22/%3E%0A%20%3Cpath%20fill=%22url(%23green)%22%20d=%22M-40%20714C255%20588%20430%201074%20850%20850V1240H-40z%22/%3E%0A%20%3Cpath%20fill=%22url(%23white)%22%20d=%22M-40%20218C260%20195%20440%20565%20850%20330V520C420%20732%20200%20367-40%20458z%22%20opacity=%22.85%22/%3E%0A%20%3Cg%20fill=%22none%22%20stroke=%22%23fff%22%20stroke-width=%222.6%22%20opacity=%22.65%22%3E%0A%20%20%3Cpath%20d=%22M-20%20420C188%20315%20450%20762%20830%20530%22/%3E%3Cpath%20d=%22M-20%20457C188%20352%20450%20799%20830%20566%22/%3E%3Cpath%20d=%22M-20%20495C188%20390%20450%20837%20830%20605%22/%3E%0A%20%3C/g%3E%0A%20%3Cg%20fill=%22none%22%20stroke=%22%238caecc%22%20stroke-width=%221.2%22%20opacity=%22.35%22%3E%0A%20%20%3Cpath%20d=%22M-20%20405C188%20300%20450%20747%20830%20515%22/%3E%3Cpath%20d=%22M-20%20442C188%20337%20450%20784%20830%20551%22/%3E%3Cpath%20d=%22M-20%20480C188%20375%20450%20822%20830%20590%22/%3E%0A%20%3C/g%3E%0A%3C/svg%3E") center/cover no-repeat}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;background:#e7eef8 url('/liquid-scene.svg?v=glass3') center/cover no-repeat}
+.sq-acc-optical-scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;contain:strict}
 body [hidden]{display:none!important}
 body :is(h1,h2,h3){color:#162d46;letter-spacing:-.035em}
 body :is(a,button,input,select,textarea){-webkit-tap-highlight-color:transparent}
@@ -113,117 +114,106 @@ body.account-profile-view .top.sq-public-header .sq-header-actions{grid-template
  body.account-profile-view nav.mobile.sq-public-nav>a[data-site-nav][aria-current="page"]>.sq-dock-label{color:#163d61;font-weight:760}
 }
 
-/* Raised crystal surfaces: the brightest reflections stay on the rim rather
-   than washing over field text. The artwork stays viewport-anchored, with no
-   scroll event, filter redraw loop, or background-attachment:fixed workaround
-   (which mobile Safari may treat as scroll). */
-:root{
- --sq-ac-crystal:radial-gradient(ellipse at 14% 0%,#fff9 0%,#fff2 32%,transparent 62%),linear-gradient(158deg,#ffffffd2 0%,#ecf8ff59 44%,#c9e2ef8c 100%);
- --sq-ac-lens:radial-gradient(ellipse at 32% 0%,#fffffff2 0%,#ffffff3b 38%,transparent 74%),linear-gradient(155deg,#fbfeffe0 0%,#e7f6fa86 50%,#c1dfeda8 100%);
- --sq-ac-field-edge:inset 0 2px 3px #fffefb,inset 0 -3px 8px #47718e36,0 0 0 1px #9bb8cd8f,0 4px 11px #3155701c;
- --sq-ac-panel-edge:inset 0 2px 3px #fff,inset 0 -4px 8px #486f9530,0 0 0 1px #9ab8ce80,0 9px 23px #31587820;
- --sq-ac-focus:#425e70;
+/* The crystal lip bends the wallpaper gently, instead of painting thick,
+   bright strokes. Panels are mostly transmissive, and form controls receive
+   a little more frost so their values don't compete with the scene. */
+#account-login .card,.account-intro,.account-bootstrap-panel,body.account-profile-view .profile-panel{
+ border:1px solid #ffffff91;border-radius:28px;background:var(--sq-account-glass);
+ box-shadow:var(--sq-account-rim)
 }
-body,body.account-profile-view{background-color:transparent;background-image:none}
-#account-login .card,.account-intro,.account-bootstrap-panel,
-body.account-profile-view .profile-panel{
- background:var(--sq-ac-crystal);border-color:#fff;border-radius:28px;
- box-shadow:var(--sq-ac-panel-edge)
+body[data-sq-account-optical="gpu"] :is(#account-login .card,.account-intro,.account-bootstrap-panel,.profile-panel){
+ background:linear-gradient(145deg,#ffffff74,#f9fdff22 42%,#e6f1f439 75%,#ffffff50)
 }
 .account-header,.account-bootstrap-bar,body.account-profile-view .top.sq-public-header{
- background:var(--sq-ac-crystal);border-color:#fff;
- box-shadow:var(--sq-ac-panel-edge)
+ background:linear-gradient(175deg,#f7fbff99,#e2eff556);border-color:#ffffff91;
+ box-shadow:inset 0 1px 2px #fffb,inset 0 -2px 4px #658ca820,0 5px 14px #3d5f7920;
+ -webkit-backdrop-filter:blur(9px) saturate(125%);backdrop-filter:blur(9px) saturate(125%)
 }
-.account-header{
- -webkit-backdrop-filter:blur(9px) saturate(155%);
- backdrop-filter:blur(9px) saturate(155%)
+.account-bootstrap-identity,body.account-profile-view .profile-identity{
+ background:linear-gradient(145deg,#eff9ff80,#d0e5f24a 70%,#d9dfed50);border-color:#b3c5d788
 }
-.account-bootstrap-bar,body.account-profile-view .top.sq-public-header{
- -webkit-backdrop-filter:blur(10px) saturate(155%);
- backdrop-filter:blur(10px) saturate(155%)
+body.account-profile-view .profile-avatar,body.account-profile-view .profile-circle{
+ background:linear-gradient(145deg,#eaf7fd,#c8dceb,#cfdaed);border-color:#fffc;
+ box-shadow:inset 0 1px 2px #fffc,0 0 0 4px #ffffff40
 }
-body.account-profile-view .profile-identity,.account-bootstrap-identity{
- background:radial-gradient(ellipse at 9% 2%,#fff9 0%,transparent 72%),linear-gradient(148deg,#e9f7ff90,#c0dfed84 55%,#c9d7ed85);
- border-bottom:1px solid #fff8
+#account-login input:not([type=file]),body.account-profile-view .field input:not([type=file]),body.account-profile-view .profile-fields input[readonly]{
+ background:linear-gradient(155deg,#fbfdffb0,#e5eff889);border:1px solid #a5b7c795;
+ border-radius:22px;box-shadow:inset 0 1px 3px #43678213,inset 0 -2px 5px #497b9c20,0 3px 8px #476c8417;min-height:49px;padding:12px 15px
 }
-#account-login input:not([type=file]):not([type=checkbox]):not([type=radio]),
-body.account-profile-view .field input:not([type=file]),
-body.account-profile-view :is(select,textarea){
- background:var(--sq-ac-lens);border:1px solid #fff;border-radius:23px;
- box-shadow:var(--sq-ac-field-edge);min-height:48px;padding:12px 15px;
- color:#193650;font-size:16px;line-height:1.4;outline:none
+#account-login input:focus,body.account-profile-view .field input:focus{
+ border-color:#8095a5;box-shadow:0 0 0 1px #8095a56b,inset 0 1px 2px #91b0c322
 }
-body.account-profile-view .profile-fields input[readonly],
-body.account-profile-view .field input[readonly]{
- background:radial-gradient(ellipse at 20% 0%,#ffffff70,transparent 70%),linear-gradient(155deg,#f1f8fcbf,#d8eaf2ba);
- color:#405a73
+#account-login input:focus-visible,body.account-profile-view .field input:focus-visible{
+ outline:2px solid #607786;outline-offset:2px
 }
-#account-login input::placeholder,body.account-profile-view .field input::placeholder{color:#526c80}
-#account-login input:not([type=file]):focus,body.account-profile-view .field input:not([type=file]):focus,
-body.account-profile-view :is(select,textarea):focus{
- border-color:#fff;outline:none;
- box-shadow:var(--sq-ac-field-edge),0 0 0 2px var(--sq-ac-focus)
-}
-#account-login :is(button,a):focus-visible,.account-bootstrap-retry:focus-visible,
-body.account-profile-view :is(a,button):focus-visible{
- outline:2px solid var(--sq-ac-focus);outline-offset:3px;border-radius:25px
-}
-#account-login :is(button,a):focus:not(:focus-visible),
-body.account-profile-view :is(a,button):focus:not(:focus-visible){outline:none}
-body.account-profile-view .profile-file-label:focus-within{
- outline:2px solid var(--sq-ac-focus);outline-offset:3px;border-radius:25px
-}
-#account-login button,#account-login button.secondary,.account-bootstrap-retry,.account-home,
-body.account-profile-view .btn,body.account-profile-view .btn.quiet,
+#account-login button,.account-bootstrap-retry,.account-home,body.account-profile-view .btn,
 body.account-profile-view .top.sq-public-header .sq-header-signout{
- background:var(--sq-ac-lens);border-color:#fff;border-radius:26px;
- box-shadow:var(--sq-ac-field-edge);color:#173f60
+ border:1px solid #ffffffe0;background:linear-gradient(150deg,#fff9,#eaf6fb80 43%,#c5dfea8f);
+ box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 4px #4674a225,0 1px 1px #8faaba55,0 3px 10px #32587817;
+ font-weight:680
 }
-#account-login button:disabled,body.account-profile-view .btn:disabled{opacity:.54;cursor:not-allowed;transform:none}
-body.account-profile-view .profile-out{background:radial-gradient(ellipse at 32% 0%,#fffc,transparent 70%),linear-gradient(150deg,#fff5f6,#f4d7dd);color:#853245}
+#account-login button.secondary,body.account-profile-view .btn.quiet{
+ background:linear-gradient(145deg,#ffffff8c,#e1edf674);border-color:#ffffffa6
+}
+#account-login button[type=submit],body.account-profile-view .btn.primary{
+ background:linear-gradient(145deg,#f3fbffb0,#bedcebaf);border-color:#fff9
+}
+body.account-profile-view .profile-out{background:linear-gradient(145deg,#fff3f1bd,#f2dce3ac);border-color:#fff9}
 body.account-profile-view .top.sq-public-header .sq-header-signout{width:44px;height:44px;min-width:44px;border-radius:50%;padding:0}
-body.account-profile-view .profile-history li{
- background:var(--sq-ac-lens);border:1px solid #fff;border-radius:17px;
- box-shadow:inset 0 1px 2px #fffd,inset 0 -2px 4px #6484a021,0 0 0 1px #aec4d980
-}
-#account-login :is(input,button):focus-visible,body.account-profile-view .field input:focus-visible{
- -webkit-tap-highlight-color:transparent
-}
+body.account-profile-view .profile-history li{background:linear-gradient(150deg,#ffffff85,#e3edf670);border-color:#aebfcb6b;border-radius:17px}
+#account-login .account-layout{gap:20px}
+#account-login .account-header{margin-bottom:18px}
+body.account-profile-view #profile-content{gap:16px}
 @media(max-width:900px){
- .account-bootstrap-bar,body.account-profile-view .top.sq-public-header{
-  border:0;border-bottom:1px solid #fff9;border-radius:0;
-  background:radial-gradient(ellipse at 35% 0%,#fff7,transparent 75%),linear-gradient(170deg,#f4fbffe3,#dceef7b3);
-  box-shadow:inset 0 -2px 5px #688fb52c,0 3px 13px #486d8c12
- }
+ #account-login .account-header{padding:8px 12px}
+ #account-login .card{padding:24px 22px}
+ body.account-profile-view .top.sq-public-header{background:linear-gradient(175deg,#f6fbffab,#e4f0f78c);box-shadow:0 1px 0 #fff8}
  #account-login nav.mobile.sq-public-nav,body.account-profile-view nav.mobile.sq-public-nav{
-  background:radial-gradient(ellipse at 34% 1%,#fffaf8a6,transparent 65%),linear-gradient(169deg,#fff9,#d4eaf569 44%,#f3fcff94);
-  -webkit-backdrop-filter:blur(7px) saturate(160%);backdrop-filter:blur(7px) saturate(160%)
+  background:linear-gradient(165deg,#ffffffa6,#dcebf65e 52%,#eff8f9a6);border:1px solid #fffc;
+  box-shadow:inset 0 1.5px 2px #fffe,inset 0 -2px 6px #466e8d30,0 1px 2px #6c94b33f,0 8px 23px #31597825;
+  -webkit-backdrop-filter:blur(7px) saturate(130%);backdrop-filter:blur(7px) saturate(130%)
  }
- #account-login nav.mobile.sq-public-nav>a[data-site-nav][aria-current="page"],
- body.account-profile-view nav.mobile.sq-public-nav>a[data-site-nav][aria-current="page"]{
-  background:var(--sq-ac-lens);color:#173f60;
-  box-shadow:inset 0 2px 2px #fff,inset 0 -3px 5px #5079953d,0 0 0 1px #94b4cc8c,0 3px 8px #254b771b
+ #account-login nav.mobile.sq-public-nav>a[aria-current="page"],body.account-profile-view nav.mobile.sq-public-nav>a[aria-current="page"]{
+  background:linear-gradient(145deg,#fff9,#d9ebf6a6);border-color:#fffc;
+  box-shadow:inset 0 1px 2px #fffb,inset 0 -2px 5px #416e8f2c,0 1px 2px #86a6bd55
  }
- #account-login nav.mobile.sq-public-nav>a:focus-visible,
- body.account-profile-view nav.mobile.sq-public-nav>a:focus-visible{
-  outline:none;box-shadow:inset 0 0 0 2px var(--sq-ac-focus);border-radius:28px
- }
- body.account-profile-view .profile-help{overflow-wrap:anywhere}
 }
+@media(max-width:350px){#account-login .card{padding:23px 18px}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
- body::before{background:#e6f1f9}
- #account-login .card,.account-intro,.account-bootstrap-panel,body.account-profile-view .profile-panel,
- .account-bootstrap-bar,.account-header,body.account-profile-view .top.sq-public-header,
+ .sq-acc-optical-scene{display:none!important}
+ body::before{background:#e8eff6}
+ #account-login .card,.account-intro,.account-bootstrap-panel,body[data-sq-account-optical="gpu"] .profile-panel,body.account-profile-view .profile-panel,
  #account-login nav.mobile.sq-public-nav,body.account-profile-view nav.mobile.sq-public-nav{
-  background:#f5faff;border-color:#718a9d;
-  -webkit-backdrop-filter:none;backdrop-filter:none
+  background:#f5faff;border-color:#8297a7;-webkit-backdrop-filter:none;backdrop-filter:none
  }
- #account-login input:not([type=file]),body.account-profile-view .field input,
- body.account-profile-view :is(select,textarea),#account-login button,.account-bootstrap-retry,.account-home,
- body.account-profile-view .btn,body.account-profile-view .profile-history li{
-  background:#f5faff;border:1px solid #718a9d;box-shadow:none
+}
+/* The same floating glass capsule geometry as the main phone chrome.
+   Loading and verified profile use the identical shell before first reveal. */
+@media(max-width:900px){
+ #account-login{padding-top:6px}
+ .account-bootstrap-bar,body.account-profile-view .top.sq-public-header,#account-login .account-header{
+  position:sticky;top:6px;z-index:9;min-height:56px;height:56px;
+  margin:6px 9px 0;border:1px solid #ffffffa6;border-radius:28px;
+  background:linear-gradient(165deg,#ffffffa3,#e6f1f777 58%,#eff7fb9a);
+  box-shadow:inset 0 1.5px 2px #fffc,inset 0 -2px 5px #5e83a029,0 1px 1px #87a5b75c,0 5px 16px #3159781c;
+  -webkit-backdrop-filter:blur(9px) saturate(130%);backdrop-filter:blur(9px) saturate(130%)
  }
- #account-login :is(input,button):focus-visible,body.account-profile-view :is(input,button):focus-visible{
-  outline:2px solid #284656;outline-offset:3px
+ .account-bootstrap-bar-inner,body.account-profile-view .top.sq-public-header>.shell{
+  min-height:54px;height:54px;padding-inline:13px
  }
+ #account-login .account-header{
+  margin:0 -11px 19px;padding:5px 12px
+ }
+ .account-header .brand .sq-brand-wordmark,.account-bootstrap-bar .brand .sq-brand-wordmark,body.account-profile-view .top.sq-public-header .brand .sq-brand-wordmark{
+  height:38px
+ }
+ #account-login .account-home{min-height:40px;padding:7px 10px}
+}
+@media(max-width:370px){
+ #account-login .account-header{margin-inline:-5px;padding-inline:10px}
+ #account-login .account-header .sq-brand-wordmark{width:min(122px,100%)}
+ #account-login .account-home{font-size:.72rem;padding:7px 8px}
+}
+@media(max-width:900px) and (prefers-reduced-transparency:reduce){
+ .account-bootstrap-bar,body.account-profile-view .top.sq-public-header,#account-login .account-header{background:#f5faff;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#8297a7}
 }

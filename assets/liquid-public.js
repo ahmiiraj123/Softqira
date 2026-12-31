@@ -136,12 +136,12 @@
  if(!document.body?.classList.contains('sq-liquid'))return;const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');svg.style.cssText='position:absolute;width:0;height:0;pointer-events:none;overflow:hidden';const defs=document.createElementNS(NS,'defs');svg.append(defs);document.body.prepend(svg);
  const browserNative=/Chrom(e|ium)|Edg\//.test(navigator.userAgent)&&!/CriOS|EdgiOS/.test(navigator.userAgent)&&CSS.supports('backdrop-filter','url(#test)');
  const reduceTransparency=matchMedia('(prefers-reduced-transparency: reduce)'),highContrast=matchMedia('(prefers-contrast: more)');
- const list=[['search','#sq-l-search-control'],['dock','nav.mobile.sq-public-nav'],['indicator','nav.mobile .sq-l-indicator'],['sheet','#sq-liquid-detail']];
+ const list=[['header','header.sq-public-header'],['search','#sq-l-search-control'],['dock','nav.mobile.sq-public-nav'],['indicator','nav.mobile .sq-l-indicator'],['sheet','#sq-liquid-detail']];
  let count=0;
  function configure(id,el){
    const w=Math.round(el.offsetWidth),h=Math.round(el.offsetHeight);if(w<20||h<20)return;
-   const r=Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||28);const strength=id==='sheet'?78:62;
-   const mapW=Math.min(w,450),mapH=Math.min(h,450),c=document.createElement('canvas');c.width=mapW;c.height=mapH;let cx=c.getContext('2d'),im=cx.createImageData(mapW,mapH),d=im.data,band=Math.min(r,27);
+   const r=Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||28);const strength=id==='sheet'?65:id==='header'?42:54;
+   const mapW=Math.min(w,180),mapH=Math.min(h,180),c=document.createElement('canvas');c.width=mapW;c.height=mapH;let cx=c.getContext('2d'),im=cx.createImageData(mapW,mapH),d=im.data,band=Math.min(r,27);
    for(let y=0;y<mapH;y++)for(let x=0;x<mapW;x++){
      let a=(x+.5)*w/mapW-w/2,b=(y+.5)*h/mapH-h/2,qx=Math.abs(a)-(w/2-r),qy=Math.abs(b)-(h/2-r),ax=Math.max(0,qx),ay=Math.max(0,qy),l=Math.hypot(ax,ay),dep=-(l+Math.min(Math.max(qx,qy),0)-r);
      let nx=0,ny=0;if(l>.001){nx=Math.sign(a)*ax/l;ny=Math.sign(b)*ay/l}else if(qx>qy)nx=Math.sign(a);else ny=Math.sign(b);

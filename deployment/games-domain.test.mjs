@@ -6,7 +6,7 @@ test('Games landing and shared header use the same lightweight crystal material 
  const dest=await fs.mkdtemp(path.join(os.tmpdir(),'sq-games-crystal-'));try{
   await buildGames(root,dest);
   const home=await fs.readFile(path.join(dest,'index.html'),'utf8'),game=await fs.readFile(path.join(dest,'city-driver/index.html'),'utf8'),source=await fs.readFile(path.join(root,'categories/games/city-driver/index.html'),'utf8'),css=await fs.readFile(path.join(dest,'assets/game-header.css'),'utf8');
-  assert.match(home,/\/assets\/game-header.css\?v=3/);assert.match(game,/\/assets\/game-header.css\?v=3/);
+  assert.match(home,/\/assets\/game-header.css\?v=4/);assert.match(game,/\/assets\/game-header.css\?v=4/);
   assert.match(css,/body\[data-sq-game="directory"\][^{}]*\{[^}]*\/assets\/liquid-scene.svg/);
   assert.match(css,/#sq-game-header a:focus-visible\{[^}]*outline:2px solid #254862/);
   assert.match(css,/body\[data-sq-game\]:not\(\[data-sq-game="directory"\]\) #sq-game-header\{[^}]*backdrop-filter:none/);
@@ -23,4 +23,22 @@ test('game directory anchors artwork to viewport and uses glass controls without
  assert.match(css,/--sq-game-glass:radial-gradient\(/);
  assert.match(css,/body\[data-sq-game="directory"\] \.btn\{\s*background:radial-gradient/);
  assert.match(css,/body\[data-sq-game\]:not\(\[data-sq-game="directory"\]\) #sq-game-header\{[^}]*backdrop-filter:none/);
+});
+
+test('game chrome is floating and all current game dropdowns receive a non-native accessible control',async()=>{
+ const dest=await fs.mkdtemp(path.join(os.tmpdir(),'sq-games-refine-'));try{
+  await buildGames(root,dest);
+  const css=await fs.readFile(path.join(dest,'assets/game-header.css'),'utf8');
+  assert.match(css,/#sq-game-header[^{}]*\{[^}]*top:calc\(6px/);
+  assert.match(css,/#sq-game-header[^{}]*\{[^}]*left:max\(9px/);
+  assert.match(css,/#sq-game-header[^{}]*\{[^}]*border-radius:28px/);
+  const game=await fs.readFile(path.join(dest,'city-driver/index.html'),'utf8');
+  assert.match(game,/\/assets\/game-dropdowns.js\?v=2/);
+  const control=await fs.readFile(path.join(dest,'assets/game-dropdowns.js'),'utf8');
+  assert.match(control,/district.*skyMode.*distance/);
+  assert.match(control,/role.*listbox/);
+  assert.match(control,/new Event\('change'/);
+  assert.doesNotMatch(game,/\b(?:window\.)?(?:alert|confirm|prompt)\s*\(/);
+  assert.doesNotMatch(await fs.readFile(path.join(dest,'index.html'),'utf8'),/game-dropdowns.js/);
+ }finally{await fs.rm(dest,{recursive:true,force:true})}
 });

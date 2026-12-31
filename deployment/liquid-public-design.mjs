@@ -21,9 +21,9 @@ export function liquidPublicHTML(html,searchSection=''){
  if(!localSearch&&searchSection){html=html.replace(/(<main\b[^>]*>)/i,'$1'+searchSection);if(!html.includes('/assets/site-search.js'))html=html.replace('</head>','<script defer src="/assets/site-search.js?v=pages1"></script> </head>');if(!html.includes('/assets/home-search.js'))html=html.replace('</head>','<link rel="stylesheet" href="/assets/home-search.css?v=pages1"><script defer src="/assets/home-search.js?v=pages1"></script></head>')}
  const form=html.match(sectionRE)?.[0].match(formRE)?.[0]||'';
  if(form)html=html.replace(sectionRE,s=>s.replace(formRE,'').replace('class="site-search-section"','class="site-search-section" id="sq-l-search-panel" inert aria-hidden="true"'));
- const searchControl=form?'<div class="sq-l-search-control" id="sq-l-search-control">'+form.replace('<form ','<form inert aria-hidden="true" ')+toggle+'</div>':'';
+ const searchControl=form?'<div class="sq-l-search-control" id="sq-l-search-control">'+form.replace('<form ','<form inert aria-hidden="true" ').replace('placeholder="Search Softqira…"','placeholder="Search…"')+toggle+'</div>':'';
  html=html.replace(/(<body[^>]*>)/i,'$1<div class="sq-l-wallpaper" aria-hidden="true"></div>');
- html=html.replace('</head>','<link rel="stylesheet" href="/assets/liquid-public.css?v=3"><script defer src="/assets/liquid-public.js?v=3"></script><script defer src="/assets/liquid-refraction.js?v=1"></script></head>');
+ html=html.replace('</head>','<link rel="stylesheet" href="/assets/liquid-public.css?v=4"><script defer src="/assets/liquid-public.js?v=4"></script><script defer src="/assets/liquid-refraction.js?v=2"></script><link rel="stylesheet" href="/assets/glass-controls.css?v=2"><script defer src="/assets/glass-controls.js?v=2"></script></head>');
  return html.replace(/<header class="top sq-public-header">[\s\S]*?<\/header>/,head=>head.replace(/<nav class="sq-public-nav" aria-label="Main navigation">[\s\S]*?<\/nav>/,nav=>{
    let next=nav.replace(/(<a\b[^>]*data-site-nav="(home|tools|apps|categories|about)"[^>]*>)([^<]+)(<\/a>)/g,(_,a,key,label,z)=>a+icon(key)+'<span>'+label+'</span>'+z);
    next=next.replace(/(<a\b[^>]*data-site-nav="categories")/,'<a class="sq-l-games-link" href="https://games.softqira.com/">'+icon('games')+'<span>Games</span></a>$1');

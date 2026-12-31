@@ -1,0 +1,79 @@
+/* Account optical material. GPU samples only local decorative artwork and
+   geometry, never records, images, personal details or form values. The soft
+   convex lens deflects the wallpaper while page chrome uses native blur. */
+(function(){
+ 'use strict';
+ if(!document.getElementById('account-bootstrap'))return;
+ const reduced=matchMedia('(prefers-reduced-transparency: reduce)'),contrast=matchMedia('(prefers-contrast: more)');
+ if(reduced.matches||contrast.matches)return;
+ const canvas=document.createElement('canvas');canvas.className='sq-acc-optical-scene';canvas.setAttribute('aria-hidden','true');
+ const gl=canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
+ if(!gl){window.SoftqiraAccountOptics={refresh:()=>{},getStats:()=>({gpu:false,reason:'WebGL unavailable'})};return}
+ document.body.prepend(canvas);
+ let alive=true,raf=0,ready=false,size=[0,0],count=0,renders=0,els=[],radiusCache=new WeakMap(),dirty=true;
+ const vertex=`precision mediump float;
+ attribute vec2 a_corner;
+ uniform vec4 u_rect;uniform vec2 u_view;
+ varying vec2 v_local;varying vec2 v_screen;
+ void main(){v_local=a_corner;v_screen=u_rect.xy+a_corner*u_rect.zw;vec2 clip=v_screen/u_view*2.0-1.0;gl_Position=vec4(clip.x,-clip.y,0.0,1.0);}`;
+ const fragment=`precision mediump float;
+ uniform sampler2D u_scene;uniform vec2 u_view;uniform vec4 u_rect;uniform vec2 u_texSize;uniform float u_radius;
+ varying vec2 v_local;varying vec2 v_screen;
+ void main(){
+  vec2 halfSize=u_rect.zw*.5;float radius=min(u_radius,min(halfSize.x,halfSize.y));
+  vec2 p=(v_local-.5)*u_rect.zw;vec2 q=abs(p)-(halfSize-radius);
+  vec2 outside=max(q,0.0);float len=length(outside);
+  float signedDistance=len+min(max(q.x,q.y),0.0)-radius;
+  if(signedDistance>0.0)discard;
+  float depth=-signedDistance;
+  vec2 n=len>.001?sign(p)*outside/len:(q.x>q.y?vec2(sign(p.x),0.0):vec2(0.0,sign(p.y)));
+  float band=clamp(radius*.77,7.0,23.0);
+  float edge=1.0-smoothstep(0.0,band,depth);
+  float curve=edge*edge;
+  vec2 warped=v_screen-n*curve*band*1.34-p*.012;
+  float scale=max(u_view.x/u_texSize.x,u_view.y/u_texSize.y);
+  vec2 coverSize=u_texSize*scale;
+  vec2 uv=clamp((warped+(coverSize-u_view)*.5)/coverSize,vec2(.001),vec2(.999));
+  vec3 col=texture2D(u_scene,uv).rgb;
+  float gleam=(n.x+n.y)*-.021*curve;
+  col=clamp(col+gleam,0.0,1.0);
+  float opacity=mix(.9,.98,edge)*smoothstep(0.0,1.0,depth);
+  gl_FragColor=vec4(col,opacity);
+ }`;
+ function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s)||'shader not supported');return s}
+ let program;
+ try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('lens program not supported')}catch(error){canvas.remove();window.SoftqiraAccountOptics={refresh:()=>{},getStats:()=>({gpu:false,reason:String(error.message)})};return}
+ gl.useProgram(program);
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,0,1,1,0,1,1]),gl.STATIC_DRAW);
+ const attr=gl.getAttribLocation(program,'a_corner');gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
+ const u=Object.fromEntries(['u_rect','u_view','u_texSize','u_radius','u_scene'].map(n=>[n,gl.getUniformLocation(program,n)]));gl.uniform1i(u.u_scene,0);
+ const texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ const art=new Image();art.onload=()=>{if(!alive)return;const raster=document.createElement('canvas');raster.width=780;raster.height=1200;const ctx=raster.getContext('2d');if(!ctx)return;ctx.drawImage(art,0,0,raster.width,raster.height);
+  gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,raster);gl.uniform2f(u.u_texSize,780,1200);ready=true;document.body.dataset.sqAccountOptical='gpu';schedule()
+ };art.onerror=()=>{alive=false;canvas.remove()};art.src='/liquid-scene.svg?v=glass3';
+ const cardSelector='#account-login .card,.account-intro,.account-bootstrap-panel,.profile-panel,.account-header,.account-bootstrap-bar,.top.sq-public-header,nav.mobile.sq-public-nav,.profile-identity,#account-login input:not([type=file]),#account-login button,.account-home,.profile-main .field input,.profile-main .btn,.profile-history li';
+ function updateElements(){els=[...new Set(document.querySelectorAll(cardSelector))];dirty=false}
+ function render(){
+  raf=0;if(!alive||!ready||document.hidden||reduced.matches||contrast.matches)return;
+  const W=document.documentElement.clientWidth,H=window.innerHeight;if(W<1||H<1)return;
+  if(size[0]!==W||size[1]!==H){size=[W,H];const dpr=Math.min(1,window.devicePixelRatio||1);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);gl.viewport(0,0,canvas.width,canvas.height);radiusCache=new WeakMap()}
+  if(dirty)updateElements();gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(u.u_view,W,H);
+  count=0;for(const el of els){
+   if(!el.isConnected)continue;const r=el.getBoundingClientRect();
+   if(r.width<10||r.height<10||r.bottom<0||r.top>H||r.right<0||r.left>W||count>=36)continue;
+   let radius=radiusCache.get(el);if(radius===undefined){radius=parseFloat(getComputedStyle(el).borderTopLeftRadius)||20;radiusCache.set(el,radius)}
+   gl.uniform4f(u.u_rect,r.left,r.top,r.width,r.height);gl.uniform1f(u.u_radius,Math.max(8,radius));gl.drawArrays(gl.TRIANGLES,0,6);count++
+  }
+  renders++;
+ }
+ function schedule(){if(!raf&&alive)raf=requestAnimationFrame(render)}
+ window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',()=>{dirty=true;schedule()},{passive:true});
+ new MutationObserver(()=>{dirty=true;schedule()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']});
+ document.addEventListener('visibilitychange',schedule);window.addEventListener('pageshow',schedule);
+ window.visualViewport?.addEventListener('resize',schedule,{passive:true});
+ const preferences=()=>{canvas.hidden=reduced.matches||contrast.matches;if(canvas.hidden)delete document.body.dataset.sqAccountOptical;else{document.body.dataset.sqAccountOptical='gpu';schedule()}};
+ reduced.addEventListener?.('change',preferences);contrast.addEventListener?.('change',preferences);
+ canvas.addEventListener('webglcontextlost',()=>{alive=false;canvas.hidden=true;delete document.body.dataset.sqAccountOptical});
+ window.SoftqiraAccountOptics={refresh:schedule,getStats:()=>({gpu:ready&&alive,visible:count,renders,size:[...size]})};
+})();

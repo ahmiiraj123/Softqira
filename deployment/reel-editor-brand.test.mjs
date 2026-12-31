@@ -14,9 +14,26 @@ test('intro editor retains native preview, seek, photo, form and export controls
  for(const id of ['c','play','save','seek','expand-preview','exit-preview','status','form','photo','pz','px','py','fields'])assert.equal((source.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
  assert.match(source,/width="1080" height="1920"/);
  assert.match(source,/src="lib\/mp4-muxer\.js"/);
- assert.match(source,/src="\.\.\/assets\/reel-editor\.js"/);
+ assert.match(source,/src="\.\.\/assets\/reel-editor\.js\?v=2"/);
  assert.match(source,/src="\.\.\/assets\/reel-gate\.js"/);
  assert.match(source,/href="index\.html"/);
  assert.match(source,/href="#form"/);
  assert.match(source,/Your photo stays on your device/);
+});
+test('mobile reel editor uses a single visible preview, compact transport, dedicated fullscreen close, and app-styled file control',async()=>{
+ const css=await fs.readFile(new URL('../tools/reel/editor-layout.css',import.meta.url),'utf8');
+ assert.match(source,/href="\.\/editor-layout\.css\?v=1"/);
+ assert.match(source,/class="stage-heading"[^>]*>[\s\S]*?id="expand-preview"[\s\S]*?id="exit-preview"[\s\S]*?<\/div>\s*<div class="preview-media">/);
+ assert.match(source,/class="stage-transport"/);
+ assert.match(source,/id="photo"[^>]+type="file"[^>]+hidden/);
+ assert.match(source,/id="photo-picker"/);
+ assert.match(source,/id="photo-feedback"/);
+ assert.match(css,/position:sticky/);
+ assert.match(css,/100dvh/);
+ assert.match(css,/env\(safe-area-inset-bottom\)/);
+ const ui=await fs.readFile(new URL('../tools/assets/reel-editor.js',import.meta.url),'utf8');
+ assert.match(ui,/preventScroll:true/);
+ assert.match(ui,/aria-modal/);
+ assert.match(ui,/type=color/);
+ assert.doesNotMatch(ui,/\b(?:alert|confirm|prompt)\s*\(/);
 });
