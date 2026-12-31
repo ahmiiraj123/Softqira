@@ -150,3 +150,189 @@ body.sq-reel-editor{
  border:1px solid #fff;border-radius:20px;box-shadow:inset 0 2px 2px #fff,inset 0 -3px 5px #5f83a044,0 0 0 1px #a1bcd37a
 }
 .sq-reel-gallery .reel-thumbnail svg{color:#5c5287}
+
+/* Full working-control polish. Use the browser's real inputs and preserve
+   native semantics (checked, validity, disabled, file picker and sliders).
+   No live pixel copies or per-scroll layout work are performed by these styles. */
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) {
+ --sq-field-material:linear-gradient(153deg,#ffffffd9 0%,#f5fcffa5 34%,#d3e9f78c 78%,#f8fdffb8 100%);
+ --sq-field-edge:inset 0 1.5px 2px #fff,inset 0 -2px 5px #527c9c39,0 0 0 1px #91adc77d,0 3px 7px #365c7e12;
+ --sq-field-active:0 0 0 2px #597e9877,inset 0 1.5px 2px #fff,inset 0 -2px 5px #527c9c39;
+}
+.sq-qr-page.sq-liquid #form :is(input:not([type=checkbox]):not([type=color]),textarea,select),
+.sq-qr-page.sq-liquid .qr-color,
+.sq-pdf-page.sq-liquid .pdf-panel :is(input:not([type=checkbox]):not([type=file]),textarea,select),
+.sq-reel-editor label input:not([type=range]),
+.sq-reel-editor .stage input:not([type=range]){
+ background:var(--sq-field-material);border:1px solid #fbffff;border-radius:18px;
+ color:#173850;box-shadow:var(--sq-field-edge);min-height:48px;font-size:16px;
+ padding:11px 14px;
+}
+.sq-qr-page.sq-liquid #form :is(input:not([type=checkbox]):not([type=color]),textarea,select):focus,
+.sq-pdf-page.sq-liquid .pdf-panel :is(input:not([type=checkbox]):not([type=file]),textarea,select):focus,
+.sq-reel-editor label input:not([type=range]):focus {
+ outline:none!important;box-shadow:var(--sq-field-active);border-color:#fff;color:#173850;
+}
+.sq-qr-page.sq-liquid #form :is(input,textarea,select)::placeholder,
+.sq-pdf-page.sq-liquid .pdf-panel :is(input,textarea,select)::placeholder,
+.sq-reel-editor input::placeholder{color:#547189;opacity:1}
+.sq-qr-page.sq-liquid #form select,.sq-pdf-page.sq-liquid .pdf-panel select {
+ appearance:none;-webkit-appearance:none;padding-inline-end:38px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23345c76' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E"),var(--sq-field-material);
+ background-size:20px,100% 100%;background-position:right 12px center,center;background-repeat:no-repeat;
+}
+.sq-qr-page.sq-liquid .qr-color{padding:6px 10px;min-height:48px}
+.sq-qr-page.sq-liquid .qr-color input[type=color],.sq-reel-editor input[type=color]{
+ border-radius:14px;padding:5px;cursor:pointer;
+}
+.sq-qr-page.sq-liquid .qr-color input[type=color]::-webkit-color-swatch,.sq-reel-editor input[type=color]::-webkit-color-swatch {border:1px solid #8eacbf;border-radius:9px}
+.sq-qr-page.sq-liquid .qr-color input[type=color]::-moz-color-swatch,.sq-reel-editor input[type=color]::-moz-color-swatch {border:1px solid #8eacbf;border-radius:9px}
+.sq-qr-page.sq-liquid .qr-color:focus-within{box-shadow:var(--sq-field-active)}
+/* A genuine styled checkbox remains keyboard and screen-reader accessible. */
+:is(.sq-qr-page #form,.sq-pdf-page .pdf-panel,.sq-reel-editor) input[type=checkbox] {
+ appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;
+ flex:none;width:22px;height:22px;min-height:22px;margin:0 8px 0 0;vertical-align:middle;cursor:pointer;
+ border:1px solid #fbffff;border-radius:7px;background:var(--sq-field-material);box-shadow:var(--sq-field-edge);
+}
+:is(.sq-qr-page #form,.sq-pdf-page .pdf-panel,.sq-reel-editor) input[type=checkbox]:checked {
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%2324597f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 9 3.2 3.2L14 5.5'/%3E%3C/svg%3E") center/16px no-repeat,linear-gradient(145deg,#f8fdff,#b6d9ef);
+}
+:is(.sq-qr-page #form,.sq-pdf-page .pdf-panel,.sq-reel-editor) input[type=checkbox]:focus-visible{
+ outline:2px solid #536e83;outline-offset:2px;
+}
+:is(.sq-qr-page #form,.sq-pdf-page .pdf-panel,.sq-reel-editor) input[type=checkbox]:disabled{opacity:.5;cursor:default}
+.sq-pdf-page .pdf-check input{margin-top:1px}
+.sq-pdf-page.sq-liquid .pdf-drop {
+ background:var(--sq-field-material);border:1px solid #fff;border-radius:22px;
+ box-shadow:var(--sq-field-edge);color:#234863;
+}
+.sq-pdf-page.sq-liquid .pdf-drop:focus-within,.sq-pdf-page.sq-liquid .pdf-drop.dragging {
+ box-shadow:var(--sq-field-active);
+}
+.sq-pdf-page.sq-liquid .pdf-drop input[type=file],.sq-reel-editor label input[type=file]{
+ display:block;width:100%;max-width:100%;min-width:0;padding:6px 8px;
+ color:#2f536e;background:var(--sq-field-material);border:1px solid #fff;border-radius:15px;
+ box-shadow:var(--sq-field-edge);min-height:47px;font-size:13px;
+}
+:is(.sq-pdf-page,.sq-reel-editor) input[type=file]::file-selector-button {
+ border:1px solid #fff;border-radius:12px;padding:9px 12px;margin-right:10px;
+ font:700 13px/1.2 system-ui,sans-serif;cursor:pointer;color:#1c486f;
+ background:var(--sq-tool-control);box-shadow:var(--sq-field-edge);
+}
+:is(.sq-pdf-page,.sq-reel-editor) input[type=file]::-webkit-file-upload-button {
+ border:1px solid #fff;border-radius:12px;padding:9px 12px;margin-right:10px;
+ font:700 13px/1.2 system-ui,sans-serif;cursor:pointer;color:#1c486f;
+ background:var(--sq-tool-control);box-shadow:var(--sq-field-edge);
+}
+.sq-reel-editor input[type=range] {
+ appearance:none;-webkit-appearance:none;display:block;width:100%;height:32px;
+ border:0;background:transparent;padding:0;cursor:pointer;
+}
+.sq-reel-editor input[type=range]::-webkit-slider-runnable-track {
+ height:9px;border:1px solid #f7ffff;border-radius:99px;background:linear-gradient(180deg,#bad4e6,#f0f8fb);box-shadow:var(--sq-field-edge);
+}
+.sq-reel-editor input[type=range]::-webkit-slider-thumb {
+ appearance:none;-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border:1px solid #fff;border-radius:50%;
+ background:var(--sq-tool-control);box-shadow:var(--sq-field-edge);
+}
+.sq-reel-editor input[type=range]::-moz-range-track {
+ height:9px;border:1px solid #f7ffff;border-radius:99px;background:linear-gradient(180deg,#bad4e6,#f0f8fb);box-shadow:var(--sq-field-edge);
+}
+.sq-reel-editor input[type=range]::-moz-range-thumb {
+ width:26px;height:26px;border:1px solid #fff;border-radius:50%;background:var(--sq-tool-control);box-shadow:var(--sq-field-edge);
+}
+.sq-pdf-page .pdf-mode-switch a,.sq-reel-editor details summary{border-radius:24px}
+.sq-reel-editor details summary:focus-visible,.sq-pdf-page .pdf-mode-switch a:focus-visible{
+ outline:2px solid #536e83;outline-offset:2px;border-radius:24px;
+}
+/* Standalone editor wallpaper is viewport-fixed even on iOS Safari. */
+html:has(.sq-reel-editor){background:#e5eff8}
+body.sq-reel-editor{position:relative;isolation:isolate;background:#e5eff8}
+body.sq-reel-editor::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(155deg,#eff8fd15,#dcebf75e),url("/assets/liquid-scene.svg") center/cover no-repeat;
+}
+.sq-reel-editor .editor-header{
+ background:linear-gradient(155deg,#ffffffb0,#e7f5fb79,#d6e9f3aa);border:0;border-bottom:1px solid #ffffffdd;
+ -webkit-backdrop-filter:blur(9px) saturate(155%);backdrop-filter:blur(9px) saturate(155%);
+ box-shadow:inset 0 1px 2px #fff,0 3px 10px #365e7c1e;
+}
+/* A full-screen video preview keeps the media fully legible and undistorted.
+   The *surrounding* chrome is consistent glass, never the canvas contents. */
+.sq-reel-editor .stage.full-preview {
+ background:linear-gradient(145deg,#e8f5fc,#d6e9f4);color:#16344d;
+}
+.sq-reel-editor .stage.full-preview :is(h2,#status){color:#16344d}
+.sq-reel-editor .stage.full-preview canvas{border-color:#a5bfd4}
+.sq-reel-gallery main .reel-thumbnail{
+ background:radial-gradient(ellipse at 74% 18%,#ece3fbc2,transparent 63%),linear-gradient(145deg,#f9fdffd8,#cbe6f6af);
+ box-shadow:inset 0 2px 3px #fff,inset 0 -3px 6px #7399b76d,0 0 0 1px #9eb9d28c,0 5px 12px #28577b22;
+}
+.sq-reel-gallery .reel-thumbnail svg{color:#5c5287}
+/* Gate surfaces remain fully blocking. Never reveal or enable locked content. */
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .tool-lock{
+ background:#e6f0f8;color:#17364e;
+}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .tool-lock>div{
+ background:linear-gradient(145deg,#fff,#e3f0fa);border:1px solid #fff;border-radius:28px;
+ padding:24px;box-shadow:inset 0 1px 2px #fff,0 0 0 1px #91adc778,0 10px 30px #315b7a35;
+}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .tool-lock :is(h2,p,a){color:#244963}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .tool-lock button{
+ border:1px solid #fff;border-radius:24px;background:linear-gradient(145deg,#fff,#d6ebf9);color:#204c6d;box-shadow:var(--sq-field-edge);
+}
+@media(forced-colors:active){
+ :is(.sq-qr-page #form,.sq-pdf-page .pdf-panel,.sq-reel-editor) input[type=checkbox],.sq-reel-editor input[type=range]{
+  appearance:auto;-webkit-appearance:auto;
+ }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ :is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery){
+  --sq-field-material:#f6faff;--sq-field-edge:none;--sq-field-active:0 0 0 2px #42677f;
+ }
+ body.sq-reel-editor::before{background:#e9f2f8}
+ .sq-reel-editor .editor-header{backdrop-filter:none;-webkit-backdrop-filter:none;background:#eef5fb}
+}
+.sq-reel-editor .editor-top .brand img.editor-wordmark {
+ width:128px;height:auto;max-width:128px;max-height:40px;object-fit:contain;
+}
+@media(max-width:900px){
+ .sq-reel-editor .editor-top .brand img.editor-wordmark{width:110px;height:auto;max-width:110px;max-height:36px}
+ .sq-reel-editor .editor-top .brand{min-width:0;flex-shrink:0}
+ .sq-reel-editor .editor-top{gap:8px}
+ .sq-reel-editor .editor-nav{gap:6px}
+}
+/* State/status surfaces use material tints with deliberate contrast, rather
+   than solid legacy blocks. Native canvas paper and video are never tinted. */
+.sq-pdf-page.sq-liquid .pdf-result,.sq-qr-page.sq-liquid .qr-private{
+ background:linear-gradient(148deg,#f8fffbde,#ccefe4b8 70%,#e6f8f3d6);border:1px solid #f8fffb;
+ color:#205b48;box-shadow:inset 0 1.5px 2px #fff,inset 0 -2px 5px #3e8f7930,0 0 0 1px #79b39d91,0 4px 10px #366c5115;
+ border-radius:18px;
+}
+.sq-pdf-page.sq-liquid .pdf-result :is(p,small,strong){color:#205b48}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .modal-back{
+ background:#18365065;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .modal-panel{
+ --text:#17364e;--muted:#3d5b73;--cyan:#245a7a;
+ background:linear-gradient(143deg,#f9feffeb,#dceff7dc,#f6fcffef);
+ border:1px solid #fff;border-radius:27px;color:#17364e;
+ box-shadow:inset 0 2px 2px #fff,inset 0 -3px 7px #5a90b343,0 0 0 1px #a0bad0,0 14px 45px #25476155;
+}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .modal-panel :is(h2,h3,p,label){color:#244762}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .modal-panel .field input{
+ min-height:48px;background:var(--sq-field-material);border:1px solid #fff;border-radius:18px;
+ color:#173850;box-shadow:var(--sq-field-edge);font:16px/1.4 system-ui,sans-serif;
+}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .modal-panel .field input:focus{
+ outline:none!important;box-shadow:var(--sq-field-active);
+}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .modal-panel :is(.btn,.close,.linkbtn){
+ background:linear-gradient(145deg,#fff,#dcecf8b8,#c2e0efbb);border:1px solid #fff;color:#214e70;
+ border-radius:24px;box-shadow:var(--sq-field-edge);min-height:44px;
+}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .modal-panel .close{
+ width:44px;min-width:44px;height:44px;display:grid;place-items:center;padding:0;min-height:44px;
+ border-radius:50%!important;line-height:1;
+}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor,.sq-reel-gallery) .modal-panel .err{color:#922d37}

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const source=await fs.readFile(new URL('../tools/reel/intro.html',import.meta.url),'utf8');
 test('intro editor uses full-width Softqira Liquid Glass branding with real logo',()=>{
- assert.match(source,/class="brand"[^>]*><img[^>]*src="\.\.\/\.\.\/assets\/seo-logo\.png"/);
- assert.match(source,/liquid-tools\.css\?v=1/);
+ assert.match(source,/class="brand"[^>]*><img[^>]*src="\/assets\/softqira-wordmark\.png\?v=brand3"/);
+ assert.match(source,/liquid-tools\.css\?v=2/);
  assert.match(source,/<body class="sq-reel-editor">/);
  assert.match(source,/max-width:1440px/);
  assert.doesNotMatch(source,/--accent:#ff5a00/);

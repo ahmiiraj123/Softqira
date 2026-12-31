@@ -221,3 +221,14 @@
  .top.sq-public-header #account{display:none!important}
  .top.sq-public-header .sq-header-signout{grid-column:1}
 }
+
+/* Official supplied Softqira wordmark: fixed-header geometry, no duplicate logo/text.
+   The custom API logo and editable name remain available without changing header slots. */
+.brand .sq-brand-wordmark{display:none;flex:none;width:min(148px,100%);height:42px;align-items:center;overflow:visible}
+.brand[data-sq-official-wordmark="true"]>.sq-brand-image,.brand[data-sq-official-wordmark="true"]>.sq-brand-name{display:none!important}
+.brand[data-sq-official-wordmark="true"]>.sq-brand-wordmark{display:flex!important}
+.brand .sq-brand-wordmark img{display:block;width:100%!important;max-width:100%!important;height:auto!important;max-height:42px!important;object-fit:contain;object-position:left center}
+.brand .sq-brand-wordmark .sq-wordmark-light{display:none!important}
+.sq-liquid .brand .sq-brand-wordmark .sq-wordmark-light,.account-profile-view .brand .sq-brand-wordmark .sq-wordmark-light{display:block!important}
+.sq-liquid .brand .sq-brand-wordmark .sq-wordmark-dark,.account-profile-view .brand .sq-brand-wordmark .sq-wordmark-dark{display:none!important}
+@media(max-width:900px){.brand .sq-brand-wordmark{width:min(148px,100%);height:40px}.brand .sq-brand-wordmark img{max-height:40px!important}}

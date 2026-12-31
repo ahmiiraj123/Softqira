@@ -1,9 +1,9 @@
 export const FAVICON_ORIGIN='https://br-sweet-art-bhqxcw1e-platform.compute.c-10.eu-central-1.aws.neon.tech';
 // The old function favicon route is unavailable; publish the verified official PNG locally.
-export const FAVICON_URL='/assets/softqira-favicon.png';
+export const FAVICON_URL='/assets/softqira-favicon.png?v=brand3';
 export function usesSharedBrand(slug,registry){return ['main','admin','tools'].includes(slug)||registry?.accountModes?.[slug]==='shared'}
 export function sharedFaviconHTML(html){
- const link='<link rel="icon" type="image/png" data-sq-brand-favicon="true" href="'+FAVICON_URL+'">';
+ const link='<link rel="icon" type="image/png" data-sq-brand-favicon="true" href="'+FAVICON_URL+'">'+(/<link\b[^>]*\brel=["']apple-touch-icon["']/i.test(html)?'':'<link rel="apple-touch-icon" href="/assets/softqira-icon-apple-180.png?v=brand3">');
  // Some legacy browser tools have an implicit head (doctype followed by metadata).
  if(!/<head\b[^>]*>/i.test(html)&&!/^\s*<!doctype html\b/i.test(html))return html;
  let out=html.replace(/<link\b[^>]*>/gi,tag=>{const rel=/\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag);return (rel?.[1]||rel?.[2]||rel?.[3]||'').toLowerCase().split(/\s+/).includes('icon')?'':tag});

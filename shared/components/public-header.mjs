@@ -11,7 +11,7 @@ export function renderPublicHeader(html,template,active=null,{account=false}={})
   header=select(header);dock=select(dock);
  }
  if(account){
-  header=header.replace('src="/assets/seo-logo.png"','src="/brand-logo.png"').replace(/<button\b[^>]*\bid="account"[^>]*>[\s\S]*?<\/button>/,'').replace(/(<button\b[^>]*\bid="sq-header-signout"[^>]*?) hidden>/,'$1>').replace('id="sq-header-signout"','id="profile-header-signout"');
+  header=header.replace('src="/assets/seo-logo.png"','src="/brand-logo.png"').replaceAll('/assets/softqira-wordmark','/brand-wordmark').replace(/<button\b[^>]*\bid="account"[^>]*>[\s\S]*?<\/button>/,'').replace(/(<button\b[^>]*\bid="sq-header-signout"[^>]*?) hidden>/,'$1>').replace('id="sq-header-signout"','id="profile-header-signout"');
  }
  if(!TOP.test(html)||!DOCK.test(html))return html;
  return html.replace(TOP,header).replace(DOCK,dock);

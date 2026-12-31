@@ -18,15 +18,15 @@ test('tool-specific light glass styles are published on canonical QR and standal
   assert.match(css,/prefers-reduced-motion/);
   assert.match(css,/focus-visible/);
   const qr=await fs.readFile(path.join(out,'tools/qr/index.html'),'utf8');
-  assert.match(qr,/assets\/liquid-tools\.css\?v=1/);
+  assert.match(qr,/assets\/liquid-tools\.css\?v=2/);
   assert.match(qr,/qr-ui\.mjs/);
   assert.match(qr,/class="sq-qr-page/);
   assert.match(qr,/id="canvas"/);
   const gallery=await fs.readFile(path.join(out,'tools/reel/index.html'),'utf8');
-  assert.match(gallery,/assets\/liquid-tools\.css\?v=1/);
+  assert.match(gallery,/assets\/liquid-tools\.css\?v=2/);
   assert.match(gallery,/class="sq-reel-gallery/);
   const reel=await fs.readFile(path.join(out,'tools/reel/intro.html'),'utf8');
-  assert.match(reel,/assets\/liquid-tools\.css\?v=1/);
+  assert.match(reel,/assets\/liquid-tools\.css\?v=2/);
   assert.match(reel,/<body class="sq-reel-editor">/);
   assert.match(reel,/href="\/tools\/"/);
   assert.match(reel,/id="c" width="1080" height="1920"/);

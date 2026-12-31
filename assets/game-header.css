@@ -92,3 +92,48 @@ body[data-sq-game="directory"] footer{margin-top:32px;padding:20px 0;border-top:
 }
 @media(prefers-reduced-motion:reduce){#sq-game-header a,body[data-sq-game="directory"] .btn{transition:none}}
 @media(prefers-reduced-transparency:reduce){#sq-game-header{background:#eff7fd;-webkit-backdrop-filter:none;backdrop-filter:none}body[data-sq-game="directory"] .card{background:#f5faff}}
+
+/* Optically layered, viewport-fixed directory. Never process the game canvas
+   in a backdrop filter, and never move the artwork with the document. */
+#sq-game-header{
+ --sq-game-glass:radial-gradient(ellipse at 28% 0%,#fffdfde8 0%,#ffffff32 38%,transparent 72%),linear-gradient(155deg,#fbfeffe0,#e6f6fa85 55%,#bfdeedaa);
+ --sq-game-edge:inset 0 2px 3px #fff,inset 0 -3px 7px #416b953f,0 0 0 1px #93b5cc85,0 4px 12px #25517b20;
+ background:radial-gradient(ellipse at 35% 0%,#fff9 0%,transparent 75%),linear-gradient(154deg,#f8fdffe3,#e7f5fcaa 55%,#c9e5f4c0)
+}
+#sq-game-header .sq-game-links a,#sq-game-header .sq-game-account{
+ background:var(--sq-game-glass);border-radius:25px;box-shadow:var(--sq-game-edge)
+}
+#sq-game-header .sq-game-links a:focus-visible,#sq-game-header .sq-game-account:focus-visible,
+body[data-sq-game="directory"] main a:focus-visible{
+ outline:2px solid #425e70;outline-offset:3px;border-radius:25px
+}
+#sq-game-header .sq-game-brand:focus-visible{outline:2px solid #425e70;outline-offset:3px;border-radius:14px}
+#sq-game-header .sq-game-avatar{
+ background:radial-gradient(ellipse at 32% 0%,#fffdfdf0,transparent 73%),linear-gradient(145deg,#fff,#c1dbea);
+ box-shadow:inset 0 1px 2px #fff,inset 0 -2px 4px #7496b430
+}
+body[data-sq-game="directory"]{isolation:isolate;background:transparent}
+body[data-sq-game="directory"]::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:#e5eff8 url('/assets/liquid-scene.svg') center/cover no-repeat
+}
+body[data-sq-game="directory"] .card{
+ background:radial-gradient(ellipse at 13% 0%,#fff9,transparent 64%),linear-gradient(155deg,#ffffffc7,#edf8ff76 47%,#cfe4f3a1);
+ border-color:#fff;border-radius:28px;
+ box-shadow:inset 0 2px 3px #fff,inset 0 -4px 8px #648bad3b,0 0 0 1px #9ab6ce7a,0 10px 24px #355b7920
+}
+body[data-sq-game="directory"] .btn{
+ background:radial-gradient(ellipse at 26% 0%,#fffffff2,transparent 73%),linear-gradient(150deg,#ffffffd9,#e6f6fa85 56%,#bfdeedaa);
+ border-radius:25px;box-shadow:inset 0 2px 3px #fff,inset 0 -3px 7px #416b953f,0 0 0 1px #93b5cc85,0 4px 12px #25517b20
+}
+body[data-sq-game="directory"] .btn:hover{background:radial-gradient(ellipse at 26% 0%,#ffffff,transparent 73%),linear-gradient(150deg,#ffffffed,#eef8ff90 56%,#d3e8f5a6)}
+body[data-sq-game="directory"] footer>a{display:inline-flex;align-items:center;min-height:44px;color:#244d69}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ body[data-sq-game="directory"]::before{background:#e6f1f9}
+ #sq-game-header,body[data-sq-game="directory"] .card{background:#f5faff;border-color:#718a9d;backdrop-filter:none;-webkit-backdrop-filter:none}
+ #sq-game-header .sq-game-links a,#sq-game-header .sq-game-account,body[data-sq-game="directory"] .btn{background:#f5faff;border:1px solid #718a9d;box-shadow:none}
+}
+
+/* The actual supplied wordmark, not an icon plus imitation lettering. */
+#sq-game-header .sq-game-brand img.sq-game-wordmark{width:clamp(84px,12vw,138px);height:auto;max-height:38px;max-width:none}
+@media(max-width:460px){#sq-game-header .sq-game-brand img.sq-game-wordmark{width:clamp(74px,24vw,106px);max-height:29px}}

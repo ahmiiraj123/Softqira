@@ -65,14 +65,14 @@
  requestAnimationFrame(sync);
  // A close threshold based on actual travel, not a brief fast accidental gesture.
  let sheetState=null,grabDrag=null,closeTimer=0,suppressSheetClick=false;
- const modality=()=>document.documentElement.dataset.sqInput;
+ const dim=document.createElement('div');dim.className='sq-l-sheet-dim';dim.hidden=true;dim.setAttribute('aria-hidden','true');document.body.append(dim);
  document.addEventListener('pointerdown',()=>{document.documentElement.dataset.sqInput='pointer'},{capture:true,passive:true});
  document.addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow'))document.documentElement.dataset.sqInput='keyboard'},{capture:true});
- function applySheet(dialog,x){dialog.style.transform=mobile()?'translate3d(0,'+x.pos+'px,0)':'translate3d('+x.pos+'px,0,0)';dialog._sqPos=x.pos}
- function finishSheet(dialog){clearTimeout(closeTimer);if(dialog.open)dialog.close();states.delete(dialog);dialog.style.transform='';if(sheetState){document.body.style.overflow=sheetState.overflow;sheetState.source?.focus({preventScroll:true})}sheetState=null;grabDrag=null}
+ function applySheet(dialog,x){dialog.style.transform=mobile()?'translate3d(0,'+x.pos+'px,0)':'translate3d('+x.pos+'px,0,0)';dialog._sqPos=x.pos;const extent=(mobile()?dialog.offsetHeight:dialog.offsetWidth)+24;dim.style.opacity=String(Math.max(0,Math.min(1,1-x.pos/extent)))}
+ function finishSheet(dialog){clearTimeout(closeTimer);if(dialog.open)dialog.close();states.delete(dialog);dialog.style.transform='';dim.style.opacity='0';dim.hidden=true;if(sheetState){document.body.style.overflow=sheetState.overflow;sheetState.source?.focus({preventScroll:true})}sheetState=null;grabDrag=null}
  function closeSheet(dialog){if(!dialog.open)return;clearTimeout(closeTimer);closeTimer=setTimeout(()=>finishSheet(dialog),reduce.matches?0:500);let off=(mobile()?dialog.offsetHeight:dialog.offsetWidth)+24;spring(dialog,{pos:off},x=>applySheet(dialog,x),{from:{pos:dialog._sqPos||0},response:.33,onDone:()=>finishSheet(dialog)})}
  function openSheet(dialog,source){if(!dialog?.showModal)return false;clearTimeout(closeTimer);if(dialog.open){spring(dialog,{pos:0},x=>applySheet(dialog,x),{response:.32});return true}
-  sheetState={source,overflow:document.body.style.overflow};document.body.style.overflow='hidden';dialog.showModal();const off=(mobile()?dialog.offsetHeight:dialog.offsetWidth)+24;applySheet(dialog,{pos:off});spring(dialog,{pos:0},x=>applySheet(dialog,x),{from:{pos:off},response:.34});return true
+  sheetState={source,overflow:document.body.style.overflow};document.body.style.overflow='hidden';dim.style.opacity='0';dim.hidden=false;dialog.showModal();const off=(mobile()?dialog.offsetHeight:dialog.offsetWidth)+24;applySheet(dialog,{pos:off});spring(dialog,{pos:0},x=>applySheet(dialog,x),{from:{pos:off},response:.34});return true
  }
  const dialog=document.getElementById('sq-liquid-detail');
  if(dialog){
@@ -109,19 +109,21 @@
   dialog.addEventListener('close',()=>{if(sheetState)finishSheet(dialog)})
  }
  // Header search progressively opens an accessible, reusable global search panel.
- const search=document.getElementById('site-search'),toggle=document.getElementById('sq-l-search-toggle'),panel=document.getElementById('sq-l-search-panel');
+ const search=document.getElementById('site-search'),toggle=document.getElementById('sq-l-search-toggle'),panel=document.getElementById('sq-l-search-panel'),control=document.getElementById('sq-l-search-control'),form=document.getElementById('site-search-form');
+ function syncSearch(){const visible=toggle?.getAttribute('aria-expanded')==='true'&&!!search?.value.trim();document.body.classList.toggle('sq-l-search-query',visible);if(panel){panel.inert=!visible;panel.setAttribute('aria-hidden',String(!visible))}}
  function setSearch(open,{restore=false}={}){
   if(!panel||!toggle||!search)return;
   toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close search':'Search Softqira');
-  panel.inert=!open;panel.setAttribute('aria-hidden',String(!open));
+  if(form){form.inert=!open;form.setAttribute('aria-hidden',String(!open))}syncSearch();
   document.body.classList.toggle('sq-l-search-open',open);
   if(open){search.focus({preventScroll:true});document.dispatchEvent(new Event('sq-glass-open'))}
-  else{if(search.value){search.value='';search.dispatchEvent(new Event('input',{bubbles:true}))}if(restore)toggle.focus({preventScroll:true})}
+  else{if(search.value){search.value='';search.dispatchEvent(new Event('input',{bubbles:true}))}if(restore)toggle.focus({preventScroll:true})}window.SoftqiraRefraction?.refresh()
  }
  toggle?.addEventListener('click',()=>setSearch(toggle.getAttribute('aria-expanded')!=='true',{restore:true}));
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toggle?.getAttribute('aria-expanded')==='true'){e.preventDefault();e.stopPropagation();setSearch(false,{restore:true})}},{capture:true});
- document.addEventListener('pointerdown',e=>{if(toggle?.getAttribute('aria-expanded')==='true'&&!panel.contains(e.target)&&!toggle.contains(e.target))setSearch(false)},{passive:true});
- window.SoftqiraLiquid={openSheet,refresh:()=>{},sync};
+ document.addEventListener('pointerdown',e=>{if(toggle?.getAttribute('aria-expanded')==='true'&&!panel.contains(e.target)&&!control?.contains(e.target))setSearch(false)},{passive:true});
+ search?.addEventListener('input',syncSearch);document.getElementById('site-search-clear')?.addEventListener('click',()=>requestAnimationFrame(syncSearch));
+ window.SoftqiraLiquid={openSheet,refresh:()=>window.SoftqiraRefraction?.refresh(),sync};
 })();
 
 // CSS fixed wallpaper and compositor-native blur keep the surface alive as content
@@ -134,7 +136,7 @@
  if(!document.body?.classList.contains('sq-liquid'))return;const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');svg.style.cssText='position:absolute;width:0;height:0;pointer-events:none;overflow:hidden';const defs=document.createElementNS(NS,'defs');svg.append(defs);document.body.prepend(svg);
  const browserNative=/Chrom(e|ium)|Edg\//.test(navigator.userAgent)&&!/CriOS|EdgiOS/.test(navigator.userAgent)&&CSS.supports('backdrop-filter','url(#test)');
  const reduceTransparency=matchMedia('(prefers-reduced-transparency: reduce)'),highContrast=matchMedia('(prefers-contrast: more)');
- const list=[['search','main .search'],['dock','nav.mobile.sq-public-nav'],['indicator','nav.mobile .sq-l-indicator'],['sheet','#sq-liquid-detail']];
+ const list=[['search','#sq-l-search-control'],['dock','nav.mobile.sq-public-nav'],['indicator','nav.mobile .sq-l-indicator'],['sheet','#sq-liquid-detail']];
  let count=0;
  function configure(id,el){
    const w=Math.round(el.offsetWidth),h=Math.round(el.offsetHeight);if(w<20||h<20)return;

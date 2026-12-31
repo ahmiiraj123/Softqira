@@ -12,19 +12,23 @@ const ICONS={
 };
 const icon=key=>'<svg class="sq-l-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[key]+'</svg>';
 const toggle='<button id="sq-l-search-toggle" type="button" class="sq-l-search-toggle btn quiet" aria-label="Search Softqira" aria-expanded="false" aria-controls="sq-l-search-panel">'+icon('search')+'<span>Search</span></button>';
+const formRE=/<form id="site-search-form"[\s\S]*?<\/form>/;
 const sectionRE=/<section class="site-search-section"[^>]*>[\s\S]*?<\/section>/;
 export function liquidPublicHTML(html,searchSection=''){
  if(!/<header class="top sq-public-header">/.test(html)||!/<nav[^>]*aria-label="Mobile navigation"/.test(html))return html;
  html=html.replace(/<body([^>]*)>/i,(_,attrs)=>/<body[^>]*sq-liquid/i.test('<body'+attrs+'>')?'<body'+attrs+'>':/class="/.test(attrs)?'<body'+attrs.replace(/class="([^"]*)"/,'class="$1 sq-liquid"')+'>':'<body'+attrs+' class="sq-liquid">');
  const localSearch=sectionRE.test(html);
- if(!localSearch&&searchSection){html=html.replace(/(<main\b[^>]*>)/i,'$1'+searchSection);if(!html.includes('/assets/site-search.js'))html=html.replace('</head>','<script defer src="/assets/site-search.js?v=pdf2"></script> </head>');if(!html.includes('/assets/home-search.js'))html=html.replace('</head>','<link rel="stylesheet" href="/assets/home-search.css?v=1"><script defer src="/assets/home-search.js?v=glass2"></script></head>')}
- if(sectionRE.test(html))html=html.replace(sectionRE,s=>s.replace('class="site-search-section"','class="site-search-section" id="sq-l-search-panel" inert aria-hidden="true"'));
- html=html.replace('</head>','<link rel="stylesheet" href="/assets/liquid-public.css?v=2"><script defer src="/assets/liquid-public.js?v=2"></script></head>');
+ if(!localSearch&&searchSection){html=html.replace(/(<main\b[^>]*>)/i,'$1'+searchSection);if(!html.includes('/assets/site-search.js'))html=html.replace('</head>','<script defer src="/assets/site-search.js?v=pages1"></script> </head>');if(!html.includes('/assets/home-search.js'))html=html.replace('</head>','<link rel="stylesheet" href="/assets/home-search.css?v=pages1"><script defer src="/assets/home-search.js?v=pages1"></script></head>')}
+ const form=html.match(sectionRE)?.[0].match(formRE)?.[0]||'';
+ if(form)html=html.replace(sectionRE,s=>s.replace(formRE,'').replace('class="site-search-section"','class="site-search-section" id="sq-l-search-panel" inert aria-hidden="true"'));
+ const searchControl=form?'<div class="sq-l-search-control" id="sq-l-search-control">'+form.replace('<form ','<form inert aria-hidden="true" ')+toggle+'</div>':'';
+ html=html.replace(/(<body[^>]*>)/i,'$1<div class="sq-l-wallpaper" aria-hidden="true"></div>');
+ html=html.replace('</head>','<link rel="stylesheet" href="/assets/liquid-public.css?v=3"><script defer src="/assets/liquid-public.js?v=3"></script><script defer src="/assets/liquid-refraction.js?v=1"></script></head>');
  return html.replace(/<header class="top sq-public-header">[\s\S]*?<\/header>/,head=>head.replace(/<nav class="sq-public-nav" aria-label="Main navigation">[\s\S]*?<\/nav>/,nav=>{
    let next=nav.replace(/(<a\b[^>]*data-site-nav="(home|tools|apps|categories|about)"[^>]*>)([^<]+)(<\/a>)/g,(_,a,key,label,z)=>a+icon(key)+'<span>'+label+'</span>'+z);
    next=next.replace(/(<a\b[^>]*data-site-nav="categories")/,'<a class="sq-l-games-link" href="https://games.softqira.com/">'+icon('games')+'<span>Games</span></a>$1');
    return '<span class="sq-l-library-label">Library</span>'+next;
- }).replace('<div class="sq-header-actions">',(sectionRE.test(html)?toggle:'')+'<div class="sq-l-account-card"><span class="sq-l-account-title">Your account</span><p>Manage your profile and favourites.</p><div class="sq-header-actions">').replace('</div></div></header>','</div></div></div></header>'));
+ }).replace('<div class="sq-header-actions">',searchControl+'<div class="sq-l-account-card"><span class="sq-l-account-title">Your account</span><p>Manage your profile and favourites.</p><div class="sq-header-actions">').replace('</div></div></header>','</div></div></div></header>'));
 }
 export async function applyLiquidPublicDesign(out){
  const home=await fs.readFile(path.join(out,'index.html'),'utf8'),section=home.match(sectionRE)?.[0]||'';

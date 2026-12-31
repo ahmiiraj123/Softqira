@@ -56,7 +56,7 @@
   }
   window.addEventListener('focus',refresh);window.addEventListener('pageshow',refresh);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
-  return {refresh,button,filter,empty,has:id=>items.has(id)};
+  return {refresh,button,filter,empty,has:id=>items.has(id),ids:()=>[...items]};
  }
  window.SoftqiraFavorites={create};
 })();

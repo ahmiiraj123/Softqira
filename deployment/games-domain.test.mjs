@@ -6,7 +6,7 @@ test('Games landing and shared header use the same lightweight crystal material 
  const dest=await fs.mkdtemp(path.join(os.tmpdir(),'sq-games-crystal-'));try{
   await buildGames(root,dest);
   const home=await fs.readFile(path.join(dest,'index.html'),'utf8'),game=await fs.readFile(path.join(dest,'city-driver/index.html'),'utf8'),source=await fs.readFile(path.join(root,'categories/games/city-driver/index.html'),'utf8'),css=await fs.readFile(path.join(dest,'assets/game-header.css'),'utf8');
-  assert.match(home,/\/assets\/game-header.css\?v=2/);assert.match(game,/\/assets\/game-header.css\?v=2/);
+  assert.match(home,/\/assets\/game-header.css\?v=3/);assert.match(game,/\/assets\/game-header.css\?v=3/);
   assert.match(css,/body\[data-sq-game="directory"\][^{}]*\{[^}]*\/assets\/liquid-scene.svg/);
   assert.match(css,/#sq-game-header a:focus-visible\{[^}]*outline:2px solid #254862/);
   assert.match(css,/body\[data-sq-game\]:not\(\[data-sq-game="directory"\]\) #sq-game-header\{[^}]*backdrop-filter:none/);
@@ -15,4 +15,12 @@ test('Games landing and shared header use the same lightweight crystal material 
   assert.deepEqual(scripts(game),scripts(source),'game scripts remain byte-for-byte untouched');
   assert.equal(await fs.readFile(path.join(dest,'assets/game-header.js'),'utf8'),await fs.readFile(path.join(root,'assets/game-header.js'),'utf8'));
  }finally{await fs.rm(dest,{recursive:true,force:true})}
+});
+
+test('game directory anchors artwork to viewport and uses glass controls without filtering gameplay',async()=>{
+ const css=await fs.readFile(path.join(root,'assets/game-header.css'),'utf8');
+ assert.match(css,/body\[data-sq-game="directory"\]::before\{\s*content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;\s*background:[^}]*\/assets\/liquid-scene.svg/);
+ assert.match(css,/--sq-game-glass:radial-gradient\(/);
+ assert.match(css,/body\[data-sq-game="directory"\] \.btn\{\s*background:radial-gradient/);
+ assert.match(css,/body\[data-sq-game\]:not\(\[data-sq-game="directory"\]\) #sq-game-header\{[^}]*backdrop-filter:none/);
 });

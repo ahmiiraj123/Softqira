@@ -1,0 +1,7 @@
+/* Local, exact supplied mark in loading, login and authenticated headers. */
+.brand .sq-brand-wordmark{display:none;flex:none;width:min(148px,100%);height:42px;align-items:center;overflow:visible}
+.brand[data-sq-official-wordmark="true"]>.sq-brand-image,.brand[data-sq-official-wordmark="true"]>.sq-brand-name{display:none!important}
+.brand[data-sq-official-wordmark="true"]>.sq-brand-wordmark{display:flex!important}
+.brand .sq-brand-wordmark .sq-wordmark-light{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:42px!important;object-fit:contain;object-position:left center}
+.brand .sq-brand-wordmark .sq-wordmark-dark{display:none!important}
+@media(max-width:480px){.brand .sq-brand-wordmark{width:min(136px,100%);height:38px}.brand .sq-brand-wordmark .sq-wordmark-light{max-height:38px!important}}
