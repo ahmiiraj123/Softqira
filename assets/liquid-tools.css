@@ -1,0 +1,152 @@
+/* Softqira working surfaces. Stable light material, not live pixel resampling:
+   financial/document inputs and real media never become optical samples. */
+.sq-qr-page,.sq-pdf-page,.sq-reel-editor{
+ color-scheme:light;
+ --bg:#e5eff8;--surface:#f5faff;--line:#afc5d9;--text:#162d46;
+ --muted:#405a73;--cyan:#245a7a;--violet:#62538e;
+ --fg:#162d46;--dim:#405a73;--accent:#245a7a;
+ --sq-tool-glass:linear-gradient(151deg,#ffffffcf 0%,#f0faff85 40%,#cde8f384 91%,#e3f6fcd9);
+ --sq-tool-edge:inset 0 2px 2px #fff,inset 0 -3px 5px #477b9c35,0 0 0 1px #9ebbd277,0 6px 20px #2b577d18;
+ --sq-tool-control:linear-gradient(150deg,#ffffffdb,#e5f4fcbd 58%,#c4deefca);
+ --sq-tool-well:linear-gradient(145deg,#f9fcffe8,#e3eff9c0);
+ --grad:var(--sq-tool-control);
+ color:var(--text);
+ background:linear-gradient(154deg,#eaf4fe,#e1ebf5 50%,#ebf1fa);
+ font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+ min-height:100vh;
+}
+html:has(.sq-qr-page,.sq-pdf-page,.sq-reel-editor){background:#e5eff8;color-scheme:light}
+body.sq-reel-editor{
+ --panel:#f5faff;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='700' viewBox='0 0 900 700' preserveAspectRatio='none'%3E%3Cpath d='M-45 215C161 25 351 104 540 265S850 430 970 167' fill='none' stroke='%23b0d5ed' stroke-opacity='.5' stroke-width='155'/%3E%3Cpath d='M-35 510C147 343 355 411 488 485S715 627 960 388' fill='none' stroke='%23a4dfce' stroke-opacity='.35' stroke-width='140'/%3E%3Cpath d='M-15 186C158 20 329 117 540 265S850 430 970 167M-30 203C154 43 321 140 529 288S850 451 970 191' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='2'/%3E%3C/svg%3E"),linear-gradient(154deg,#eaf4fe,#e1ebf5 50%,#ebf1fa);
+ background-size:100% 100vh,100% 100%;background-repeat:repeat-y;
+}
+/* Forms and panels use shaped highlights and a clear interior. Large scrolling
+   panels deliberately avoid backdrop-filter and per-frame painting. */
+.sq-qr-page .qr-panel,.sq-qr-page .qr-info>div,
+.sq-pdf-page .pdf-panel,
+.sq-reel-editor .stage:not(.full-preview),.sq-reel-editor .editor-intro,.sq-reel-editor details,.sq-reel-editor .box{
+ background:var(--sq-tool-glass);color:var(--text);
+ border:1px solid #fff;border-radius:24px;box-shadow:var(--sq-tool-edge);
+}
+.sq-qr-page .qr-back,.sq-qr-page .qr-eyebrow,.sq-pdf-page .pdf-side .pdf-privacy,
+.sq-reel-editor .eyebrow,.sq-reel-editor details[open] summary::marker{color:#245a7a}
+.sq-qr-page .qr-hero h1,.sq-qr-page .qr-section-title h2,.sq-qr-page .qr-preview h2,
+.sq-qr-page .qr-info h3,.sq-pdf-page .pdf-panel :is(h2,h3),.sq-reel-editor :is(h1,h2,summary){color:#162d46}
+.sq-qr-page .qr-hero p,.sq-qr-page .qr-section-title p,.sq-qr-page :is(.qr-micro,.qr-details),
+.sq-qr-page .qr-info p,.sq-qr-page label,.sq-pdf-page :is(.pdf-note,.pdf-check),.sq-reel-editor p,.sq-reel-editor label,.sq-reel-editor #status{color:#405a73}
+.sq-qr-page .qr-private{background:#dff7edba;border:1px solid #b0dcc9;color:#205c45;box-shadow:inset 0 1px 2px #ffffffd9;border-radius:99px}
+.sq-qr-page .qr-step,.sq-qr-page .qr-badge,.sq-reel-editor .stage-badge{
+ background:var(--sq-tool-control);color:#245477;border:1px solid #fff;
+ box-shadow:inset 0 1px 2px #fff,0 0 0 1px #a9c6db8c;border-radius:14px
+}
+.sq-qr-page .qr-badge,.sq-reel-editor .stage-badge{border-radius:99px}
+.sq-qr-page .qr-type,.sq-pdf-page .pdf-password-reveal,.sq-reel-editor .editor-nav a,
+.sq-reel-editor .edit-jump,.sq-reel-editor button:not(.tool-lock button),.sq-reel-editor input[type=file]::file-selector-button,
+.sq-qr-page .btn,.sq-pdf-page .btn{
+ background:var(--sq-tool-control);color:#16446d;border:1px solid #fff;border-radius:19px;
+ box-shadow:inset 0 1.5px 2px #fff,inset 0 -2px 4px #4674a23b,0 0 0 1px #9dbcd47d,0 4px 10px #25517b18;
+ transition:transform .19s cubic-bezier(.2,.8,.2,1);
+}
+.sq-qr-page .qr-type{gap:8px;min-height:51px;padding:10px;text-align:left}
+.sq-qr-page .qr-type svg{color:#315d80}
+.sq-qr-page .qr-type[aria-pressed=true],.sq-pdf-page .pdf-mode-switch [aria-current=page],
+.sq-reel-editor button.go,.sq-qr-page .qr-generate,.sq-pdf-page .btn.primary{
+ background:linear-gradient(145deg,#fff,#c6e5f9d8 53%,#a9ceeab5);color:#133f63;border:1px solid #fff;
+ box-shadow:inset 0 2px 2px #fff,inset 0 -3px 5px #547ca64b,0 0 0 1px #749bbbaf,0 4px 12px #25517b28;font-weight:750
+}
+.sq-qr-page .qr-type[aria-pressed=true] svg{color:#164b77}
+.sq-qr-page .qr-type:hover,.sq-reel-editor button:hover:not(:disabled),.sq-reel-editor .editor-nav a:hover,.sq-reel-editor .edit-jump:hover{color:#163d61;border-color:#fff}
+.sq-qr-page .qr-type:active,.sq-pdf-page .btn:active,.sq-reel-editor button:not(:disabled):active{transform:scale(.98)}
+.sq-qr-page #form :is(input:not([type=checkbox]):not([type=color]),textarea,select),.sq-qr-page .qr-color,
+.sq-pdf-page .pdf-panel :is(input:not([type=checkbox]):not([type=file]),textarea,select),
+.sq-reel-editor label input:not([type=range]){
+ background:var(--sq-tool-well);border:1px solid #a9c3d7;color:#162d46;
+ border-radius:13px;box-shadow:inset 0 1px 3px #386b9b09;min-height:46px
+}
+.sq-qr-page #form input::placeholder,.sq-qr-page #form textarea::placeholder,.sq-reel-editor input::placeholder{color:#58718a;opacity:1}
+.sq-qr-page #form input[type=checkbox],.sq-reel-editor input[type=range],.sq-pdf-page .pdf-check input{accent-color:#477ca5}
+.sq-qr-page .qr-paper{box-shadow:0 0 0 1px #a9c3d7,0 8px 16px #23486919;background:#fff}
+.sq-qr-page .qr-placeholder{color:#7390a8}
+.sq-qr-page .qr-placeholder p{color:#486479}
+.sq-qr-page .qr-status,.sq-pdf-page .pdf-result{color:#205c45}
+.sq-qr-page .qr-status.is-error,.sq-pdf-page .pdf-note.error{color:#962c28}
+.sq-pdf-page .pdf-result{background:#dff6e7;border-color:#9fcfb1}
+.sq-pdf-page .pdf-drop{background:var(--sq-tool-well);border:1px dashed #789bb7;color:#244863}
+.sq-pdf-page .pdf-drop:hover,.sq-pdf-page .pdf-drop.dragging{background:#d7effc;border-color:#5186af}
+.sq-pdf-page .pdf-drop svg,.sq-pdf-page .pdf-side a{color:#245a7a}
+.sq-pdf-page .pdf-mode-switch{
+ display:flex;width:min(100%,390px);gap:5px;align-items:center;position:relative;
+ border-radius:28px;padding:5px;margin:0 0 18px;background:var(--sq-tool-glass);border:1px solid #fff;
+ box-shadow:var(--sq-tool-edge);
+}
+.sq-pdf-page .pdf-mode-switch>a,.sq-pdf-page .pdf-mode-switch>button{
+ flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+ padding:8px 10px;color:#244863;text-decoration:none;font-weight:700;border-radius:24px;border:1px solid transparent;
+}
+.sq-reel-editor .editor-header{
+ background:linear-gradient(165deg,#f8fcffcb,#e4f0f8a1);border-color:#d0dfeb;
+ -webkit-backdrop-filter:blur(10px) saturate(135%);backdrop-filter:blur(10px) saturate(135%);
+ box-shadow:0 4px 10px #23496a10;
+}
+.sq-reel-editor .editor-top .brand{color:#142d44}
+.sq-reel-editor .editor-top .brand img{height:38px;max-height:38px;width:38px;max-width:38px;object-fit:contain}
+.sq-reel-editor .editor-nav .all-tools{display:inline-flex}
+.sq-reel-editor .stage canvas{border:1px solid #b0c7d8;box-shadow:0 8px 19px #2746642a;background:#000}
+.sq-reel-editor label input[type=file]::file-selector-button{border-radius:12px;font-size:13px}
+.sq-reel-editor #fields{display:flex;flex-direction:column;gap:18px}
+.sq-reel-editor .stage.full-preview{
+ color:#f8fbff;background:#172838;
+}
+.sq-reel-editor .stage.full-preview :is(h2,#status){color:#f8fbff}
+.sq-reel-editor .stage.full-preview canvas{border-color:#6b879c}
+.sq-reel-editor .stage.full-preview .stage-badge{color:#245477}
+/* Rounded dark-neutral keyboard feedback. Pointer taps and direct form entry
+   do not paint the old square blue browser outline. */
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor) :is(a,button,summary,input,select,textarea):focus-visible{
+ outline:2px solid #536e83;outline-offset:3px;border-radius:12px
+}
+.sq-qr-page #form :is(input:not([type=checkbox]):not([type=color]),textarea,select):focus,
+.sq-pdf-page .pdf-panel :is(input:not([type=checkbox]):not([type=file]),textarea,select):focus,
+.sq-reel-editor label input:not([type=range]):focus{
+ outline:none;border-color:#63869d;box-shadow:0 0 0 2px #63869d35,inset 0 1px 2px #fff
+}
+.sq-qr-page .qr-type:focus-visible{outline:2px solid #536e83;outline-offset:3px}
+:is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor) :is(a,button,summary):focus:not(:focus-visible){outline:none}
+@media(max-width:900px){
+ .sq-qr-page .qr-shell,.sq-pdf-page .pdf-wrap{padding-inline:0}
+ .sq-reel-editor main{padding-top:15px}
+ .sq-reel-editor .editor-top .brand{font-size:.84rem}
+ .sq-reel-editor .editor-nav a{min-height:44px;padding-inline:12px;border-radius:24px}
+ .sq-reel-editor .editor-top .brand img{width:30px;height:30px;max-height:30px}
+}
+@media(max-width:420px){
+ .sq-qr-page .qr-panel,.sq-pdf-page .pdf-panel{padding:16px;border-radius:24px}
+ .sq-qr-page .qr-type{font-size:13px;padding:10px 8px;min-height:46px}
+ .sq-qr-page .qr-types{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sq-qr-page #form :is(input:not([type=checkbox]):not([type=color]),select,textarea),
+ .sq-pdf-page .pdf-panel :is(input:not([type=checkbox]):not([type=file]),select,textarea),
+ .sq-reel-editor label input:not([type=range]):not([type=file]):not([type=color]){font-size:16px}
+ .sq-reel-editor .editor-nav .all-tools{padding-inline:9px}
+ .sq-reel-editor .editor-nav a:not(.all-tools){font-size:12px;padding-inline:9px}
+ .sq-reel-editor .editor-top .brand{font-size:12px;letter-spacing:.07em}
+}
+@media(max-width:350px){
+ .sq-reel-editor .editor-nav .all-tools{font-size:11px;padding-inline:8px}
+ .sq-reel-editor .editor-nav a:not(.all-tools){font-size:11px;padding-inline:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(.sq-qr-page,.sq-pdf-page,.sq-reel-editor) :is(button,a,summary){transition:none!important}
+}
+@media(prefers-contrast:more){
+ .sq-qr-page .qr-panel,.sq-qr-page .qr-info>div,.sq-pdf-page .pdf-panel,.sq-reel-editor :is(.stage:not(.full-preview),.editor-intro,details,.box){
+  background:#f6faff;border-color:#7795ab;box-shadow:none
+ }
+}
+/* The reel template thumbnail is part of a catalogue card, not its exported
+   video. Keep template media intact and render the empty preview in glass. */
+.sq-reel-gallery .reel-thumbnail{
+ background:radial-gradient(ellipse at 72% 18%,#e3dcf8b8,transparent 68%),linear-gradient(145deg,#f9fdffe8,#c3dff2a8);
+ border:1px solid #fff;border-radius:20px;box-shadow:inset 0 2px 2px #fff,inset 0 -3px 5px #5f83a044,0 0 0 1px #a1bcd37a
+}
+.sq-reel-gallery .reel-thumbnail svg{color:#5c5287}

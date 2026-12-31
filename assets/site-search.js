@@ -65,7 +65,26 @@
     return total;
   }
   function matches(item,q){return score(item,q)>0}
-  function rank(items,q){return items.map((item,n)=>({item,n,s:score(item,q)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.n-b.n).map(x=>x.item)}
+  // Both PDF routes retain their own verified access states and IDs. Only
+  // the public presentation is grouped, so old links and admin locks still work.
+  function combinePdfTools(items){
+    const isPdf=(t,id)=>t?.id===id&&t.status!=='hidden'&&(t.path==='tools/'+id+'.html'||t.kind==='Tool');
+    const lock=items.find(t=>isPdf(t,'pdf-lock')),unlock=items.find(t=>isPdf(t,'pdf-unlock'));
+    if(!lock||!unlock)return items;
+    const modes=[lock,unlock].map(t=>({id:t.id,path:t.path,href:t.href,status:t.status,passwordProtected:t.passwordProtected===true}));
+    const available=t=>t.status==='open'||t.status==='Available';
+    const base=available(lock)?lock:available(unlock)?unlock:lock;
+    const combined={...base,name:'PDF Lock & Unlock',description:'Protect a PDF with a password, or remove opening, printing and editing restrictions from a PDF you are authorised to access.',keywords:'pdf lock secure encrypt protect password unlock decrypt unprotect remove restriction editing printing copy forgotten password without free',pdfModes:modes};
+    return items.filter(t=>t!==lock&&t!==unlock).concat(combined);
+  }
+  function selectPdfMode(item,q){
+    if(!item?.pdfModes)return item;
+    const words=normalize(q);
+    const desired=/(?:^| )(?:unlock|unlocking|decrypt|decryption|unprotect|remove|removal|forgot|forgotten)(?: |$)/.test(words)?'pdf-unlock':/(?:^| )(?:lock|locking|encrypt|encryption|protect|protection|secure)(?: |$)/.test(words)?'pdf-lock':item.id;
+    const mode=item.pdfModes.find(m=>m.id===desired);
+    return mode?{...item,...mode}:item;
+  }
+  function rank(items,q){return items.map((item,n)=>({item,n,s:score(item,q)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.n-b.n).map(x=>selectPdfMode(x.item,q))}
   const pages=[
     ['home','Home','Discover Softqira software, tools and web apps','/','homepage start'],
     ['tools','Tools','Browse free browser utilities and creative tools','/tools/','utilities generators'],
@@ -75,7 +94,7 @@
     ['industries','Industries','Explore the businesses and industries we work with','/portfolio#industries','restaurants clinics schools barbers retail gyms salons property trades logistics hotels legal accounting garages pharmacies charities startups'],
     ['design','Design','Branding, graphics and creative design services','/portfolio#design','creative designer branding'],
     ['about','About Us','Learn about the Softqira company','/about','company story team'],
-    ['contact','Contact us','Get in touch with Softqira about your project','/portfolio#enquire','enquiry inquiry email contact support'],
+    ['contact','Contact us','Get in touch with Softqira about your project','/contact/','enquiry inquiry email contact support'],
     ['privacy','Privacy Policy','Privacy, data protection and cookies','/privacy','privacy policy data cookies analytics'],
   ];
   const text=(v,n=500)=>typeof v==='string'?v.slice(0,n):'';
@@ -125,7 +144,7 @@
       if(!validId(s?.id)||!text(s.name)||s.status==='hidden')continue;
       index.push({id:s.id,name:text(s.name,120),description:text(s.description),category:text(s.category,80),kind:'Service',status:'',href:s.category==='creative'?'/portfolio#design':'/portfolio#services'});
     }
-    return index;
+    return combinePdfTools(index);
   }
-  globalThis.SoftqiraSearch={score,matches,rank,buildIndex};
+  globalThis.SoftqiraSearch={score,matches,rank,buildIndex,combinePdfTools,selectPdfMode};
 })();

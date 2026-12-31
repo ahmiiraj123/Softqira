@@ -67,3 +67,24 @@ test('new QR directory metadata cannot resurrect a native tool omitted from publ
  const previous={...entry,url:'https://qrcode.softqira.com/'};
  assert.equal(search.buildIndex(catalog,[],[previous]).find(x=>x.id==='qrcode').href,previous.url);
 });
+test('PDF modes share one public entry, with lock/unlock queries selecting the right route',()=>{
+ const lock={id:'pdf-lock',name:'Lock PDF',description:'Protect your PDF',category:'QR & documents',path:'tools/pdf-lock.html',status:'open'};
+ const unlock={id:'pdf-unlock',name:'Unlock PDF',description:'Remove restrictions from PDF',category:'QR & documents',path:'tools/pdf-unlock.html',status:'open'};
+ const index=search.buildIndex({tools:[lock,unlock]});
+ const pdf=index.filter(x=>x.kind==='Tool'&&x.id.startsWith('pdf-'));
+ assert.equal(pdf.length,1);
+ assert.equal(pdf[0].name,'PDF Lock & Unlock');
+ assert.equal(search.rank(index,'unlock pdf')[0].href,'/tools/pdf-unlock');
+ assert.equal(search.rank(index,'lock pdf')[0].href,'/tools/pdf-lock');
+ assert.equal(search.rank(index,'remove pdf password')[0].href,'/tools/pdf-unlock');
+ assert.equal(search.rank(index,'encrypt pdf')[0].href,'/tools/pdf-lock');
+ const hidden=search.buildIndex({tools:[lock,{...unlock,status:'hidden'}]});
+ assert.equal(hidden.filter(x=>x.kind==='Tool').length,1);
+ assert.ok(!hidden.some(x=>x.href==='/tools/pdf-unlock'));
+ const locked=search.rank(search.buildIndex({tools:[lock,{...unlock,status:'locked'}]}),'unlock pdf')[0];
+ assert.equal(locked.status,'Locked');
+ assert.match(locked.href,/^\/tools\/\?q=/);
+ const grouped=search.combinePdfTools([lock,unlock]);assert.equal(grouped.length,1);
+ assert.equal(search.selectPdfMode(grouped[0],'decrypt pdf').id,'pdf-unlock');
+ assert.equal(search.selectPdfMode(grouped[0],'protect pdf').id,'pdf-lock');
+});

@@ -1,3 +1,4 @@
+import {applyContactPage} from './contact-page.mjs';
 import {applyLiquidPublicDesign} from './liquid-public-design.mjs';
 import {sharedFaviconHTML,usesSharedBrand} from '../shared/branding/favicon.mjs';
 import {renderPublicHeader} from '../shared/components/public-header.mjs';
@@ -19,12 +20,14 @@ async function applySharedIcons(dir){for(const e of await fs.readdir(dir,{withFi
 async function applyCentralClient(dir,slug){const re=slug==='hisab'?/<script[^>]*src=["'][^"']*app\.js(?:\?[^"']*)?["'][^>]*>/i:/<script[^>]*src=["'][^"']*platform\.js(?:\?[^"']*)?["'][^>]*>/i;for(const e of await fs.readdir(dir,{withFileTypes:true})){const f=path.join(dir,e.name);if(e.isDirectory())await applyCentralClient(f,slug);else if(e.isFile()&&e.name.endsWith('.html')){const html=await fs.readFile(f,'utf8');if(re.test(html)&&!html.includes('/central-session.js?v=1'))await fs.writeFile(f,html.replace(re,m=>'<script defer src="/central-session.js?v=1"></script>'+m.replace(/platform\.js\?v=[\w.-]+/,'platform.js?v=header1')))}}}
 async function applyPublicHeaders(out){
  const template=await fs.readFile(new URL('../shared/components/header.html',import.meta.url),'utf8');
- const entries=[['index.html','home'],['tools/index.html','tools'],['tools/qr/index.html','tools'],['tools/reel/index.html','tools'],['apps.html','apps'],['portfolio.html','portfolio'],['about.html','about'],['privacy.html',null],['central-login.html',null]];
+ const entries=[['index.html','home'],['tools/index.html','tools'],['tools/qr/index.html','tools'],['tools/pdf-lock.html','tools'],['tools/pdf-unlock.html','tools'],['tools/reel/index.html','tools'],['apps.html','apps'],['portfolio.html','about'],['about.html','about'],['privacy.html',null],['categories/index.html','categories'],['central-login.html',null]];
+ const categoryPages=path.join(out,'categories','page');
+ for(const e of await fs.readdir(categoryPages,{withFileTypes:true}).catch(()=>[]))if(e.isDirectory())entries.push(['categories/page/'+e.name+'/index.html','categories']);
  const productsDir=path.join(out,'products');
  for(const e of await fs.readdir(productsDir,{withFileTypes:true}).catch(()=>[]))if(e.isDirectory())entries.push(['products/'+e.name+'/index.html','apps']);
  for(const [name,active] of entries){
   const file=path.join(out,name);let html;try{html=await fs.readFile(file,'utf8')}catch(e){if(e.code==='ENOENT')continue;throw e}
-  const next=renderPublicHeader(html,template,active).replace(/(assets\/platform\.(?:css|js))\?v=[\w.-]+/g,'$1?v=header1-dock2');
+  const next=renderPublicHeader(html,template,active).replace(/(assets\/platform\.(?:css|js))\?v=[\w.-]+/g,'$1?v=header1-dock3');
   if(next!==html)await fs.writeFile(file,next);
  }
 }
@@ -77,7 +80,7 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug),
   const privateSEOHeaders=['/central-login','/central-login.html','/central-login/','/tools/reel/intro','/tools/reel/intro.html','/tools/reel/intro/'].map(route=>route+'\n  X-Robots-Tag: noindex, nofollow\n').join('\n');
   await fs.writeFile(path.join(out,'_headers'),common+(slug==='admin'?admin:'')+'\n'+(slug==='main'?'\n'+profileHeaders+'\n'+privateSEOHeaders:''));
  }
- if(slug==='main'){await applyPublicHeaders(out);await applyLiquidPublicDesign(out);}
+ if(slug==='main'){await applyPublicHeaders(out);await applyContactPage(out);await applyLiquidPublicDesign(out);}
  if(['main','tools','admin','hisab'].includes(slug)){await copyFile(path.join(root,'shared','auth','central-session-client.js'),path.join(out,'central-session.js'));await applyCentralClient(out,slug)}
  const registry=await fs.readFile(path.join(root,'deployment/app-registry.json'),'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return {};throw e});if(usesSharedBrand(slug,registry)){await copyFile(new URL('../assets/softqira-favicon.png',import.meta.url),path.join(out,'assets','softqira-favicon.png'));await applySharedIcons(out);}
  return out;}

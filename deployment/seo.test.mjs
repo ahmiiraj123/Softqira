@@ -21,6 +21,7 @@ const canonicalRoutes=new Map([
  ['tools/pdf-unlock.html','/tools/pdf-unlock'],
 ]);
 canonicalRoutes.set('tools/qr/index.html','/tools/qr/');
+canonicalRoutes.set('contact/index.html','/contact/');
 for(const p of Object.values(products))canonicalRoutes.set('products/'+p.key+'/index.html',productRoute(p));
 const attr=(html,key,value)=>Array.from(html.matchAll(/<meta\b[^>]*>/gi)).filter(([tag])=>tag.includes(`${key}="${value}"`));
 const content=tag=>tag.match(/content="([^"]*)"/i)?.[1];

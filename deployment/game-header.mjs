@@ -7,7 +7,7 @@ export async function applyGameHeader(out,categories){
  for(const item of game.items){
   const target=path.join(out,'games',item.slug,'index.html');let html=await fs.readFile(target,'utf8');
   if(html.includes('id="sq-game-header"'))continue; // An explicitly branded entry is not duplicated.
-  const head='<link rel="stylesheet" href="/assets/game-header.css?v=1"><script defer src="/central-session.js?v=1"></script><script defer src="/assets/game-header.js?v=1"></script>';
+  const head='<link rel="stylesheet" href="/assets/game-header.css?v=2"><script defer src="/central-session.js?v=1"></script><script defer src="/assets/game-header.js?v=1"></script>';
   if(/<\/head>/i.test(html))html=html.replace(/<\/head>/i,head+'</head>');else html=head+html;
   if(/<body\b[^>]*>/i.test(html))html=html.replace(/<body\b([^>]*)>/i,(_m,attrs)=>'<body'+attrs+' data-sq-game="'+item.slug+'">'+template);
   else html='<body data-sq-game="'+item.slug+'">'+template+html+'</body>';

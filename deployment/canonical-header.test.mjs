@@ -5,7 +5,7 @@ test('every main public route receives the same rendered header and ready mobile
   await buildSite(process.cwd(),'main',out);
   const icon=await fs.readFile(path.join(out,'assets/softqira-favicon.png'));assert.equal(icon.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(icon.readUInt32BE(16),64);assert.equal(icon.readUInt32BE(20),64);
   const intro=await fs.readFile(path.join(out,'tools/reel/intro.html'),'utf8');assert.match(intro,/href="\/assets\/softqira-favicon\.png"/);assert.match(intro,/src="\/assets\/brand-icon\.js\?v=1"/);
-  const files=[['index.html','home'],['tools/index.html','tools'],['apps.html','apps'],['portfolio.html','portfolio'],['about.html','about']];
+  const files=[['index.html','home'],['tools/index.html','tools'],['apps.html','apps'],['portfolio.html','about'],['about.html','about']];
   let shape;
   for(const [f,active] of files){
    const html=await fs.readFile(path.join(out,f),'utf8');

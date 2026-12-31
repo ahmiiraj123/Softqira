@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8">
+<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Softqira reel maker</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="claude:search" content="An intro reel maker. You type your name, work, tools and projects, add a photo, preview the animated 9:16 video with a bouncing orange dot, and save it as an MP4.">
@@ -54,7 +54,10 @@ input[type=file]{font-size:13px;max-width:100%}input[type=file]::file-selector-b
 @media(max-width:420px){main{padding-inline:12px}.editor-top{padding-inline:12px}.stage{padding:14px}.editor-intro,details,.box{padding:17px}.g{gap:10px}.editor-nav a{padding-inline:8px}.editor-nav svg{display:none}.editor-top .brand{letter-spacing:.06em}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
-<header class="editor-header"><div class="editor-top"><a class="brand" href="../../index.html" aria-label="Softqira home"><img src="../../assets/seo-logo.png" alt="" width="60" height="60">SOFTQIRA</a><nav class="editor-nav" aria-label="Editor navigation"><a href="../index.html" class="all-tools">All tools</a><a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>Reel templates</a></nav></div></header><main>
+<link rel="stylesheet" href="/assets/liquid-tools.css?v=1">
+</head>
+<body class="sq-reel-editor">
+<header class="editor-header"><div class="editor-top"><a class="brand" href="/" aria-label="Softqira home"><img src="../../assets/seo-logo.png" alt="" width="60" height="60">SOFTQIRA</a><nav class="editor-nav" aria-label="Editor navigation"><a href="/tools/" class="all-tools">All tools</a><a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>Reel templates</a></nav></div></header><main>
 <section class="stage" aria-labelledby="preview-title">
  <div class="stage-heading"><h2 id="preview-title">Live preview</h2><span class="stage-badge">9:16 · 31 SEC</span></div>
  <canvas id="c" width="1080" height="1920" aria-label="Video preview"></canvas>
@@ -336,3 +339,5 @@ $('form').addEventListener('input',()=>{result=null;$('save').textContent='Make 
 <script defer src="../assets/platform.js"></script><script defer src="../assets/reel-gate.js"></script>
 
 <script defer src="../assets/reel-editor.js"></script>
+</body>
+</html>

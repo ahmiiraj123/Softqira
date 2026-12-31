@@ -29,3 +29,19 @@ test('permission-only protection can be removed without an opening password',asy
  const r=await run(fixture(),['--encrypt','','unique-test-owner','256','--print=none','--modify=none','--extract=n','--','input.pdf','output.pdf']);assert(r.ok);assert(encrypted(r.outputs['output.pdf']));
  const clear=await run(r.outputs['output.pdf'],['--password=','--decrypt','input.pdf','output.pdf']);assert(clear.ok);assert(!encrypted(clear.outputs['output.pdf']));
 });
+test('PDF routes keep distinct SEO and provide one segmented mode switch; unlock starts in blank-password mode',()=>{
+ for(const mode of ['lock','unlock']){
+  const html=fs.readFileSync(new URL('../tools/pdf-'+mode+'.html',import.meta.url),'utf8');
+  assert.match(html,new RegExp('data-pdf-mode="'+mode+'"'));
+  const switcher=html.match(/<nav class="pdf-mode-switch"[\s\S]*?<\/nav>/)?.[0]||'';
+  assert.match(switcher,/href="\/tools\/pdf-lock"/);
+  assert.match(switcher,/href="\/tools\/pdf-unlock"/);
+  assert.match(switcher,new RegExp('href="/tools/pdf-'+mode+'"[^>]*aria-current="page"'));
+  assert.match(html,new RegExp('rel="canonical" href="https://www.softqira.com/tools/pdf-'+mode+'"'));
+  if(mode==='unlock'){
+   assert.match(html,/<div id="pdf-password-box" hidden>/);
+   assert.match(html,/<button[^>]*id="pdf-password-reveal"[^>]*>/);
+   assert.match(html,/id="pdf-authorized" required/);
+  }
+ }
+});

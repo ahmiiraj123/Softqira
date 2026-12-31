@@ -7,6 +7,7 @@ test('privacy notice is copied to the main site, not to independent apps',async(
  try{
   for(const folder of ['assets','tools','tools/assets','tools/reel','categories/subdomains/demo','shared/auth','shared/branding','deployment'])await fs.mkdir(path.join(root,folder),{recursive:true});
   for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','profile.html'])await fs.writeFile(path.join(root,name),'<html><head></head><body>Root page</body></html>');
+  await fs.copyFile(new URL('../portfolio.html',import.meta.url),path.join(root,'portfolio.html'));
   const policy='<html><head></head><body><h1>Privacy Policy</h1></body></html>';
   await fs.writeFile(path.join(root,'privacy.html'),policy);
   await fs.writeFile(path.join(root,'sitemap.xml'),'<urlset/>');await fs.writeFile(path.join(root,'robots.txt'),'User-agent: *');

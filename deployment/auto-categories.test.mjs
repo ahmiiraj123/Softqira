@@ -37,7 +37,7 @@ test('build publishes folders including empty and custom-index categories, exclu
   const first=await fs.readFile(path.join(out,'categories/index.html'),'utf8');const second=await fs.readFile(path.join(out,'categories/page/2/index.html'),'utf8');
   assert.equal((first.match(/<article class="card">/g)||[]).length,12);assert.equal((second.match(/<article class="card">/g)||[]).length,6);
   assert.match(first,/Browse Games/);assert.match(first,/Browse Empty/);assert.match(first,/href="\/categories\/page\/2\/"/);assert.match(second,/href="\/categories\/"/);assert.match(second,/Browse Section 12/);assert.doesNotMatch(first+second,/Browse hidden|View portfolio/);
-  for(const html of [home,first,second])assert.match(html,/data-site-nav="portfolio"/);
+  for(const html of [home,first,second])assert.match(html,/data-site-nav="categories"/);
   assert.match(await fs.readFile(path.join(out,'portfolio.html'),'utf8'),/<title>[^<]*Portfolio/i);
   const cat=JSON.parse(await fs.readFile(path.join(out,'category-registry.json'),'utf8'));
   assert.deepEqual(cat.map(c=>c.slug),['custom','empty','games','rentals',...Array.from({length:12},(_,i)=>'section-'+String(i+1).padStart(2,'0'))]);

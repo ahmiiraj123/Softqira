@@ -1,7 +1,7 @@
 /* Render the single public header at build time, and reuse it in the account profile. */
 const TOP=/<header\b[^>]*\bclass="top(?: [^"]*)?"[^>]*>[\s\S]*?<\/header>/i;
 const DOCK=/<nav\b[^>]*\baria-label="Mobile navigation"[^>]*>[\s\S]*?<\/nav>/i;
-const activeRoutes=new Set(['home','tools','apps','portfolio','about','profile']);
+const activeRoutes=new Set(['home','tools','apps','portfolio','categories','about','profile']);
 export function renderPublicHeader(html,template,active=null,{account=false}={}){
  if(active!==null&&!activeRoutes.has(active))throw Error('Invalid public navigation route');
  let header=template.match(TOP)?.[0],dock=template.match(DOCK)?.[0];

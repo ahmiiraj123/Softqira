@@ -21,8 +21,8 @@ test('profile dock uses only the verified profile photo, with icon fallback',asy
 test('account dock assets are versioned and photo sizing is enforced by the initial stylesheet',async()=>{
  const html=await fs.readFile(new URL('./index.html',import.meta.url),'utf8');
  const css=await fs.readFile(new URL('./style.css',import.meta.url),'utf8');
- assert.equal((html.match(/href="\/profile-layout\.css\?v=dock3"/g)||[]).length,2);
- assert.match(html,/href="\/style\.css\?v=dock3"/);
- assert.match(html,/src="\/app\.js\?v=dock3"/);
+ assert.equal((html.match(/href="\/profile-layout\.css\?v=glass1"/g)||[]).length,2);
+ assert.match(html,/href="\/style\.css\?v=glass1"/);
+ assert.match(html,/src="\/app\.js\?v=glass1"/);
  assert.match(css,/\.sq-dock-avatar\s*\{[^}]*max-height:28px!important/);
 });

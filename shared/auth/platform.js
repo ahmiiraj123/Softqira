@@ -112,7 +112,8 @@ function publicNavRoute(pathname,hash,origin){
  if(/^\/apps(?:\.html)?$/.test(path)||/^\/products(?:\/|$)/.test(path))return 'apps';
  if(/^\/about(?:\.html)?$/.test(path))return 'about';
  if(/^\/profile(?:\.html)?$/.test(path))return 'profile';
- if(/^\/portfolio(?:\.html)?$/.test(path))return 'portfolio';
+ if(/^\/categories(?:\/|$)/.test(path))return 'categories';
+ if(/^\/portfolio(?:\.html)?$/.test(path))return 'about';
  return null
 }
 // Keep native anchors and real hrefs; improve only the presentation of labels.

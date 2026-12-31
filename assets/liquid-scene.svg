@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 1200" preserveAspectRatio="xMidYMid slice">
+ <defs>
+ <linearGradient id="base" x2=".8" y2="1"><stop stop-color="#eff7ff"/><stop offset=".5" stop-color="#e0edf8"/><stop offset="1" stop-color="#edf1fa"/></linearGradient>
+ <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#a8cfe9"/><stop offset=".49" stop-color="#d2e8f5"/><stop offset="1" stop-color="#b7cae9"/></linearGradient>
+ <linearGradient id="green" x2=".85" y2="1"><stop stop-color="#bee4de"/><stop offset=".5" stop-color="#b9dbe9"/><stop offset="1" stop-color="#c7c8ed"/></linearGradient>
+ <linearGradient id="white" x2="1" y2=".9"><stop stop-color="#fcffff"/><stop offset=".54" stop-color="#dcebf9"/><stop offset="1" stop-color="#e9e0f8"/></linearGradient>
+ </defs>
+ <path fill="url(#base)" d="M0 0h780v1200H0z"/>
+ <path fill="url(#blue)" d="M-40 70C190 36 470 250 850 110V208C480 350 230 100-40 192z"/>
+ <path fill="url(#blue)" d="M-40 312C170 255 410 620 850 455V720C430 826 230 464-40 584z"/>
+ <path fill="url(#green)" d="M-40 714C255 588 430 1074 850 850V1240H-40z"/>
+ <path fill="url(#white)" d="M-40 218C260 195 440 565 850 330V520C420 732 200 367-40 458z" opacity=".85"/>
+ <g fill="none" stroke="#fff" stroke-width="2.6" opacity=".65">
+  <path d="M-20 420C188 315 450 762 830 530"/><path d="M-20 457C188 352 450 799 830 566"/><path d="M-20 495C188 390 450 837 830 605"/>
+ </g>
+ <g fill="none" stroke="#8caecc" stroke-width="1.2" opacity=".35">
+  <path d="M-20 405C188 300 450 747 830 515"/><path d="M-20 442C188 337 450 784 830 551"/><path d="M-20 480C188 375 450 822 830 590"/>
+ </g>
+</svg>

@@ -63,141 +63,70 @@
  }
  window.addEventListener('resize',sync,{passive:true});window.addEventListener('hashchange',()=>requestAnimationFrame(sync));window.addEventListener('pageshow',sync);
  requestAnimationFrame(sync);
- // Native top-layer sheet for public featured items; close restores focus.
- let sheetState=null,grabDrag=null,closeTimer=0;
+ // A close threshold based on actual travel, not a brief fast accidental gesture.
+ let sheetState=null,grabDrag=null,closeTimer=0,suppressSheetClick=false;
+ const modality=()=>document.documentElement.dataset.sqInput;
+ document.addEventListener('pointerdown',()=>{document.documentElement.dataset.sqInput='pointer'},{capture:true,passive:true});
+ document.addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow'))document.documentElement.dataset.sqInput='keyboard'},{capture:true});
  function applySheet(dialog,x){dialog.style.transform=mobile()?'translate3d(0,'+x.pos+'px,0)':'translate3d('+x.pos+'px,0,0)';dialog._sqPos=x.pos}
  function finishSheet(dialog){clearTimeout(closeTimer);if(dialog.open)dialog.close();states.delete(dialog);dialog.style.transform='';if(sheetState){document.body.style.overflow=sheetState.overflow;sheetState.source?.focus({preventScroll:true})}sheetState=null;grabDrag=null}
  function closeSheet(dialog){if(!dialog.open)return;clearTimeout(closeTimer);closeTimer=setTimeout(()=>finishSheet(dialog),reduce.matches?0:500);let off=(mobile()?dialog.offsetHeight:dialog.offsetWidth)+24;spring(dialog,{pos:off},x=>applySheet(dialog,x),{from:{pos:dialog._sqPos||0},response:.33,onDone:()=>finishSheet(dialog)})}
  function openSheet(dialog,source){if(!dialog?.showModal)return false;clearTimeout(closeTimer);if(dialog.open){spring(dialog,{pos:0},x=>applySheet(dialog,x),{response:.32});return true}
-  sheetState={source,overflow:document.body.style.overflow};document.body.style.overflow='hidden';dialog.showModal();const off=(mobile()?dialog.offsetHeight:dialog.offsetWidth)+24;applySheet(dialog,{pos:off});spring(dialog,{pos:0},x=>applySheet(dialog,x),{from:{pos:off},response:.34});window.SoftqiraLiquid?.refresh();return true
+  sheetState={source,overflow:document.body.style.overflow};document.body.style.overflow='hidden';dialog.showModal();const off=(mobile()?dialog.offsetHeight:dialog.offsetWidth)+24;applySheet(dialog,{pos:off});spring(dialog,{pos:0},x=>applySheet(dialog,x),{from:{pos:off},response:.34});return true
  }
  const dialog=document.getElementById('sq-liquid-detail');
  if(dialog){
+  const scroll=dialog.querySelector('.sq-l-sheet-scroll');
   dialog.querySelector('.sq-l-close')?.addEventListener('click',()=>closeSheet(dialog));dialog.addEventListener('cancel',e=>{e.preventDefault();closeSheet(dialog)});
-  dialog.addEventListener('click',e=>{if(e.target!==dialog)return;let r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeSheet(dialog)});
-  const handle=dialog.querySelector('.sq-l-grab');
-  handle?.addEventListener('pointerdown',e=>{if(!mobile()||!dialog.open||reduce.matches)return;clearTimeout(closeTimer);handle.setPointerCapture(e.pointerId);states.delete(dialog);grabDrag={id:e.pointerId,start:e.clientY,from:dialog._sqPos||0,pos:dialog._sqPos||0,history:[{y:e.clientY,t:performance.now()}]};});
-  handle?.addEventListener('pointermove',e=>{const d=grabDrag;if(!d||e.pointerId!==d.id)return;let pos=d.from+e.clientY-d.start;if(pos<0)pos=pos*120*.55/(120+.55*Math.abs(pos));d.pos=pos;d.history.push({y:e.clientY,t:performance.now()});d.history=d.history.slice(-5);applySheet(dialog,{pos});window.SoftqiraLiquid?.refresh()});
-  function end(e,cancel=false){const d=grabDrag;if(!d||d.id!==e.pointerId)return;grabDrag=null;let first=d.history[0],last=d.history.at(-1),v=cancel?0:(last.y-first.y)/Math.max(.02,(last.t-first.t)/1000),projection=d.pos+v*.09;const dismiss=!cancel&&projection>dialog.offsetHeight*.30;clearTimeout(closeTimer);if(dismiss)closeTimer=setTimeout(()=>finishSheet(dialog),500);spring(dialog,{pos:dismiss?dialog.offsetHeight+24:0},x=>applySheet(dialog,x),{from:{pos:d.pos},velocity:{pos:v},response:.34,onDone:dismiss?()=>finishSheet(dialog):null})}
-  handle?.addEventListener('pointerup',e=>end(e));handle?.addEventListener('pointercancel',e=>end(e,true));dialog.addEventListener('close',()=>{if(sheetState)finishSheet(dialog)})
+  dialog.addEventListener('click',e=>{if(suppressSheetClick){e.preventDefault();e.stopImmediatePropagation();return}if(e.target!==dialog)return;let r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeSheet(dialog)},{capture:true});
+  function begin(id,x,y,target){if(!mobile()||!dialog.open||target===dialog||target.closest('input,textarea,select'))return;grabDrag={id,x,y,from:dialog._sqPos||0,pos:0,moved:false,history:[{y,t:performance.now()}]};}
+  function move(id,x,y,event){const d=grabDrag;if(!d||d.id!==id)return;
+   const dx=x-d.x,dy=y-d.y;
+   if(!d.moved){
+    if(Math.abs(dx)>Math.abs(dy)||dy<-8||scroll?.scrollTop>1){grabDrag=null;return}
+    if(dy<10)return;
+    if(event.cancelable===false){grabDrag=null;return}
+    d.moved=true;clearTimeout(closeTimer);states.delete(dialog);
+   }
+   if(event.cancelable)event.preventDefault();
+   d.pos=Math.max(0,d.from+dy);d.history.push({y,t:performance.now()});d.history=d.history.slice(-5);applySheet(dialog,{pos:d.pos})
+  }
+  function end(id,cancel=false){const d=grabDrag;if(!d||d.id!==id)return;grabDrag=null;if(!d.moved)return;
+   suppressSheetClick=true;setTimeout(()=>suppressSheetClick=false,400);
+   const first=d.history[0],last=d.history.at(-1),v=cancel||performance.now()-last.t>120?0:Math.max(0,(last.y-first.y)/Math.max(.03,(last.t-first.t)/1000));
+   const distance=Math.max(82,dialog.offsetHeight*.31);
+   const dismiss=!cancel&&(d.pos>=distance||(d.pos>=65&&v>=650&&d.pos+v*.06>=distance));
+   clearTimeout(closeTimer);if(dismiss)closeTimer=setTimeout(()=>finishSheet(dialog),500);
+   spring(dialog,{pos:dismiss?dialog.offsetHeight+24:0},x=>applySheet(dialog,x),{from:{pos:d.pos},velocity:{pos:dismiss?Math.min(v,1400):0},response:.34,onDone:dismiss?()=>finishSheet(dialog):null})
+  }
+  // Touch handlers allow a real inner scroller; claim downward motion only at the top.
+  dialog.addEventListener('touchstart',e=>{if(e.touches.length===1){const t=e.changedTouches[0];begin(t.identifier,t.clientX,t.clientY,e.target)}},{passive:true});
+  dialog.addEventListener('touchmove',e=>{if(e.touches.length!==1){if(grabDrag)end(grabDrag.id,true);return}const t=e.changedTouches[0];move(t.identifier,t.clientX,t.clientY,e)},{passive:false});
+  for(const type of ['touchend','touchcancel'])dialog.addEventListener(type,e=>{for(const t of e.changedTouches)end(t.identifier,type==='touchcancel')},{passive:true});
+  dialog.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&e.button===0)begin(e.pointerId,e.clientX,e.clientY,e.target)});
+  window.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')move(e.pointerId,e.clientX,e.clientY,e)},{passive:false});
+  for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{if(e.pointerType!=='touch')end(e.pointerId,type==='pointercancel')});
+  dialog.addEventListener('close',()=>{if(sheetState)finishSheet(dialog)})
  }
- let search=document.getElementById('site-search');function searchState(){document.querySelector('.sq-l-home')?.classList.toggle('sq-l-searching',!!search?.value.trim());window.SoftqiraLiquid?.refresh()}
- search?.addEventListener('input',searchState);document.getElementById('site-search-clear')?.addEventListener('click',()=>requestAnimationFrame(searchState));document.getElementById('site-search-examples')?.addEventListener('click',()=>requestAnimationFrame(searchState));
+ // Header search progressively opens an accessible, reusable global search panel.
+ const search=document.getElementById('site-search'),toggle=document.getElementById('sq-l-search-toggle'),panel=document.getElementById('sq-l-search-panel');
+ function setSearch(open,{restore=false}={}){
+  if(!panel||!toggle||!search)return;
+  toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close search':'Search Softqira');
+  panel.inert=!open;panel.setAttribute('aria-hidden',String(!open));
+  document.body.classList.toggle('sq-l-search-open',open);
+  if(open){search.focus({preventScroll:true});document.dispatchEvent(new Event('sq-glass-open'))}
+  else{if(search.value){search.value='';search.dispatchEvent(new Event('input',{bubbles:true}))}if(restore)toggle.focus({preventScroll:true})}
+ }
+ toggle?.addEventListener('click',()=>setSearch(toggle.getAttribute('aria-expanded')!=='true',{restore:true}));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toggle?.getAttribute('aria-expanded')==='true'){e.preventDefault();e.stopPropagation();setSearch(false,{restore:true})}},{capture:true});
+ document.addEventListener('pointerdown',e=>{if(toggle?.getAttribute('aria-expanded')==='true'&&!panel.contains(e.target)&&!toggle.contains(e.target))setSearch(false)},{passive:true});
  window.SoftqiraLiquid={openSheet,refresh:()=>{},sync};
 })();
 
-// Render one public decorative scene. No DOM screenshots, personal information, or
-// third-party library. Each card samples an optically displaced portion of this exact scene.
-// This gives Safari and Chromium the same card refraction even without CSS SVG backdrop filters.
-(function(){
- if(!document.body?.classList.contains('sq-liquid')||!document.querySelector('main'))return;const scene=document.createElement('canvas');scene.id='crystal-scene';scene.setAttribute('aria-hidden','true');document.body.prepend(scene);
- const ctx=scene.getContext('2d',{willReadFrequently:true});if(!ctx)return;
- const reduceGlass=matchMedia('(prefers-reduced-transparency: reduce)'),highContrast=matchMedia('(prefers-contrast: more)');
- let source=null,W=0,H=0,scale=1,queued=0,lastRender=0;
- const selectors=()=>{const mobile=matchMedia('(max-width:900px)').matches;return 'main .search,nav.mobile.sq-public-nav,dialog.sq-l-detail[open],.sq-l-spotlight,.site-search-result,.sq-company-about .about-hero,.sq-company-about .about-card,.privacy-document,.privacy-contents,main .grid:not([aria-label="Explore Softqira"])>.card,'+(mobile?'.sq-l-category-shell .iconbox,.sq-l-featured-grid':'.sq-l-category-shell .card,.sq-l-product,.sq-l-account-card');};
- const map=new WeakMap(),clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
- function ribbon(x,y,width,height,colors,turn=1){
-   let g=ctx.createLinearGradient(x,y,x+width,y+height);for(let [t,c] of colors)g.addColorStop(t,c);
-   ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y);
-   ctx.bezierCurveTo(x+width*.32,y-height*.16*turn,x+width*.63,y+height*.62*turn,x+width,y+height*.23*turn);
-   ctx.lineTo(x+width,y+height*.75*turn);
-   ctx.bezierCurveTo(x+width*.64,y+height*1.10*turn,x+width*.33,y+height*.1*turn,x,y+height*.57*turn);
-   ctx.closePath();ctx.fill();
- }
- function buildScene(){
-   // Mobile uses one scene pixel per CSS px, desktop at most 1.0. Bound the working buffer.
-   scale=Math.min(innerWidth<800?.88:.80,1440/innerWidth,1100/innerHeight);W=Math.max(1,Math.round(innerWidth*scale));H=Math.max(1,Math.round(innerHeight*scale));
-   scene.width=W;scene.height=H;
-   ctx.setTransform(1,0,0,1,0,0);const base=ctx.createLinearGradient(0,0,W,H);base.addColorStop(0,'#eaf4fe');base.addColorStop(.46,'#e2eef8');base.addColorStop(1,'#eaf0fa');ctx.fillStyle=base;ctx.fillRect(0,0,W,H);
-   // Folds are analogous to a restrained wallpaper, rather than unrelated motion or glows.
-   ribbon(-.20*W,.045*H,1.47*W,.15*H,[[0,'#dceaf9'],[.5,'#aacde6'],[1,'#d7def3']]);
-   ribbon(-.24*W,.23*H,1.50*W,.46*H,[[0,'#aad0eb'],[.44,'#c3e0f2'],[1,'#b2d4e9']]);
-   ribbon(-.29*W,.57*H,1.65*W,.43*H,[[0,'#cde5dd'],[.42,'#b9d9e4'],[1,'#c3c8e9']]);
-   ribbon(-.28*W,.16*H,1.56*W,.39*H,[[0,'#f7fbff'],[.52,'#d8e8f6'],[1,'#e5dcf4']]);
-   // Fine lines crossing the material make the optical bend readable.
-   ctx.lineWidth=Math.max(.85,scale*1.1);ctx.strokeStyle='#6c9bbe4a';
-   for(let i=0;i<4;i++){
-    const y=H*(.37+i*.037);ctx.beginPath();ctx.moveTo(-.2*W,y);
-    ctx.bezierCurveTo(.18*W,y-.23*H,.74*W,y+.26*H,1.16*W,y-.04*H);ctx.stroke();
-   }
-   ctx.strokeStyle='#ffffffbb';ctx.lineWidth=Math.max(1.1,scale*1.3);
-   for(let i=0;i<3;i++){
-    const y=H*(.38+i*.047);ctx.beginPath();ctx.moveTo(-.17*W,y);
-    ctx.bezierCurveTo(.18*W,y-.23*H,.74*W,y+.26*H,1.16*W,y-.04*H);ctx.stroke();
-   }
-   source=ctx.getImageData(0,0,W,H).data;
- }
- function mount(el){
-   let o=map.get(el);if(o)return o;
-   const canvas=document.createElement('canvas');canvas.className='refract-pixels';canvas.setAttribute('aria-hidden','true');el.classList.add('refract-card');el.prepend(canvas);
-   const c=canvas.getContext('2d');o={canvas,c,w:0,h:0,offset:null,pixels:null,last:null};map.set(el,o);return o;
- }
- function buildMap(o,w,h,r){
-   o.canvas.width=w;o.canvas.height=h;o.w=w;o.h=h;o.r=r;o.pixels=o.c.createImageData(w,h);
-   let offset=new Float32Array(w*h*3),cx=w/2,cy=h/2,rad=Math.min(r*scale,cx,cy);
-   const band=Math.max(10,Math.min(32*scale,rad*.98));
-   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-     const px=x+.5-cx,py=y+.5-cy,qx=Math.abs(px)-(cx-rad),qy=Math.abs(py)-(cy-rad);
-     const ax=Math.max(qx,0),ay=Math.max(qy,0),len=Math.hypot(ax,ay);
-     const depth=-(len+Math.min(Math.max(qx,qy),0)-rad);
-     let nx=0,ny=0;if(len>.001){nx=Math.sign(px)*ax/len;ny=Math.sign(py)*ay/len}else if(qx>qy)nx=Math.sign(px);else ny=Math.sign(py);
-     // Rounded lens lip: stronger signed displacement on the raised edge, easing into a clear center.
-     let t=clamp(depth/band,0,1);let lip=(1-t)*(1-t)*(.72+.28*Math.cos(t*Math.PI*2));
-     let bend=band*1.18*lip;
-     // A very subtle center magnification preserves spatial consistency.
-     let j=(y*w+x)*3;offset[j]=-nx*bend-px*.018;offset[j+1]=-ny*bend-py*.018;offset[j+2]=lip;
-   }
-   o.offset=offset;o.last=null;
- }
- function renderCard(el){
-   const r=el.getBoundingClientRect();if(r.width*r.height>900000||r.width<5||r.height<5||r.bottom<-40||r.top>innerHeight+40||r.right<0||r.left>innerWidth)return;
-   const o=mount(el);if(!o.c)return;
-   const w=Math.max(1,Math.round(r.width*scale)),h=Math.max(1,Math.round(r.height*scale));
-   const radius=parseFloat(getComputedStyle(el).borderTopLeftRadius)||20;
-   if(w!==o.w||h!==o.h||radius!==o.r)buildMap(o,w,h,radius);
-   const rx=Math.round(r.left*scale),ry=Math.round(r.top*scale);
-   if(o.last&&o.last[0]===rx&&o.last[1]===ry)return;
-   const data=o.pixels.data,offs=o.offset;
-   const chrome=el.matches('.search,nav.mobile,dialog');const kind=chrome?'chrome':el.classList.contains('sq-l-spotlight')?'feature':el.classList.contains('iconbox')?'icon':'card';
-   // The card's content is never refracted, only the underlying scene.
-   const tint=kind==='chrome'?.12:kind==='feature'?.13:kind==='icon'?.10:.24;
-   const shade=kind==='feature'?[236,248,255]:el.classList.contains('apps')?[239,227,255]:el.classList.contains('games')?[220,253,233]:[249,252,255];
-   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-     let j=(y*w+x),j3=j*3,j4=j*4;
-     const sx=clamp(rx+x+offs[j3],0,W-1.001),sy=clamp(ry+y+offs[j3+1],0,H-1.001);
-     const ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy,k=(iy*W+ix)*4,k1=k+4,k2=k+W*4,k3=k2+4;const a=(1-fx)*(1-fy),b=fx*(1-fy),c=(1-fx)*fy,d=fx*fy,lip=offs[j3+2];
-     // Light grazes the convex lip; preserve strong readable contrast on the flat interior.
-     const glint=lip*(x/w<.5||y/h<.35?13:-9);
-     data[j4]=clamp((source[k]*a+source[k1]*b+source[k2]*c+source[k3]*d)*(1-tint)+shade[0]*tint+glint,0,255);
-     data[j4+1]=clamp((source[k+1]*a+source[k1+1]*b+source[k2+1]*c+source[k3+1]*d)*(1-tint)+shade[1]*tint+glint,0,255);
-     data[j4+2]=clamp((source[k+2]*a+source[k1+2]*b+source[k2+2]*c+source[k3+2]*d)*(1-tint)+shade[2]*tint+glint,0,255);data[j4+3]=255;
-   }
-   o.c.putImageData(o.pixels,0,0);o.last=[rx,ry];
- }
- function refresh(force=false){
-   if(reduceGlass.matches||highContrast.matches)return;
-   if(!source||force){buildScene();document.querySelectorAll('.refract-card').forEach(el=>{const o=map.get(el);if(o)o.last=null})}
-   const selector=selectors();document.querySelectorAll(".refract-card").forEach(el=>{if(!el.matches(selector)){map.get(el)?.canvas.remove();map.delete(el);el.classList.remove("refract-card")}});document.querySelectorAll(selector).forEach(renderCard);lastRender=performance.now();
- }
- function schedule(){if(queued)return;queued=requestAnimationFrame(()=>{queued=0;if(performance.now()-lastRender<32){setTimeout(schedule,35);return}refresh()})}
- window.addEventListener('resize',()=>refresh(true),{passive:true});window.addEventListener('scroll',schedule,{passive:true});
- let animateUntil=0;
- function trackChrome(){animateUntil=performance.now()+650;if(!queued)schedule();}
- const sheet=document.getElementById('sq-liquid-detail');
- if(sheet)new MutationObserver(()=>{if(sheet.open)trackChrome()}).observe(sheet,{attributes:true,attributeFilter:['open']});
- document.addEventListener('click',()=>{trackChrome();setTimeout(schedule,200);setTimeout(schedule,520)},{passive:true});
- document.querySelector('.sq-l-grab')?.addEventListener('pointermove',trackChrome,{passive:true});
- const oldRefresh=refresh;function tickChrome(){if(performance.now()<animateUntil){schedule();setTimeout(tickChrome,38)}};
- document.addEventListener('click',tickChrome,{passive:true});document.querySelector('.sq-l-grab')?.addEventListener('pointerup',tickChrome,{passive:true});
- 
- 
- document.querySelectorAll('main input[type=search]').forEach(el=>el.addEventListener('input',schedule,{passive:true}));
- reduceGlass.addEventListener?.('change',()=>refresh(true));highContrast.addEventListener?.('change',()=>refresh(true));
- // Avoid an initial late layout update: the lens canvases are positioned absolutely.
- requestAnimationFrame(()=>refresh(true));
- window.SoftqiraLiquid.refresh=schedule;new MutationObserver(records=>{if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&!n.classList.contains('refract-pixels'))))schedule()}).observe(document.querySelector('main'),{childList:true,subtree:true});window.softqiraOptics={refresh:()=>refresh(true),getStats:()=>({size:[W,H],visible:document.querySelectorAll('.refract-card').length,maxEdgeShift:Math.max(0,...Array.from(document.querySelectorAll('.refract-card')).map(el=>{let o=map.get(el);if(!o?.offset)return 0;let m=0;for(let i=0;i<o.offset.length;i+=3)m=Math.max(m,Math.hypot(o.offset[i],o.offset[i+1]));return Math.round(m)}))})};
-})();
-
+// CSS fixed wallpaper and compositor-native blur keep the surface alive as content
+// scrolls. No canvas sampling or pixel copying is performed in a scroll handler.
+// Safari receives a lightweight translucent fallback, with optical edge highlights.
 // Native backdrop displacement where the engine actually implements reference filters.
 // Safari/Gecko retain the optical scene canvas and true CSS blur. No copying arbitrary
 // page or user information into images. Controls and all text stay above the lens.
@@ -229,6 +158,7 @@
  }
  let resizeWait=0;window.addEventListener('resize',()=>{clearTimeout(resizeWait);resizeWait=setTimeout(update,100)});
  const dlg=document.getElementById('sq-liquid-detail');if(dlg)new MutationObserver(()=>{if(dlg.open){update();setTimeout(update,150)}}).observe(dlg,{attributes:true,attributeFilter:['open']});
+ document.addEventListener('sq-glass-open',()=>{update();setTimeout(update,230)});
  requestAnimationFrame(()=>{update();setTimeout(update,180)});
  window.softqiraNativeOptics={supported:browserNative,filters:()=>count};
 })();
