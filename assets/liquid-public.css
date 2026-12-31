@@ -566,3 +566,16 @@ body.sq-liquid{
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
  .sq-liquid nav.mobile.sq-public-nav,.sq-liquid #sq-l-search-panel{background:#f3f8fc!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
+/* Safari/WebKit can composite translucent chrome without visibly blurring the
+   text behind it. Preserve clear glass edges, but avoid ghost text over the
+   brand and dock labels when scrolling through a dense document. */
+@media(max-width:900px){
+ .sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header{
+  background:linear-gradient(145deg,#f5fcffe8,#e0eef8ce 54%,#e6f2fbe0)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%);
+ }
+ .sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav{
+  background:linear-gradient(145deg,#f3fbffdf,#dcecf5c5 54%,#eef7fce1)!important;
+ }
+ .sq-liquid #sq-l-search-panel{background:linear-gradient(145deg,#f3fbfff8,#e0eff9f0)!important}
+}
