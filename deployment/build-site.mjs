@@ -1,3 +1,4 @@
+import {applyDiscovery} from './product-discovery.mjs';
 import {makeAppReturnRegistry,applyMainReturnBanner,applyAppReturnLinks} from './app-return.mjs';
 import {writeReelPreviewManifest} from './reel-previews.mjs';
 import {writePublicCatalogWorker} from "./public-catalog-worker.mjs";
@@ -104,6 +105,8 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug),
  if(slug==='main'){await applyPublicHeaders(out);await applyContactPage(out);await applyLiquidPublicDesign(out);await applyMainReturnBanner(out,returnRegistry);await applyLoaderPreview(root,out);}
  if(['main','tools','admin','hisab'].includes(slug)){await copyFile(path.join(root,'shared','auth','central-session-client.js'),path.join(out,'central-session.js'));await applyCentralClient(out,slug)}
  const registry=await fs.readFile(path.join(root,'deployment/app-registry.json'),'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return {};throw e});if(usesSharedBrand(slug,registry)){await copyFile(new URL('../assets/softqira-favicon.png',import.meta.url),path.join(out,'assets','softqira-favicon.png'));await copyFile(new URL('../assets/softqira-icon-apple-180.png',import.meta.url),path.join(out,'assets','softqira-icon-apple-180.png'));await applySharedIcons(out);}
+ if(slug==='main')await applyDiscovery(out,[['tools/index.html','tools'],['tools/qr/index.html','qrcode'],['tools/pdf-lock.html','pdf-lock'],['tools/pdf-unlock.html','pdf-unlock'],['tools/reel/index.html','reel']]);
+ else if(!['admin','qrcode','tools'].includes(slug))await applyDiscovery(out,[[ 'index.html',slug],...(slug==='hisab'?[['profile.html',slug]]:[])]);
  if(slug!=='main'&&slug!=='qrcode')await applyAppReturnLinks(out,slug);
  return out;}
 if(process.argv[1]&&path.resolve(process.argv[1])===new URL(import.meta.url).pathname){await buildSite(process.cwd(),process.argv[2]||'main');}

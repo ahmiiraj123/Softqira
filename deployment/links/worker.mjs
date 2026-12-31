@@ -1,3 +1,4 @@
+import {injectDiscovery,discoveryClient,discoveryCSS,discoveryEndpoint} from './product-discovery.mjs';
 import {ogMetadata,ogVersion,ogURL,renderOG} from "./og-card.mjs";
 import {normalizeDesign,designCSS,designAttributes,designClass} from "./customization.mjs";
 import {customizationClient} from "./customization-client.mjs";
@@ -250,6 +251,7 @@ var worker_default = { async fetch(req, env) {
     if (path === "/health") return Response.json({ ok: true });
     if (!await projectAccess()) return html("<!doctype html><title>Softqira Links temporarily unavailable</title><p>Softqira Links is temporarily unavailable. Please try again shortly.</p>", 503);
     if(path==="/community.js"||path==="/customization.js")return new Response(method==="HEAD"?"":path==="/community.js"?communityClient:customizationClient,{headers:{...headers,"Content-Type":"application/javascript; charset=utf-8"}});
+    if(path==="/sq-discovery.js"||path==="/sq-discovery.css")return new Response(method==="HEAD"?"":path.endsWith(".js")?discoveryClient:discoveryCSS,{headers:{...headers,"Content-Type":path.endsWith(".js")?"application/javascript; charset=utf-8":"text/css; charset=utf-8"}});
     if(path==="/public.js")return new Response(method==="HEAD"?"":publicClient,{headers:{...headers,"Content-Type":"application/javascript; charset=utf-8"}});
     if(path==="/privacy")return html(method==="HEAD"?"":linksReturnHTML(privacyHTML(),"/privacy"));
     if(path.startsWith("/og/")){
@@ -273,7 +275,7 @@ var worker_default = { async fetch(req, env) {
     if (path === "/editor" || path === "/dashboard" || path === "/dashboard/") return Response.redirect(HOST + "/dashboard/links", 302);
     const page=/^\/dashboard\/(links|appearance|analytics|inbox|settings)\/?$/.exec(path)?.[1];
     if (path === "/" || page) {
-      return new Response(method === "HEAD" ? "" : linksReturnHTML(path === "/" ? homeHTML : dashboardPage(page),path), { headers: { ...headers, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob: 'self' https://accounts.softqira.com; connect-src 'self' https://accounts.softqira.com; base-uri 'none'; frame-ancestors 'none'; form-action 'none'", ...page ? { "X-Robots-Tag": "noindex,nofollow" } : {} } });
+      return new Response(method === "HEAD" ? "" : linksReturnHTML(path === "/"||page==="settings"?injectDiscovery(path === "/" ? homeHTML : dashboardPage(page),"links"):dashboardPage(page),path), { headers: { ...headers, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob: 'self' https://accounts.softqira.com; connect-src 'self' https://accounts.softqira.com" + (path==="/"||page==="settings"?" "+discoveryEndpoint:"") + "; base-uri 'none'; frame-ancestors 'none'; form-action 'none'", ...page ? { "X-Robots-Tag": "noindex,nofollow" } : {} } });
     }
     if (path === "/style.css" || path === "/app.js") return new Response(path === "/style.css" ? css + extraCSS + communityCSS + stickyPreviewCSS : "const ICONS="+JSON.stringify({...paths,...icons})+";\n"+client, { headers: { ...headers, "Content-Type": path === "/style.css" ? "text/css; charset=utf-8" : "application/javascript; charset=utf-8" } });
     if (path === "/sitemap.xml") return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + HOST + "/</loc></url></urlset>", { headers: { "content-type": "application/xml" } });

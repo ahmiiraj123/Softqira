@@ -23,11 +23,11 @@ const qrGate=makeGate("qrcode",async(endpoint,options)=>{
 const publicCatalog=makePublicCatalog();
 export default {async fetch(request,env,ctx){
  const pathname=new URL(request.url).pathname;
- if(pathname==="/api/public-catalog")return publicCatalog(request,env);
+ if(pathname==="/api/public-catalog"||pathname==="/api/discover-products")return publicCatalog(request,env);
 `+(hasQr?' if(pathname==="/tools/qr"||pathname.startsWith("/tools/qr/"))return qrGate.fetch(request,env,ctx);\n':'')+`
  return env.ASSETS.fetch(request);
 }};
 `;
  await fs.writeFile(path.join(out,'_worker.js'),worker);
- await fs.writeFile(path.join(out,'_routes.json'),JSON.stringify({version:1,include:['/api/public-catalog',...(hasQr?['/tools/qr','/tools/qr/*']:[])],exclude:[]}));
+ await fs.writeFile(path.join(out,'_routes.json'),JSON.stringify({version:1,include:['/api/public-catalog','/api/discover-products',...(hasQr?['/tools/qr','/tools/qr/*']:[])],exclude:[]}));
 }

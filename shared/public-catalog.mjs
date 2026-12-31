@@ -2,6 +2,7 @@
 // private rows, upstream route changes or database connections are introduced.
 const PUBLIC_CATALOG_ORIGIN='https://br-sweet-art-bhqxcw1e-platform.compute.c-10.eu-central-1.aws.neon.tech';
 const PUBLIC_CATALOG_PATH='/api/public-catalog';
+const DISCOVERY_PATH='/api/discover-products';
 const catalogValidId=v=>typeof v==='string'&&/^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$/.test(v);
 const catalogRows=v=>Array.isArray(v)?v:[];
 const catalogText=(v,n=500)=>typeof v==='string'?v.slice(0,n):'';
@@ -114,6 +115,17 @@ export function cataloguePage({catalog,apps,hosted,categories},options={}){
  if(view==='tools'||view==='apps'){result.categories=filters;if(view==='tools'&&page===1)result.ads=catalogAds(catalog);}
  return result;
 }
+// Explicit public-only recommendation projection. No private fields, previews,
+ // locked or hidden listings, password-protected tools, or user data.
+export function discoverProducts({catalog,apps,hosted},exclude){
+ const a=catalogApps(catalog,apps).filter(x=>x.status==='open'&&!['bloodlink','by-tahira-booking'].includes(x.slug))
+  .map(x=>({id:x.slug,name:x.name,category:x.category,href:x.href}));
+ const t=catalogTools(catalog,hosted).filter(x=>x.status==='open'&&!x.passwordProtected&&['qrcode','reel'].includes(x.id))
+  .map(x=>({id:x.id,name:x.name,category:x.category,href:catalogToolPath(x)}));
+ const rank=['links','qrcode','reel','hisab','kamyti','barberz','restaurants','gym','isp','bitepilot','callroom','schools'];
+ return [...a,...t].filter(x=>x.id!==exclude&&x.href).sort((x,y)=>(rank.indexOf(x.id)<0?999:rank.indexOf(x.id))-(rank.indexOf(y.id)<0?999:rank.indexOf(y.id))).slice(0,3);
+}
+const discoveryReply=(body,status=200)=>Response.json(body,{status,headers:{'access-control-allow-origin':'*','cache-control':'no-store','x-content-type-options':'nosniff','x-robots-tag':'noindex, nofollow'}});
 const catalogReply=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','x-robots-tag':'noindex, nofollow'}});
 async function catalogRequestBody(request){
  const limit=56000;
@@ -150,6 +162,15 @@ export function makePublicCatalog(fetchPublic=fetch){
  }
  return async(request,env)=>{
   const url=new URL(request.url);
+  if(url.pathname===DISCOVERY_PATH){
+   if(request.method!=='GET')return discoveryReply({error:'Method not allowed'},405);
+   const exclude=url.searchParams.get('exclude')||'';
+   if(exclude&&!catalogValidId(exclude))return discoveryReply({error:'Invalid product'},400);
+   try{
+    const [catalog,apps,hosted]=await Promise.all([liveCatalog(),directory('/app-directory.json'),directory('/hosted-tool-directory.json')]);
+    return discoveryReply({items:discoverProducts({catalog,apps,hosted},exclude)});
+   }catch{return discoveryReply({items:[]},503)}
+  }
   if(url.pathname!==PUBLIC_CATALOG_PATH)return catalogReply({error:'Not found'},404);
   if(request.method!=='POST')return catalogReply({error:'Method not allowed'},405);
   const origin=request.headers.get('origin');
