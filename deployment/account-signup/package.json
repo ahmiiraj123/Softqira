@@ -1,0 +1,1 @@
+{"name":"softqira-account-signup","private":true,"type":"module","dependencies":{"@neon/auth":"0.10.0","pg":"^8.16.3","jose":"^6.3.1"},"devDependencies":{"esbuild":"0.28.2"}}

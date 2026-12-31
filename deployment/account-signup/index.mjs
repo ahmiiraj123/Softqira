@@ -1,0 +1,11 @@
+import {Pool} from 'pg';
+import {createRemoteJWKSet,jwtVerify} from 'jose';
+import html from './signup.html';
+import js from './app.txt';
+import {createRegistration} from './registration.mjs';
+const HOST='https://signup.softqira.com',origin='https://ep-spring-star-bhp21vck.neonauth.c-10.eu-central-1.aws.neon.tech',issuer=origin+'/neondb/auth';
+const db=new Pool({connectionString:process.env.DATABASE_URL,max:3,connectionTimeoutMillis:10000,statement_timeout:12000});
+const key=createRemoteJWKSet(new URL(issuer+'/jwks'));
+const api=createRegistration({db,gatewayKey:process.env.SIGNUP_WA_API_KEY,verifyJWT:async t=>(await jwtVerify(t,key,{issuer:origin,algorithms:['EdDSA'],requiredClaims:['sub','iat','exp']})).payload});
+const h={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' "+origin+"; frame-src "+origin+"; img-src 'self' data: https://accounts.softqira.com; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",'X-Robots-Tag':'noindex,nofollow'};
+let statusCache={at:0,ready:false};async function gatewayHealth(){if(Date.now()-statusCache.at<60000)return statusCache.ready;let ready=false;try{const r=await fetch('https://openwa-otp-672l.onrender.com/api/customer-v1/app',{headers:{'x-api-key':process.env.SIGNUP_WA_API_KEY||''},redirect:'error',signal:AbortSignal.timeout(10000)});ready=r.ok}catch{}statusCache={at:Date.now(),ready};return ready}export default {async fetch(req){let u=new URL(req.url);if(req.method==='GET'&&u.pathname==='/health')return Response.json({configured:!!process.env.SIGNUP_WA_API_KEY,gatewayReady:await gatewayHealth()},{headers:{'cache-control':'no-store'}});if(u.origin!==HOST)return new Response('Use signup.softqira.com.',{status:403,headers:h});if(u.pathname.startsWith('/api/'))return api(req);if(req.method!=='GET')return new Response('Method not allowed',{status:405,headers:h});if(u.pathname==='/')return new Response(html,{headers:{...h,'content-type':'text/html; charset=utf-8'}});if(u.pathname==='/app.js')return new Response(js,{headers:{...h,'content-type':'application/javascript; charset=utf-8'}});return new Response('Not found',{status:404,headers:h})}};
