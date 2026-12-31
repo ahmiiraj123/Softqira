@@ -13,7 +13,30 @@ function payload(){return {bio:profile.bio,theme:profile.theme,radius:profile.ra
 function mark(){revision++;dirty=true;failed=false;$('save-status').textContent='Saving…';preview();clearTimeout(saveTimer);saveTimer=setTimeout(()=>void flush().catch(()=>{}),160)}
 async function flush(){clearTimeout(saveTimer);if(savePromise)await savePromise;if(stored===revision)return;savePromise=(async()=>{while(stored!==revision){const v=revision;try{await api('draft',payload());stored=v;failed=false;$('save-status').textContent='Saved privately · publish when ready'}catch(e){failed=true;$('save-status').textContent='Not saved · retry';notice(e.message);throw e}}})();try{await savePromise}finally{savePromise=null}}
 const themes=['linear-gradient(155deg,#385b8e,#14223a)','linear-gradient(145deg,#d6e6fc,#f0e9ee 60%,#b0c7df)','linear-gradient(145deg,#457d6d,#122a2c)','linear-gradient(145deg,#b96d6f,#37223d)','linear-gradient(145deg,#464b55,#121318)','linear-gradient(145deg,#544a90,#9673b0,#35335b)'];
-function preview(){const el=$('preview');$('preview-name').textContent=account.name;photo($('preview-avatar'),true);el.style.background=themes[profile.theme];el.style.color=profile.theme===1?'#24334b':'white';$('preview-bio').textContent=profile.bio;$('preview-links').replaceChildren();for(const l of profile.links.filter(x=>x.active)){const div=document.createElement('div');div.className='preview-link';div.style.borderRadius=profile.radius+'px';div.style.background='rgba(255,255,255,'+(profile.opacity/170)+')';const i=document.createElement('span');linkImage(l,i);const title=document.createElement('span');title.textContent=l.title;div.append(i,title);$('preview-links').append(div)}window.SQDesign?.apply(el,profile)}
+let previewObserver;
+function fitPreview(el){
+ const box=el.parentElement;
+ if(!box?.classList.contains('preview-fit')||!['appearance','links','settings'].includes(document.body.dataset.section))return;
+ const limit=parseFloat(getComputedStyle(box).maxHeight),height=el.offsetHeight;
+ if(!Number.isFinite(limit)||!height||!box.clientWidth)return;
+ const scale=Math.min(1,Math.max(1,limit)/height);
+ el.style.transform=scale===1?'':'scale('+scale+')';
+ box.style.height=Math.ceil(height*scale)+'px';
+ box.dataset.previewScale=String(scale);
+ $('expand-preview').hidden=scale>=.6;
+}
+function setupPreviewFit(el){
+ if(previewObserver)return;
+ const box=el.parentElement;
+ const dialog=$('full-preview-dialog'),content=$('full-preview-content'),expand=$('expand-preview');
+ if(!box?.classList.contains('preview-fit')||!dialog||!expand||!['appearance','links','settings'].includes(document.body.dataset.section))return;
+ previewObserver=new ResizeObserver(()=>fitPreview(el));previewObserver.observe(el);
+ window.addEventListener('resize',()=>fitPreview(el));
+ expand.onclick=()=>{el.style.transform='';content.append(el);dialog.showModal()};
+ $('close-full-preview').onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>{box.append(el);fitPreview(el);expand.focus()});
+}
+function preview(){const el=$('preview');$('preview-name').textContent=account.name;photo($('preview-avatar'),true);el.style.background=themes[profile.theme];el.style.color=profile.theme===1?'#24334b':'white';$('preview-bio').textContent=profile.bio;$('preview-links').replaceChildren();for(const l of profile.links.filter(x=>x.active)){const div=document.createElement('div');div.className='preview-link';div.style.borderRadius=profile.radius+'px';div.style.background='rgba(255,255,255,'+(profile.opacity/170)+')';const i=document.createElement('span');linkImage(l,i);const title=document.createElement('span');title.textContent=l.title;div.append(i,title);$('preview-links').append(div)}window.SQDesign?.apply(el,profile);setupPreviewFit(el);fitPreview(el)}
 function button(label,cb){const b=document.createElement('button');b.className='button secondary compact';b.textContent=label;b.onclick=cb;return b}
 function renderLinks(){const root=$('links');root.replaceChildren();if(!profile.links.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No links yet. Add your first link.';root.append(empty)}profile.links.forEach((l,i)=>{const row=document.createElement('div');row.className='link-entry';const top=document.createElement('div');top.className='entry-top';const im=document.createElement('span');im.className='link-glyph';linkImage(l,im);const details=document.createElement('div');const title=document.createElement('strong');title.textContent=l.title;const url=document.createElement('small');url.textContent=l.url;details.append(title,url);top.append(im,details,button('Edit',()=>openLink(i)));const actions=document.createElement('div');actions.className='entry-actions';const label=document.createElement('label'),checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=l.active;checkbox.onchange=()=>{l.active=checkbox.checked;mark()};label.append(checkbox,'Visible');actions.append(label);if(i)actions.append(button('↑',()=>{[profile.links[i-1],profile.links[i]]=[profile.links[i],profile.links[i-1]];renderLinks();mark()}));if(i<profile.links.length-1)actions.append(button('↓',()=>{[profile.links[i+1],profile.links[i]]=[profile.links[i],profile.links[i+1]];renderLinks();mark()}));actions.append(button('Remove',()=>{profile.links.splice(i,1);renderLinks();mark()}));row.append(top,actions);root.append(row)});preview()}
 function getType(l){if(types[l.type])return l.type;if(l.url.startsWith('mailto:'))return 'email';if(l.url.startsWith('tel:'))return 'phone';if(l.url.startsWith('sms:'))return 'sms';if(/^https:\/\/wa\.me\//.test(l.url))return 'whatsapp';return 'url'}
