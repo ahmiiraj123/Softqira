@@ -59,3 +59,34 @@ test('game and directory crystal rims are present in render-blocking CSS, includ
   assert.match(css,/\.sq-game-dropdown-menu\{[^}]*background:var\(--sq-lens-panel/);
  }finally{await fs.rm(dest,{recursive:true,force:true})}
 });
+
+test('Softqira Run blocks phone browsers before gameplay and offers an accessible Games link',async()=>{
+ const dest=await fs.mkdtemp(path.join(os.tmpdir(),'sq-run-device-'));
+ try {
+  await buildGames(root,dest);
+  const game=await fs.readFile(path.join(dest,'city-driver/index.html'),'utf8');
+  const guard=await fs.readFile(path.join(dest,'assets/run-pc-only.js'),'utf8');
+  const lock=await fs.readFile(path.join(dest,'city-driver/pc-only/index.html'),'utf8');
+  assert.ok(game.indexOf('/assets/run-pc-only.js?v=1')>0);
+  assert.ok(game.indexOf('/assets/run-pc-only.js?v=1')<game.indexOf('<body'));
+  assert.match(lock,/This game is currently available on PC only\./);
+  assert.match(lock,/<a[^>]+href="\/".*?>Back to Games<\/a>/);
+  assert.doesNotMatch(lock,/<audio|id="drive"|<canvas|requestAnimationFrame/);
+  const vm=await import('node:vm');
+  const run=(nav,width,height,coarse)=>{const urls=[],markers=[];vm.runInNewContext(guard,{navigator:nav,screen:{width,height},matchMedia:()=>({matches:coarse}),location:{replace:x=>urls.push(x)},document:{documentElement:{classList:{add:x=>markers.push(x)}}}});return {urls,markers}};
+  for(const [nav,w,h,coarse] of [
+   [{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',maxTouchPoints:5},390,844,true],
+   [{userAgent:'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Mobile Safari/537.36',maxTouchPoints:5},844,390,true],
+   [{userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15',platform:'MacIntel',maxTouchPoints:5},1024,1366,true],
+   [{userAgent:'Mozilla/5.0 (Linux; Android 14)',userAgentData:{mobile:false},maxTouchPoints:5},800,1280,true],
+   [{userAgent:'Mozilla/5.0 (X11; Linux x86_64)',userAgentData:{mobile:true},maxTouchPoints:5},390,844,true],
+   [{userAgent:'Mozilla/5.0 (X11; Linux x86_64)',maxTouchPoints:5},844,390,true]
+  ])assert.deepEqual(run(nav,w,h,coarse).urls,['/city-driver/pc-only/']);
+  for(const [nav,w,h,coarse] of [
+   [{userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',maxTouchPoints:0},1440,900,false],
+   [{userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',maxTouchPoints:10},1920,1080,false],
+   [{userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',maxTouchPoints:0},400,800,false]
+  ])assert.deepEqual(run(nav,w,h,coarse).urls,[]);
+  assert.doesNotMatch(await fs.readFile(path.join(dest,'index.html'),'utf8'),/run-pc-only.js/);
+ } finally {await fs.rm(dest,{recursive:true,force:true})}
+});
