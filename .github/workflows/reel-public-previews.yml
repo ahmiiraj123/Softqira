@@ -7,6 +7,7 @@ on:
       - 'tools/reel/templates/**'
       - 'tools/reel/lib/**'
       - 'tools/reel/media/**'
+      - '.github/workflows/reel-public-previews.yml'
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -24,7 +25,6 @@ jobs:
       produced: ${{ steps.capture.outputs.produced }}
     env:
       BEFORE: ${{ github.event.before }}
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/reel-preview-browsers
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -47,6 +47,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/reel-preview-browsers"
+          printf 'PLAYWRIGHT_BROWSERS_PATH=%s\n' "$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
           python3 -m venv "$RUNNER_TEMP/reel-preview-venv"
           "$RUNNER_TEMP/reel-preview-venv/bin/python" -m pip install 'playwright==1.62.0'
           "$RUNNER_TEMP/reel-preview-venv/bin/python" -m playwright install --with-deps webkit
