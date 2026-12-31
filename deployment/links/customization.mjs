@@ -25,6 +25,28 @@ export const structurePresets={
  banner:{avatarShape:'circle',avatarSize:95,avatarAlign:'center',identityAlign:'center',bioAlign:'center',socialAlign:'center',linkAlign:'center',nameSize:32,columns:1,cardRadius:17,cardHeight:66,gap:13,cardOpacity:45,glassBlur:7,edgeBrightness:45,refraction:0},
  creator:{avatarShape:'rounded',avatarSize:78,avatarAlign:'right',identityAlign:'left',bioAlign:'left',socialAlign:'left',linkAlign:'left',font:'rounded',nameSize:31,columns:2,cardHeight:88,cardRadius:18,cardOpacity:43,glassBlur:5,edgeBrightness:44,refraction:0}
 };
+// Coordinated palettes keep the text readable over both the background and tinted cards.
+export const themePalettes=[
+ {name:'Midnight',colors:['#283c64','#111927'],text:'#ffffff',card:'#6382b0'},
+ {name:'Pearl',colors:['#e8effb','#cfdeef'],text:'#20354f',card:'#ffffff'},
+ {name:'Forest',colors:['#285c4b','#102f2d'],text:'#ffffff',card:'#51876e'},
+ {name:'Rose',colors:['#76394e','#3d253d'],text:'#ffffff',card:'#bf7d91'},
+ {name:'Sand',colors:['#f4e8d2','#e1c4aa'],text:'#493528',card:'#fffaf3'},
+ {name:'Amethyst',colors:['#514474','#251e43'],text:'#ffffff',card:'#927bb4'},
+ {name:'Ocean',colors:['#204d68','#143547'],text:'#ffffff',card:'#5d9bb5'},
+ {name:'Sage',colors:['#e7efdf','#c4d6c3'],text:'#2b4436',card:'#f4fbef'},
+ {name:'Graphite',colors:['#343b45','#171a21'],text:'#ffffff',card:'#78818d'}
+];
+export function applyThemePalette(d,p){return normalizeDesign({...d,backgroundMode:'gradient',color1:p.colors[0],color2:p.colors[1],textColor:p.text,nameColor:p.text,bioColor:p.text,linksColor:p.text,cardColor:p.card})}
+export function smartTheme(current,random=Math.random){
+ const d=normalizeDesign(current)||defaults();
+ const pick=a=>a[Math.min(a.length-1,Math.max(0,Math.floor(random()*a.length)))];
+ const p=pick(themePalettes.filter(x=>x.colors[0]!==d.color1||x.colors[1]!==d.color2));
+ const structure=pick(STRUCTURES.filter(x=>x!==d.structure));
+ const pattern=pick(['none','dots','grid','waves','diagonal','grain']);
+ const light=p.text!=='#ffffff';
+ return applyThemePalette({...defaults(),...structurePresets[structure],structure,font:pick(['system','rounded','modern','editorial']),angle:pick([135,180,90,225]),pattern,patternStrength:pattern==='none'?0:light?10:14,cardOpacity:light?55:30,edgeBrightness:light?35:48,refraction:0,image:d.image,imageBlur:d.imageBlur},p);
+}
 export function designCSS(input,{preview=false}={}){
 const d=normalizeDesign(input);if(!d)return '';
 const R=preview?'#preview.sq-custom-layout':'body.sq-custom-layout',M=preview?R:R+' > main',I=M+' > .sq-profile-identity';
@@ -96,4 +118,4 @@ const escAttr=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 export function designAttributes(input){const d=normalizeDesign(input);return d?'data-custom-design="'+escAttr(JSON.stringify(d))+'"':''}
 export function designClass(input){return normalizeDesign(input)?'sq-custom-layout':''}
 export function designDefaults(options={}){return defaults(options)}
-export const sharedDesignSource=[`const PALETTES=${JSON.stringify(PALETTES)},FONTS=${JSON.stringify(FONTS)},ALIGN=${JSON.stringify(ALIGN)},BG=${JSON.stringify(BG)},PATTERNS=${JSON.stringify(PATTERNS)},STRUCTURES=${JSON.stringify(STRUCTURES)},AVATAR=${JSON.stringify(AVATAR)},structurePresets=${JSON.stringify(structurePresets)};`,...([defaults,numeric,choice,col,imageOK,normalizeDesign,alpha,patternCSS,gradient,flexAlign,avatarRadius,designCSS].map(f=>f.toString()))].join('\n');
+export const sharedDesignSource=[`const PALETTES=${JSON.stringify(PALETTES)},FONTS=${JSON.stringify(FONTS)},ALIGN=${JSON.stringify(ALIGN)},BG=${JSON.stringify(BG)},PATTERNS=${JSON.stringify(PATTERNS)},STRUCTURES=${JSON.stringify(STRUCTURES)},AVATAR=${JSON.stringify(AVATAR)},structurePresets=${JSON.stringify(structurePresets)},themePalettes=${JSON.stringify(themePalettes)};`,...([defaults,numeric,choice,col,imageOK,normalizeDesign,alpha,patternCSS,gradient,flexAlign,avatarRadius,applyThemePalette,smartTheme,designCSS].map(f=>f.toString()))].join('\n');

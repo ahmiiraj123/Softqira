@@ -19,3 +19,6 @@ Shared name/photo edits proxy the verified Links proof to the dedicated Neon `li
 
 ## Pending phone verification
 Settings fetches private canonical phone status through the dedicated signup service using the active Links proof. Show the reminder only for a saved unverified number; sending OTP requires a deliberate click, and verified accounts show the verified badge. No phone details are added to public profiles or OG images.
+
+## Simple Appearance and public actions
+The dashboard groups palette, gradient, and pattern in basic controls. Smart Theme chooses a different coordinated palette and layout each click; advanced settings are collapsed by default and all existing controls remain available. The private-draft/autosave and explicit Publish contract is unchanged. Public profile Share, Message (only if enabled), and Subscribe are grouped in one top row with icons. The subscription label changes without removing its icon. Main Softqira links include an allowlisted return context without exposing source query strings.

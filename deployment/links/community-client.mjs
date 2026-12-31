@@ -62,14 +62,15 @@ if(publicRoot){
  const message=publicRoot.querySelector('[data-community-action="message"]'),subscribe=publicRoot.querySelector('[data-community-action="subscribe"]');
  try{guestToken=localStorage.getItem(key)||''}catch{}
  function remember(value){guestToken=value;try{if(value)localStorage.setItem(key,value);else localStorage.removeItem(key)}catch{}}
- if(guestToken)subscribe.textContent='Subscribed';
+ const subscribeLabel=subscribe.querySelector('span')||subscribe;
+ if(guestToken)subscribeLabel.textContent='Subscribed';
  async function guestRequest(path,body){
   const res=await fetch('/api/community/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
   let data;try{data=await res.json()}catch{throw new Error('Subscription service unavailable. Try again.')}
   if(!res.ok)throw new Error(data.error||'Subscription request failed. Try again.');
   return data
  }
- function render(){if(!state)return;if(message){message.hidden=!!state.ownProfile||!state.canMessage;message.disabled=!state.canMessage}subscribe.hidden=!!state.ownProfile;subscribe.textContent=state.subscribed||guestToken?'Subscribed':'Subscribe';if(state.ownProfile)say('This is your public profile. Manage messages and subscribers in your dashboard.')}
+ function render(){if(!state)return;if(message){message.hidden=!!state.ownProfile||!state.canMessage;message.disabled=!state.canMessage}subscribe.hidden=!!state.ownProfile;subscribeLabel.textContent=state.subscribed||guestToken?'Subscribed':'Subscribe';if(state.ownProfile)say('This is your public profile. Manage messages and subscribers in your dashboard.')}
  async function getState(){state=await request('status?handle='+encodeURIComponent(handle));render();return state}
  if(message)message.onclick=async()=>{message.disabled=true;try{const s=await getState();if(!s.ownProfile&&s.canMessage)messageForm({handle});else say('Messaging is not available for this profile.')}catch(e){err(e)}finally{message.disabled=state?!state.canMessage:false}};
  const signInLink=()=>{const a=make('a','sq-community-button','Sign in with verified account');a.href=ACCOUNT+'/login?return=links';a.onclick=()=>{try{sessionStorage.setItem(RET,location.pathname)}catch{}};return a};
@@ -92,7 +93,7 @@ if(publicRoot){
   const feedback=make('p','sq-community-status');feedback.setAttribute('aria-live','polite');
   if(active){
    c.append(make('p','','Subscribed on this device. To keep your subscription on a verified account, sign in using the same email and confirm Subscribe.'));
-   const actions=make('div','sq-community-actions');actions.append(btn('View updates',()=>showGuestUpdates(),'sq-community-button sq-community-primary'),btn('Unsubscribe',async()=>{try{await guestRequest('guest-unsubscribe',{handle,token:guestToken});remember('');subscribe.textContent='Subscribe';close();say('Unsubscribed on this device.')}catch(e){say(e.message,feedback)}}),signInLink());c.append(actions,feedback);
+   const actions=make('div','sq-community-actions');actions.append(btn('View updates',()=>showGuestUpdates(),'sq-community-button sq-community-primary'),btn('Unsubscribe',async()=>{try{await guestRequest('guest-unsubscribe',{handle,token:guestToken});remember('');subscribeLabel.textContent='Subscribe';close();say('Unsubscribed on this device.')}catch(e){say(e.message,feedback)}}),signInLink());c.append(actions,feedback);
    const details=make('details');details.append(make('summary','','Save subscription recovery code'),make('p','','Keep this private code to manage your guest subscription if browser storage is cleared.'));const code=make('code','sq-community-message-body',guestToken);details.append(code,btn('Copy code',async()=>{try{await navigator.clipboard.writeText(guestToken);say('Recovery code copied.',feedback)}catch{say('Select and copy the code above.',feedback)}}));c.append(details);
    return
   }
@@ -101,13 +102,13 @@ if(publicRoot){
   const save=btn('Subscribe',async()=>{
    if(!email.validity.valid||!email.value.trim()){say('Enter a valid email address.',feedback);email.focus();return}
    if(!agree.checked){say('Please agree to subscribe first.',feedback);return}
-   save.disabled=true;try{const d=await guestRequest('guest-subscribe',{handle,email:email.value.trim(),consent:true,...(guestToken?{token:guestToken}:{})});remember(d.token);subscribe.textContent='Subscribed';say('Subscribed on this device. Email verification and notifications are not yet available.');guestDialog(true)}catch(e){say(e.message,feedback)}finally{save.disabled=false}
+   save.disabled=true;try{const d=await guestRequest('guest-subscribe',{handle,email:email.value.trim(),consent:true,...(guestToken?{token:guestToken}:{})});remember(d.token);subscribeLabel.textContent='Subscribed';say('Subscribed on this device. Email verification and notifications are not yet available.');guestDialog(true)}catch(e){say(e.message,feedback)}finally{save.disabled=false}
   },'sq-community-button sq-community-primary');
   const actions=make('div','sq-community-actions');actions.append(save,signInLink());c.append(actions);
-  const recover=make('details');recover.append(make('summary','','Already subscribed?'));const code=make('input','sq-community-email');code.placeholder='Private recovery code';code.autocomplete='off';code.maxLength=64;code.setAttribute('aria-label','Subscription recovery code');recover.append(code,btn('Restore subscription',async()=>{const t=code.value.trim();if(!/^[a-f0-9]{64}$/.test(t)){say('Enter your 64-character recovery code.',feedback);return}try{const d=await guestRequest('guest-lookup',{handle,token:t});if(!d.active){say('Subscription expired or code invalid.',feedback);return}remember(t);subscribe.textContent='Subscribed';guestDialog(true)}catch(e){say(e.message,feedback)}}));c.append(recover)
+  const recover=make('details');recover.append(make('summary','','Already subscribed?'));const code=make('input','sq-community-email');code.placeholder='Private recovery code';code.autocomplete='off';code.maxLength=64;code.setAttribute('aria-label','Subscription recovery code');recover.append(code,btn('Restore subscription',async()=>{const t=code.value.trim();if(!/^[a-f0-9]{64}$/.test(t)){say('Enter your 64-character recovery code.',feedback);return}try{const d=await guestRequest('guest-lookup',{handle,token:t});if(!d.active){say('Subscription expired or code invalid.',feedback);return}remember(t);subscribeLabel.textContent='Subscribed';guestDialog(true)}catch(e){say(e.message,feedback)}}));c.append(recover)
  }
  async function guestStart(reason=''){
-  if(guestToken){try{const d=await guestRequest('guest-lookup',{handle,token:guestToken});if(d.active){guestDialog(true,reason);return}remember('');subscribe.textContent='Subscribe'}catch(e){say(e.message);return}}
+  if(guestToken){try{const d=await guestRequest('guest-lookup',{handle,token:guestToken});if(d.active){guestDialog(true,reason);return}remember('');subscribeLabel.textContent='Subscribe'}catch(e){say(e.message);return}}
   guestDialog(false,reason)
  }
  subscribe.onclick=async()=>{

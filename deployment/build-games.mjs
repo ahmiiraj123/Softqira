@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';import path from 'node:path';import os from 'node:os';
+import {applyAppReturnLinks} from './app-return.mjs';
 import {buildSite} from './build-site.mjs';import {applyRunPcOnly} from './run-pc-only.mjs';import {discoverCategories,itemCards} from './category-registry.mjs';
 const origin='https://games.softqira.com',main='https://www.softqira.com';
 const headerLinks=html=>html.replace(/<header id="sq-game-header"[\s\S]*?<\/header>/,h=>h.replaceAll('href="/"','href="'+main+'/"').replace('href="/games/"','href="/"'));
@@ -20,6 +21,7 @@ export async function buildGames(root,out=path.join(root,'dist-sites','games')){
   await fs.writeFile(path.join(out,'404.html'),'<!doctype html><meta charset="utf-8"><title>Game not found</title><h1>Game not found</h1><a href="/">Browse Games</a>');
   await fs.writeFile(path.join(out,'robots.txt'),'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n');
   await fs.writeFile(path.join(out,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/',...games.items.map(i=>'/'+i.slug+'/')].map(i=>'<url><loc>'+origin+i+'</loc></url>').join('')+'</urlset>');
+  await applyAppReturnLinks(out,'games');
   return out;
  }finally{await fs.rm(temp,{recursive:true,force:true})}
 }

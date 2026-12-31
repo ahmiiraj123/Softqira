@@ -2,6 +2,8 @@ import {randomBytes,createHash} from 'node:crypto';
 const SIGNUP='https://signup.softqira.com',LINKS='https://links.softqira.com',ISSUER='https://ep-spring-star-bhp21vck.neonauth.c-10.eu-central-1.aws.neon.tech/neondb/auth',API='https://openwa-otp-672l.onrender.com/api/customer-v1';
 const sha=t=>createHash('sha256').update(t).digest('hex'),uuid=/^[a-f0-9-]{36}$/i,tokenRE=/^[a-f0-9]{64}$/,phoneRE=/^\+[1-9]\d{7,14}$/;
 const fail=(status,message)=>({status,message});
+const phoneRoutes=new Set(['/api/phone/status','/api/phone/send','/api/phone/verify']);
+const verificationGatewayRoutes=new Set(['/otp/send','/otp/verify']);
 export function createPhoneApi({db,verifyJWT,gatewayKey,fetcher=fetch}){
  const one=async(s,a)=>((await db.query(s,a)).rows[0]||null);
  async function identity(req,body){
@@ -17,12 +19,13 @@ export function createPhoneApi({db,verifyJWT,gatewayKey,fetcher=fetch}){
   }
   if(!row)throw fail(401,'Sign in with a linked Softqira account.');return row;
  }
- async function gateway(path,b){if(!gatewayKey)throw fail(503,'WhatsApp verification is unavailable.');let r;try{r=await fetcher(API+path,{method:'POST',headers:{'x-api-key':gatewayKey,'Content-Type':'application/json'},body:JSON.stringify(b),redirect:'error',signal:AbortSignal.timeout(25000)})}catch{throw fail(503,'WhatsApp verification is temporarily unavailable.')}let j;try{j=await r.json()}catch{throw fail(503,'WhatsApp verification is temporarily unavailable.')}if(!r.ok||j.ok!==true)throw fail(r.status===429?429:r.status===400?400:503,r.status===429?'Too many verification requests. Try later.':r.status===400?'Invalid or expired verification code.':'WhatsApp verification is temporarily unavailable.');return j}
+ async function gateway(path,b){if(!verificationGatewayRoutes.has(path))throw fail(403,'Only phone verification requests are permitted.');if(!gatewayKey)throw fail(503,'WhatsApp verification is unavailable.');let r;try{r=await fetcher(API+path,{method:'POST',headers:{'x-api-key':gatewayKey,'Content-Type':'application/json'},body:JSON.stringify(b),redirect:'error',signal:AbortSignal.timeout(25000)})}catch{throw fail(503,'WhatsApp verification is temporarily unavailable.')}let j;try{j=await r.json()}catch{throw fail(503,'WhatsApp verification is temporarily unavailable.')}if(!r.ok||j.ok!==true)throw fail(r.status===429?429:r.status===400?400:503,r.status===429?'Too many verification requests. Try later.':r.status===400?'Invalid or expired verification code.':'WhatsApp verification is temporarily unavailable.');return j}
  return async req=>{
  const origin=req.headers.get('origin'),path=new URL(req.url).pathname;
  const headers={'cache-control':'no-store','content-type':'application/json; charset=utf-8','referrer-policy':'no-referrer','x-content-type-options':'nosniff'};
  const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers});
  if(![SIGNUP,LINKS].includes(origin)||req.method!=='POST')return reply(403,{error:'Use the official Softqira profile.'});
+ if(!phoneRoutes.has(path))return reply(404,{error:'Not found.'});
  if(!(req.headers.get('content-type')||'').startsWith('application/json'))return reply(400,{error:'Invalid request.'});
  try{
  const raw=await req.text();if(raw.length>4000)throw fail(413,'Request too large.');let b;try{b=JSON.parse(raw)}catch{throw fail(400,'Invalid request.')}

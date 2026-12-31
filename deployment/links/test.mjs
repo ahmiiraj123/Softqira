@@ -25,5 +25,11 @@ assert.equal((await request('/api/publish',{...changed,displayName:'Duplicate ov
 assert.doesNotMatch(await (await request('/test-creator')).text(),/Duplicate override/);
 
 for(const name of ['links','appearance','analytics','settings']){let res=await request('/dashboard/'+name);assert.equal(res.status,200);assert.equal(res.headers.get('x-robots-tag'),'noindex,nofollow');assert.match(await res.text(),new RegExp('data-section="'+name+'"'))}
+const returnLink={...changed,links:[{...profile.links[0],url:'https://www.softqira.com/apps?x=1',type:'url'}]};
+assert.equal((await request('/api/publish',returnLink)).status,200);
+const loc=new URL((await request('/go/test-creator/'+profile.links[0].id)).headers.get('location'));
+assert.equal(loc.searchParams.get('sq_from'),'links');assert.equal(loc.searchParams.get('sq_path'),'/test-creator');assert.equal(loc.searchParams.get('x'),'1');
+const settingsHTML=await (await request('/dashboard/settings')).text();
+assert.match(settingsHTML,/sq_from=links&amp;sq_path=%2Fdashboard%2Fsettings/);
 assert.equal((await request('/api/unpublish',{expectedAccountId:owner})).status,200);assert.equal((await request('/test-creator')).status,404);
 console.log('PASS: 221 icons, private autosave/reload, separate publication, update/redirect, tenant isolation, no email exposure, dashboard routes, unpublish.');
