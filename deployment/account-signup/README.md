@@ -11,3 +11,5 @@ Deployment:
 - Deploy slug signup in existing main branch, set secret SIGNUP_WA_API_KEY, associate signup.softqira.com; DNS-only CNAME to Neon target. Add exact https://signup.softqira.com Neon Auth trusted origin. No changes to accounts.softqira.com DNS or existing Accounts function.
 - `node --test registration.test.mjs phone.test.mjs` uses simulated gateway and provider verification; no real phone or account changes. `phone-policy.test.sql` exercises the default and phone-change trigger in an isolated synthetic PostgreSQL fixture database (never run fixtures on production).
 - After source reconciliation of active Accounts deployment, change its Create an account button to a safe link to the new signup entry carrying the allowlisted return key. Do not deploy the stale accounts-source snapshot independently.
+
+Public signup and phone verification now live under accounts.softqira.com/sign-up and /verify-phone. Legacy signup.softqira.com HTML routes redirect to these canonical destinations. The service remains the authenticated phone-verification backend for Accounts and Links; no new gateway keys are copied or exposed.

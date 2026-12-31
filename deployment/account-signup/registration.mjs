@@ -7,14 +7,14 @@ const username=x=>{let v=String(x??'').trim().toLowerCase().replace(/^@/,'');ret
 const email=x=>{let v=String(x??'').trim().toLowerCase();return v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?v:null};
 const phone=x=>{let v=String(x??'').replace(/[\s()-]/g,'');return /^\+[1-9]\d{7,14}$/.test(v)?v:null};
 const fail=(status,message)=>({status,message});
-export function createRegistration({db,verifyJWT}){
+export function createRegistration({db,verifyJWT,allowedOrigin=HOST}){
  const q=(s,a=[])=>db.query(s,a);
  const one=async(s,a)=>((await q(s,a)).rows[0]||null);
  return async req=>{
  const u=new URL(req.url),path=u.pathname,origin=req.headers.get('origin');
  const headers={'cache-control':'no-store','content-type':'application/json; charset=utf-8','referrer-policy':'no-referrer','x-content-type-options':'nosniff'};
  const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers});
- if(origin!==HOST||req.method!=='POST')return reply(403,{error:'Use the official Softqira signup page.'});
+ if(origin!==allowedOrigin||req.method!=='POST')return reply(403,{error:'Use the official Softqira signup page.'});
  if(!(req.headers.get('content-type')||'').startsWith('application/json'))return reply(400,{error:'Invalid request.'});
  try{
  let raw=await req.text();if(raw.length>4000)throw fail(413,'Request too large.');let b;try{b=JSON.parse(raw)}catch{throw fail(400,'Invalid request.')}

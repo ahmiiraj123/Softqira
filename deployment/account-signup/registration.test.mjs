@@ -29,3 +29,4 @@ test('email-only signup saves pending phone without sending OTP',async()=>{
  assert.equal((await request('/api/complete',{token:t,sessionId:sid})).status,200);assert.deepEqual(calls,['profile']);
  assert.equal((await request('/api/complete',{token:t,sessionId:sid})).status,403);
 });
+test('registration can be mounted on exact central Accounts origin without weakening the origin check',async()=>{const handler=createRegistration({db:{query(){throw Error('invalid input must not use database')}},verifyJWT:async()=>null,allowedOrigin:'https://accounts.softqira.com'});const req=origin=>new Request('https://accounts.softqira.com/api/start',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'});assert.equal((await handler(req('https://accounts.softqira.com'))).status,400);assert.equal((await handler(req('https://signup.softqira.com'))).status,403);assert.equal((await handler(req('https://evil.invalid'))).status,403)});
