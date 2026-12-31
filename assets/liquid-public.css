@@ -660,40 +660,38 @@ body.sq-liquid main .sq-l-category-shell .card a.btn{background:none!important;b
  .sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header,.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav,.sq-liquid .sq-l-search-control,.sq-liquid .sq-l-detail,.sq-liquid #sq-l-search-panel{background:#f3f8fc!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 
-/* Live source optics: a single shared wallpaper image is sampled with one
-   compositor transform and no per-card mask. No pasted texture.
-   Chrome supports actual SVG backdrop displacement; Safari retains real
-   backdrop blur plus live magnification of the fixed public artwork. */
+/* Native glass preview. Nothing is painted on top of the application.
+   The browser samples only the real backdrop of each surface. */
 body.sq-liquid{--sq-lens-card:none;--sq-lens-panel:none;--sq-lens-chrome:none;--sq-lens-dock:none;--sq-lens-button:none;--sq-lens-icon:none}
-.sq-liquid [data-sq-scene-owner]{isolation:isolate}
-.sq-liquid [data-sq-scene-anchor]{position:relative}
-.sq-liquid .sq-scene-lens{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:-1;display:block;contain:paint;opacity:.63}
-.sq-liquid .sq-scene-lens img{position:absolute;left:0;top:0;max-width:none!important;max-height:none!important;object-fit:fill;transform-origin:0 0;pointer-events:none;user-select:none}
-.sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header{background:linear-gradient(145deg,#f7fcff9c,#dfedf85c 52%,#edf6fc93)!important}
-.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav{background:linear-gradient(145deg,#f5fcff8f,#daeaf55c 55%,#edf7fc9c)!important}
-.sq-liquid .top.sq-public-header>.sq-scene-lens,.sq-liquid nav.mobile.sq-public-nav>.sq-scene-lens{opacity:.27}
-.sq-liquid .sq-l-detail>.sq-scene-lens{opacity:.24}
-.sq-liquid .sq-l-detail,.sq-liquid #sq-l-search-panel{background:linear-gradient(145deg,#f3fbff9c,#dceef76b)!important;-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%)}
-.sq-liquid .sq-l-detail[data-native-lens]{-webkit-backdrop-filter:var(--native-lens) blur(9px) saturate(147%);backdrop-filter:var(--native-lens) blur(9px) saturate(147%)}
 .sq-liquid .sq-l-detail .sq-l-sheet-scroll{background:transparent!important}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
- .sq-liquid .sq-scene-lens{display:none!important}
- .sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header,.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav,.sq-liquid .sq-l-detail,.sq-liquid #sq-l-search-panel{background:#f3f8fc!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-}
-/* Do not let the separate consent panel or dock labels compete with modal content.
-   The consent choice stays untouched and returns when the detail sheet closes. */
 .sq-liquid:has(.sq-l-detail[open]) .sq-cookie-banner{visibility:hidden}
-.sq-liquid .sq-l-detail>.sq-scene-lens{opacity:.28}
-.sq-liquid .sq-l-detail .sq-l-sheet-scroll{background:linear-gradient(145deg,#f7fcff69,#e4f0fa57)!important;border-radius:inherit}
-.sq-liquid .sq-l-detail[data-native-lens]>.sq-scene-lens{opacity:.30}
-.sq-liquid .top.sq-public-header[data-native-lens]>.sq-scene-lens,.sq-liquid nav.mobile.sq-public-nav[data-native-lens]>.sq-scene-lens{opacity:.25}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.sq-liquid .sq-l-detail .sq-l-sheet-scroll{background:transparent!important}}
-
-/* Avoid nested backdrop filters and expensive reference-filter passes on phones.
-   The actual wallpaper lens is a single inexpensive transform. */
-@media(max-width:900px){
- .sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header,.sq-liquid .top.sq-public-header[data-native-lens],.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav,.sq-liquid nav.mobile.sq-public-nav[data-native-lens]{-webkit-backdrop-filter:blur(8px) saturate(125%);backdrop-filter:blur(8px) saturate(125%)}
- .sq-liquid .sq-l-search-control,.sq-liquid .sq-l-search-control[data-native-lens],.sq-liquid nav .sq-l-indicator,.sq-liquid nav .sq-l-indicator[data-native-lens]{-webkit-backdrop-filter:none;backdrop-filter:none}
- .sq-liquid .sq-l-detail,.sq-liquid .sq-l-detail[data-native-lens]{-webkit-backdrop-filter:blur(12px) saturate(135%);backdrop-filter:blur(12px) saturate(135%)}
+.sq-liquid [data-sq-glass="card"]{
+  background:rgba(247,252,255,.26)!important;
+  -webkit-backdrop-filter:blur(5px) saturate(115%)!important;
+  backdrop-filter:blur(5px) saturate(115%)!important;
 }
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header,.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav,.sq-liquid .sq-l-detail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+.sq-liquid [data-sq-glass="chrome"]{
+  background:rgba(244,250,255,.50)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(130%)!important;
+  backdrop-filter:blur(12px) saturate(130%)!important;
+}
+.sq-liquid [data-sq-glass="control"]{
+  background:rgba(250,253,255,.44)!important;
+  -webkit-backdrop-filter:blur(3px) saturate(115%)!important;
+  backdrop-filter:blur(3px) saturate(115%)!important;
+}
+.sq-liquid [data-sq-glass="control"][aria-pressed="true"],.sq-liquid [data-sq-glass="control"][aria-selected="true"]{background:rgba(186,220,245,.56)!important;}
+/* Only on browsers with actual SVG backdrop reference filter support. */
+.sq-liquid [data-native-lens][data-sq-glass]{
+  -webkit-backdrop-filter:var(--native-lens) blur(.65px) saturate(118%)!important;
+  backdrop-filter:var(--native-lens) blur(.65px) saturate(118%)!important;
+}
+/* Safari: glass from the native backdrop only, not a wallpaper clone.
+   Nested controls share their parent's composited blur for efficiency. */
+.sq-liquid[data-glass-engine="blur"] [data-sq-glass] [data-sq-glass="control"]{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.sq-liquid .sq-l-category-shell .card .btn{background:none!important;box-shadow:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ .sq-liquid [data-sq-glass]{background:#f3f8fc!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}

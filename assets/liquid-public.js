@@ -129,38 +129,3 @@
 // CSS fixed wallpaper and compositor-native blur keep the surface alive as content
 // scrolls. No canvas sampling or pixel copying is performed in a scroll handler.
 // Safari receives a lightweight translucent fallback, with optical edge highlights.
-// Native backdrop displacement where the engine actually implements reference filters.
-// Safari/Gecko retain the optical scene canvas and true CSS blur. No copying arbitrary
-// page or user information into images. Controls and all text stay above the lens.
-(function(){
- if(!document.body?.classList.contains('sq-liquid'))return;const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');svg.style.cssText='position:absolute;width:0;height:0;pointer-events:none;overflow:hidden';const defs=document.createElementNS(NS,'defs');svg.append(defs);document.body.prepend(svg);
- const browserNative=matchMedia('(min-width:901px)').matches&&/Chrom(e|ium)|Edg\//.test(navigator.userAgent)&&!/CriOS|EdgiOS/.test(navigator.userAgent)&&CSS.supports('backdrop-filter','url(#test)');
- const reduceTransparency=matchMedia('(prefers-reduced-transparency: reduce)'),highContrast=matchMedia('(prefers-contrast: more)');
- const list=[['header','header.sq-public-header'],['search','#sq-l-search-control'],['dock','nav.mobile.sq-public-nav'],['indicator','nav.mobile .sq-l-indicator'],['sheet','#sq-liquid-detail']];
- let count=0;
- function configure(id,el){
-   const w=Math.round(el.offsetWidth),h=Math.round(el.offsetHeight);if(w<20||h<20)return;
-   const r=Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||28);const strength=id==='sheet'?65:id==='header'?42:54;
-   const mapW=Math.min(w,180),mapH=Math.min(h,180),c=document.createElement('canvas');c.width=mapW;c.height=mapH;let cx=c.getContext('2d'),im=cx.createImageData(mapW,mapH),d=im.data,band=Math.min(r,27);
-   for(let y=0;y<mapH;y++)for(let x=0;x<mapW;x++){
-     let a=(x+.5)*w/mapW-w/2,b=(y+.5)*h/mapH-h/2,qx=Math.abs(a)-(w/2-r),qy=Math.abs(b)-(h/2-r),ax=Math.max(0,qx),ay=Math.max(0,qy),l=Math.hypot(ax,ay),dep=-(l+Math.min(Math.max(qx,qy),0)-r);
-     let nx=0,ny=0;if(l>.001){nx=Math.sign(a)*ax/l;ny=Math.sign(b)*ay/l}else if(qx>qy)nx=Math.sign(a);else ny=Math.sign(b);
-     const t=Math.max(0,Math.min(1,dep/band)),base=(1-t)*(1-t);const shift=Math.min(31,band*1.16)*base;
-     let i=(y*mapW+x)*4;d[i]=128-Math.round(nx*shift/strength*255);d[i+1]=128-Math.round(ny*shift/strength*255);d[i+2]=128;d[i+3]=255;
-   }
-   cx.putImageData(im,0,0);
-   let f=document.getElementById('lens-'+id);if(!f){f=document.createElementNS(NS,'filter');f.id='lens-'+id;defs.append(f);count++}else f.replaceChildren();
-   f.setAttribute('x','0');f.setAttribute('y','0');f.setAttribute('width','100%');f.setAttribute('height','100%');f.setAttribute('color-interpolation-filters','sRGB');
-   const img=document.createElementNS(NS,'feImage');img.setAttribute('href',c.toDataURL('image/png'));img.setAttribute('x','0');img.setAttribute('y','0');img.setAttribute('width','100%');img.setAttribute('height','100%');img.setAttribute('preserveAspectRatio','none');img.setAttribute('result','lensMap');
-   const displacement=document.createElementNS(NS,'feDisplacementMap');displacement.setAttribute('in','SourceGraphic');displacement.setAttribute('in2','lensMap');displacement.setAttribute('scale',String(strength));displacement.setAttribute('xChannelSelector','R');displacement.setAttribute('yChannelSelector','G');
-   f.append(img,displacement);el.dataset.nativeLens=id;el.style.setProperty('--native-lens','url(#lens-'+id+')');
- }
- function update(){
-   if(browserNative&&!reduceTransparency.matches&&!highContrast.matches){for(const [id,query] of list){const el=document.querySelector(query);if(el&&el.getClientRects().length)configure(id,el)}}
- }
- let resizeWait=0;window.addEventListener('resize',()=>{clearTimeout(resizeWait);resizeWait=setTimeout(update,100)});
- const dlg=document.getElementById('sq-liquid-detail');if(dlg)new MutationObserver(()=>{if(dlg.open){update();setTimeout(update,150)}}).observe(dlg,{attributes:true,attributeFilter:['open']});
- document.addEventListener('sq-glass-open',()=>{update();setTimeout(update,230)});
- requestAnimationFrame(()=>{update();setTimeout(update,180)});
- window.softqiraNativeOptics={supported:browserNative,filters:()=>count};
-})();
