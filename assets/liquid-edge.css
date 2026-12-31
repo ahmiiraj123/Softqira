@@ -54,3 +54,24 @@ body[data-sq-account-optics][data-sq-edge-ready] :is(button,input:not([type=rang
 /* The editor's actual 9:16 media canvas is never styled as a lens. */
 body.sq-reel-editor.sq-edge-standalone::before{display:none!important}
 body .sq-edge-canvas{background:transparent!important;border:0!important;box-shadow:none!important;margin:0!important;aspect-ratio:auto!important;object-fit:fill!important;max-height:none!important}
+/* Keep the pinned video preview readable as the editing form moves behind it.
+   The worker paints the true wallpaper refraction over this opaque reading
+   surface, so only the clear optical edge bends, never unrelated form text.
+   The stage owns its optical canvas while sticky and in fullscreen. */
+body.sq-reel-editor[data-sq-edge-ready] .stage:not(.full-preview)[data-sq-edge-chrome]{
+ background:linear-gradient(145deg,#f2f8fc,#dcebf5)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body.sq-reel-editor[data-sq-edge-ready] .stage:not(.full-preview)[data-sq-edge-chrome]>.sq-edge-canvas{
+ opacity:.78;
+}
+@media(max-width:900px){
+ body.sq-reel-editor .stage:not(.full-preview)::before{content:none!important}
+ body.sq-reel-editor[data-sq-edge-ready] .editor-header:is(.editor-header,#sq-game-header)[data-sq-edge-chrome]{
+  background:linear-gradient(145deg,#f7fbff,#dceaf4)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ body.sq-reel-editor[data-sq-edge-ready] .stage:not(.full-preview)[data-sq-edge-chrome]{background:#f1f7fb!important}
+}

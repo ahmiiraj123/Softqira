@@ -20,7 +20,9 @@ function buildMap(cw,ch,density,rects){
     const t=clamp(depth/band,0,1),lip=(1-t)**2*(.72+.28*Math.cos(t*2*Math.PI));
     const a=clamp(depth*density,0,1),e=clamp((depth-band*.70)/(band*.30),0,1);
     points.push((j*cw+i)*4);xs.push(r.x+lx-nx*band*1.18*lip-px*.018);ys.push(r.y+ly-ny*band*1.18*lip-py*.018);
-    lights.push(lip*(lx<r.w*.5||ly<r.h*.35?13:-9)/Math.max(.1,1-r.tint));
+    const smooth=(a,b,v)=>{const q=clamp((v-a)/(b-a),0,1);return q*q*(3-2*q)};
+    const glint=r.softGlint?13-22*smooth(.30,.70,lx/r.w)*smooth(.15,.60,ly/r.h):(lx<r.w*.5||ly<r.h*.35?13:-9);
+    lights.push(lip*glint/Math.max(.1,1-r.tint));
     alphas.push(Math.round(255*a*a*(3-2*a)*(1-e*e*(3-2*e))));
    }
   }

@@ -6,7 +6,7 @@
  const script=document.currentScript,body=document.body;
  if(!body||!(body.matches('.sq-liquid,.sq-reel-editor,[data-sq-game="directory"],[data-sq-account-optics]')))return;
  const reduce=matchMedia('(prefers-reduced-transparency: reduce)'),contrast=matchMedia('(prefers-contrast: more)');
- const chrome='header.sq-public-header,nav.mobile.sq-public-nav,.sq-l-detail,#sq-l-search-panel,.sq-cookie-banner,.sq-glass-select-list,dialog[open],.modal-panel,.tool-lock>div,.editor-header,.stage.full-preview,#sq-game-header,.account-bootstrap-bar,.account-header,.account-profile-view .profile-top';
+ const chrome='header.sq-public-header,nav.mobile.sq-public-nav,.sq-l-detail,#sq-l-search-panel,.sq-cookie-banner,.sq-glass-select-list,dialog[open],.modal-panel,.tool-lock>div,.editor-header,.sq-reel-editor .stage,#sq-game-header,.account-bootstrap-bar,.account-header,.account-profile-view .profile-top';
  const cards='main :is(.card,.glass,.about-card,.about-hero,.about-mission,.about-contact,.about-link-card,.about-foundation,.sq-studio-visual,.privacy-hero,.privacy-document,.privacy-contents,.qr-panel,.pdf-panel,.product-hero,.contact-intro,.metric,.grid article,.sq-l-spotlight,.sq-l-featured-grid,.site-search-result,.about-brand-art,.qr-editor,.qr-preview,.reel-card,.privacy-footer,.account-bootstrap-panel,.profile-panel,.profile-hero,.login-card,.account-card),.sq-l-product,.sq-l-account-card,.stage:not(.full-preview),.sq-reel-editor :is(details,.box,.editor-intro),.account-bootstrap-panel,.account-intro,.profile-panel,.profile-hero,#account-login .card,#account-login .auth-card,#account-login .account-panel';
  const controls='button,a.btn,a.pill,a[role="button"],input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea,.sq-l-search-control,.sq-l-indicator,.sq-glass-color-trigger,.sq-glass-select-trigger,.sq-glass-select-option,.iconbox,.tile-icon,.about-icon,.sq-l-art-icon,.sq-l-product-glyph,.sq-l-art-qr,.qr-type,.qr-pattern,.sq-game-links a,.sq-game-account';
  const selector=chrome+','+cards+','+controls;
@@ -23,7 +23,7 @@
  function boot(){
   if(worker||!supported()||reduce.matches||contrast.matches)return;
   try{
-   worker=new Worker(new URL('liquid-edge-worker.js?v=edge1',script.src));
+   worker=new Worker(new URL('liquid-edge-worker.js?v=edge2',script.src));
    worker.onmessage=({data:m})=>{
     if(m.type==='error'){fallback(m.message);return}
     if(m.type==='done'){busy=false;workerFrames++;workerCompute=m.elapsed;workerPixels=m.pixels;body.dataset.sqEdgeReady='';drain()}
@@ -54,8 +54,8 @@
   const w=bounds.width,h=bounds.height;if(w<8||h<8)return;
   const density=Math.min(innerWidth<900?.64:.66,1220/w,3000/h,Math.sqrt(1150000/(w*h))),width=Math.max(1,Math.round(w*density)),height=Math.max(1,Math.round(h*density));
   l.canvas.style.width=w+'px';l.canvas.style.height=h+'px';
-  const normalized=rects.map(r=>({x:r.x,y:r.y,w:r.w,h:r.h,radius:r.radius,tint:r.tint}));
-  const key=[width,height,...normalized.flatMap(r=>[r.x,r.y,r.w,r.h,r.radius,r.tint]).map(v=>Math.round(v*8)/8)].join('/');
+  const normalized=rects.map(r=>({x:r.x,y:r.y,w:r.w,h:r.h,radius:r.radius,tint:r.tint,softGlint:r.softGlint}));
+  const key=[width,height,...normalized.flatMap(r=>[r.x,r.y,r.w,r.h,r.radius,r.tint,r.softGlint?1:0]).map(v=>Math.round(v*8)/8)].join('/');
   if(key!==l.key){l.key=key;l.width=width;l.height=height;l.density=density;l.rects=normalized;l.geometry=true;l.offset='';updates++}
  }
  function layout(){
@@ -81,7 +81,7 @@
    const base=owner?getRect(owner):b;
    const x=r.left-base.left,y=r.top-base.top;
    if(x+r.width<0||y+r.height<0||x>base.width+20)continue;
-   rects.get(l).push({x,y,w:r.width,h:r.height,radius:Math.max(4,radius||18),tint:.15});marked.add(el);el.dataset.sqEdgeSurface='';
+   rects.get(l).push({x,y,w:r.width,h:r.height,radius:Math.max(4,radius||18),tint:.15,softGlint:body.classList.contains('sq-reel-editor')});marked.add(el);el.dataset.sqEdgeSurface='';
   }
   for(const el of body.querySelectorAll('[data-sq-edge-surface]'))if(!marked.has(el))delete el.dataset.sqEdgeSurface;
   shown=marked.size;
