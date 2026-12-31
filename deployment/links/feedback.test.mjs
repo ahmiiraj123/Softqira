@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {profileHTML,validate} from './worker.mjs';
+const p={handle:'test-user',name:'Canonical Name',theme:1,bio:'About',radius:18,opacity:55,links:[],design:{structure:'editorial'}};
+const html=profileHTML(validate(p),false);
+assert.match(html,/sq-profile-identity/);
+assert.match(html,/share-profile-card/);
+assert.match(html,/share-platforms/);
+assert.match(html,/min-height:100svh/);
+assert.doesNotMatch(html,/data-community-action="message"/,'No Message unless owner opted in');
+console.log('Distinct identity card, share preview, footer and owner messaging gate verified');

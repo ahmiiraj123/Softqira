@@ -28,3 +28,22 @@ CREATE TABLE IF NOT EXISTS community_updates (
 );
 CREATE INDEX IF NOT EXISTS community_updates_owner ON community_updates(owner,created_at DESC);
 CREATE INDEX IF NOT EXISTS community_updates_expiry ON community_updates(created_at);
+
+-- Public messaging is opt-in. Guest subscription requests are unverified and hold
+-- only normalized email/token digests; each device can manage its own opt-in.
+CREATE TABLE IF NOT EXISTS community_preferences (
+ owner TEXT PRIMARY KEY, messaging_enabled INTEGER NOT NULL DEFAULT 0 CHECK(messaging_enabled IN (0,1)), updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS community_guest_subscriptions (
+ id TEXT PRIMARY KEY, owner TEXT NOT NULL, email_hash TEXT NOT NULL, created_at INTEGER NOT NULL, UNIQUE(owner,email_hash)
+);
+CREATE INDEX IF NOT EXISTS community_guest_subs_owner ON community_guest_subscriptions(owner,created_at);
+CREATE TABLE IF NOT EXISTS community_guest_keys (
+ token_hash TEXT PRIMARY KEY, subscription_id TEXT NOT NULL, created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS community_guest_keys_subscription ON community_guest_keys(subscription_id);
+CREATE INDEX IF NOT EXISTS community_guest_keys_expiry ON community_guest_keys(created_at);
+CREATE TABLE IF NOT EXISTS community_guest_rate (
+ bucket_key TEXT PRIMARY KEY, day INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS community_guest_rate_day ON community_guest_rate(day);

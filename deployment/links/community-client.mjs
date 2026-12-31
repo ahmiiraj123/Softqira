@@ -40,7 +40,7 @@ async function request(path,body){
 }
 function requireSignIn(){
  const c=show('Sign in to continue');
- c.append(make('p','','Use your Softqira account to send private messages or subscribe. Your email is not shared without your permission.'));
+ c.append(make('p','','Use your Softqira account to send private messages. Your email is not shared.'));
  const a=make('a','sq-community-button sq-community-primary','Sign in to Softqira');a.href=ACCOUNT+'/login?return=links';
  if(publicRoot)a.onclick=()=>{try{sessionStorage.setItem(RET,location.pathname)}catch{}};
  c.append(a)
@@ -58,32 +58,81 @@ function messageForm(target,after,title='Send a private message'){
  },'sq-community-button sq-community-primary');c.append(send)
 }
 if(publicRoot){
- const handle=publicRoot.dataset.communityHandle;let state=null;
+ const handle=publicRoot.dataset.communityHandle,key='sq-links-guest-sub:'+handle;let state=null,guestToken='';
  const message=publicRoot.querySelector('[data-community-action="message"]'),subscribe=publicRoot.querySelector('[data-community-action="subscribe"]');
- function render(){if(!state)return;message.hidden=!!state.ownProfile;subscribe.hidden=!!state.ownProfile;message.disabled=!state.canMessage;subscribe.textContent=state.subscribed?'Subscribed':'Subscribe'}
+ try{guestToken=localStorage.getItem(key)||''}catch{}
+ function remember(value){guestToken=value;try{if(value)localStorage.setItem(key,value);else localStorage.removeItem(key)}catch{}}
+ if(guestToken)subscribe.textContent='Subscribed';
+ async function guestRequest(path,body){
+  const res=await fetch('/api/community/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+  let data;try{data=await res.json()}catch{throw new Error('Subscription service unavailable. Try again.')}
+  if(!res.ok)throw new Error(data.error||'Subscription request failed. Try again.');
+  return data
+ }
+ function render(){if(!state)return;if(message){message.hidden=!!state.ownProfile||!state.canMessage;message.disabled=!state.canMessage}subscribe.hidden=!!state.ownProfile;subscribe.textContent=state.subscribed||guestToken?'Subscribed':'Subscribe';if(state.ownProfile)say('This is your public profile. Manage messages and subscribers in your dashboard.')}
  async function getState(){state=await request('status?handle='+encodeURIComponent(handle));render();return state}
- message.onclick=async()=>{message.disabled=true;try{const s=await getState();if(!s.ownProfile&&s.canMessage)messageForm({handle});else say('Messaging is not available for this profile.')}catch(e){err(e)}finally{message.disabled=state?!state.canMessage:false}};
+ if(message)message.onclick=async()=>{message.disabled=true;try{const s=await getState();if(!s.ownProfile&&s.canMessage)messageForm({handle});else say('Messaging is not available for this profile.')}catch(e){err(e)}finally{message.disabled=state?!state.canMessage:false}};
+ const signInLink=()=>{const a=make('a','sq-community-button','Sign in with verified account');a.href=ACCOUNT+'/login?return=links';a.onclick=()=>{try{sessionStorage.setItem(RET,location.pathname)}catch{}};return a};
+ function showGuestUpdates(offset=0){
+  const c=show('Subscriber updates');const body=make('div');c.append(make('p','','Updates from this creator, available through your guest subscription.'),body);
+  const feedback=make('p','sq-community-status','Loading…');c.append(feedback);
+  c.append(btn('Back',()=>guestDialog(true)));
+  guestRequest('guest-updates?offset='+offset,{handle,token:guestToken}).then(d=>{
+   say('',feedback);
+   if(!d.items.length)body.append(make('p','','No updates yet.'));
+   for(const m of d.items){const card=make('article','sq-community-card');const details=make('div','sq-community-card-content');details.append(make('strong','',date(m.createdAt)),make('p','sq-community-message-body',m.message));card.append(details);body.append(card)}
+   const actions=make('div','sq-community-actions');if(offset>0)actions.append(btn('Previous',()=>showGuestUpdates(Math.max(0,offset-25))));if(d.nextOffset!==null)actions.append(btn('Next',()=>showGuestUpdates(d.nextOffset)));body.append(actions)
+  }).catch(e=>say(e.message,feedback))
+ }
+ function guestDialog(active=false,reason=''){
+  const c=show(active?'Manage guest subscription':'Subscribe with email');
+  if(reason)c.append(make('p','sq-community-notice',reason));
+  const notice='Guest subscriptions work on this device for 30 days. Your email remains unverified and is not shared with the creator. Email verification and notifications are not available yet. You can view creator updates here.';
+  c.append(make('p','',notice));
+  const feedback=make('p','sq-community-status');feedback.setAttribute('aria-live','polite');
+  if(active){
+   c.append(make('p','','Subscribed on this device. To keep your subscription on a verified account, sign in using the same email and confirm Subscribe.'));
+   const actions=make('div','sq-community-actions');actions.append(btn('View updates',()=>showGuestUpdates(),'sq-community-button sq-community-primary'),btn('Unsubscribe',async()=>{try{await guestRequest('guest-unsubscribe',{handle,token:guestToken});remember('');subscribe.textContent='Subscribe';close();say('Unsubscribed on this device.')}catch(e){say(e.message,feedback)}}),signInLink());c.append(actions,feedback);
+   const details=make('details');details.append(make('summary','','Save subscription recovery code'),make('p','','Keep this private code to manage your guest subscription if browser storage is cleared.'));const code=make('code','sq-community-message-body',guestToken);details.append(code,btn('Copy code',async()=>{try{await navigator.clipboard.writeText(guestToken);say('Recovery code copied.',feedback)}catch{say('Select and copy the code above.',feedback)}}));c.append(details);
+   return
+  }
+  const email=make('input','sq-community-email');email.type='email';email.autocomplete='email';email.maxLength=254;email.placeholder='name@example.com';email.setAttribute('aria-label','Email address');c.append(email);
+  const agree=make('input');agree.type='checkbox';const label=make('label','sq-community-label');label.append(agree,document.createTextNode('I agree to subscribe to creator updates on this device and understand that my email is unverified.'));c.append(label,feedback);
+  const save=btn('Subscribe',async()=>{
+   if(!email.validity.valid||!email.value.trim()){say('Enter a valid email address.',feedback);email.focus();return}
+   if(!agree.checked){say('Please agree to subscribe first.',feedback);return}
+   save.disabled=true;try{const d=await guestRequest('guest-subscribe',{handle,email:email.value.trim(),consent:true,...(guestToken?{token:guestToken}:{})});remember(d.token);subscribe.textContent='Subscribed';say('Subscribed on this device. Email verification and notifications are not yet available.');guestDialog(true)}catch(e){say(e.message,feedback)}finally{save.disabled=false}
+  },'sq-community-button sq-community-primary');
+  const actions=make('div','sq-community-actions');actions.append(save,signInLink());c.append(actions);
+  const recover=make('details');recover.append(make('summary','','Already subscribed?'));const code=make('input','sq-community-email');code.placeholder='Private recovery code';code.autocomplete='off';code.maxLength=64;code.setAttribute('aria-label','Subscription recovery code');recover.append(code,btn('Restore subscription',async()=>{const t=code.value.trim();if(!/^[a-f0-9]{64}$/.test(t)){say('Enter your 64-character recovery code.',feedback);return}try{const d=await guestRequest('guest-lookup',{handle,token:t});if(!d.active){say('Subscription expired or code invalid.',feedback);return}remember(t);subscribe.textContent='Subscribed';guestDialog(true)}catch(e){say(e.message,feedback)}}));c.append(recover)
+ }
+ async function guestStart(reason=''){
+  if(guestToken){try{const d=await guestRequest('guest-lookup',{handle,token:guestToken});if(d.active){guestDialog(true,reason);return}remember('');subscribe.textContent='Subscribe'}catch(e){say(e.message);return}}
+  guestDialog(false,reason)
+ }
  subscribe.onclick=async()=>{
   subscribe.disabled=true;try{
-   const s=await getState();if(s.ownProfile)return;
+   let s;try{s=await getState()}catch(e){await guestStart(e.signIn?'':'Account session could not be verified. You can subscribe as a guest or sign in.');return}
+   if(s.ownProfile)return;
    const c=show(s.subscribed?'Manage subscription':'Subscribe for updates');
-   c.append(make('p','','Receive this profile’s announcements in your Softqira Links Updates feed. You can unsubscribe at any time.'));
+   c.append(make('p','','Receive this profile’s announcements in your Softqira Links Updates feed using your verified account. You can unsubscribe at any time. No email field is needed.'));
+   if(guestToken&&!s.subscribed)c.append(make('p','','You have a guest subscription on this device. Subscribe with your verified account to use your dashboard feed instead.'));
    const consent=make('input');consent.type='checkbox';consent.checked=s.subscribed;
    const consentLabel=make('label','sq-community-label');consentLabel.append(consent,document.createTextNode('I agree to subscribe and share my display name and username with this profile.'));c.append(consentLabel);
    const share=make('input');share.type='checkbox';share.checked=s.shareEmail;
-   const shareLabel=make('label','sq-community-label');shareLabel.append(share,document.createTextNode('Optional: share my account email with this profile.'));c.append(shareLabel);
+   const shareLabel=make('label','sq-community-label');shareLabel.append(share,document.createTextNode('Optional: share my verified account email with this profile.'));c.append(shareLabel);
    const feedback=make('p','sq-community-status');feedback.setAttribute('aria-live','polite');c.append(feedback);
    const save=btn(s.subscribed?'Save preferences':'Subscribe',async()=>{
     if(!consent.checked){say('Please agree to subscribe first.',feedback);return}
-    save.disabled=true;try{await request('subscribe',{handle,consent:true,shareEmail:share.checked});await getState();close();say('Subscribed. Updates will appear in your Links dashboard.')}catch(e){err(e,feedback)}finally{save.disabled=false}
+    save.disabled=true;try{await request('subscribe',{handle,consent:true,shareEmail:share.checked});if(guestToken){await guestRequest('guest-unsubscribe',{handle,token:guestToken});remember('')}await getState();close();say('Subscribed. Updates will appear in your Links dashboard.')}catch(e){err(e,feedback)}finally{save.disabled=false}
    },'sq-community-button sq-community-primary');
    const actions=make('div','sq-community-actions');actions.append(save);
    if(s.subscribed){const unsub=btn('Unsubscribe',async()=>{unsub.disabled=true;try{await request('unsubscribe',{handle});await getState();close();say('Unsubscribed.')}catch(e){err(e,feedback)}finally{unsub.disabled=false}});actions.append(unsub)}
    c.append(actions)
   }catch(e){err(e)}finally{subscribe.disabled=false}
  };
- // Do not perform authentication or create new session proofs until the visitor actively connects.
 }
+
 if(dash){
  let tab='inbox',off=0,generation=0;
  const list=dash.querySelector('[data-community-list]'),pagination=dash.querySelector('.sq-community-pagination');
@@ -103,7 +152,7 @@ if(dash){
   }catch(e){err(e)}
  }
  function newUpdate(){
-  const c=show('Share a subscriber update');c.append(make('p','','Only people who actively subscribed can see this in their Updates feed. No email or third-party message is sent. Updates expire after 90 days.'));
+  const c=show('Share a subscriber update');c.append(make('p','','Only people who actively subscribed can see this in their Updates feed. No email or third-party message is sent. Guest subscribers can view updates on their subscribed device.'));
   const input=make('textarea','sq-community-field');input.maxLength=1000;input.placeholder='What would you like to share?';input.setAttribute('aria-label','Subscriber update');c.append(input);
   const feedback=make('p','sq-community-status');feedback.setAttribute('aria-live','polite');c.append(feedback);
   const publish=btn('Post update',async()=>{if(!input.value.trim()){say('Write an update first.',feedback);return}publish.disabled=true;try{await request('publish-update',{message:input.value});close();say('Update shared with your subscribers.')}catch(e){err(e,feedback)}finally{publish.disabled=false}},'sq-community-button sq-community-primary');c.append(publish)
@@ -114,7 +163,7 @@ if(dash){
   list.replaceChildren();pagination.replaceChildren();say('Loading…');
   try{
    const data=await request(tab+'?offset='+off);if(current!==generation)return;say('');
-   if(tab==='subscribers')list.append(btn('Share update',newUpdate,'sq-community-button sq-community-primary'));
+   if(tab==='subscribers'){const n=Number(data.pendingGuestCount||0);list.append(btn('Share update',newUpdate,'sq-community-button sq-community-primary'),make('p','sq-community-notice',n+' unverified guest '+(n===1?'subscriber':'subscribers')+' · On-device updates only; no email addresses are shared.'))}
    if(!data.items.length){const texts={inbox:'No incoming messages.',sent:'No sent messages.',subscribers:'No subscribers yet.',subscriptions:'You are not following any profiles yet.',updates:'No subscriber updates yet.',blocked:'No blocked senders.'};list.append(make('p','sq-community-notice',texts[tab]||'Nothing here yet.'))}
    for(const m of data.items){
     if(tab==='inbox'||tab==='sent'){
@@ -134,6 +183,10 @@ if(dash){
    if(off>0)pagination.append(btn('Previous',()=>load(tab,Math.max(0,off-25))));if(data.nextOffset!==null)pagination.append(btn('Next',()=>load(tab,data.nextOffset)));
   }catch(e){if(current!==generation)return;err(e);if(!e.signIn)list.append(btn('Retry',refresh))}
  }
+ const toggle=dash.querySelector('[data-community-messaging]');let allowed=false;
+ const renderToggle=()=>{toggle.setAttribute('aria-checked',String(allowed));toggle.textContent=allowed?'On':'Off';toggle.disabled=false};
+ async function getPreference(){try{const d=await request('preferences');allowed=d.allowMessaging;renderToggle()}catch(e){toggle.textContent='Retry';toggle.disabled=false;toggle.onclick=()=>getPreference();err(e);return}toggle.onclick=async()=>{toggle.disabled=true;try{const d=await request('preferences',{allowMessaging:!allowed});allowed=d.allowMessaging;say(allowed?'Public messaging enabled.':'Public messaging disabled.')}catch(e){err(e)}finally{renderToggle()}}}
+ if(toggle)getPreference();
  tabs.forEach(t=>t.onclick=()=>load(t.dataset.communityTab,0));load('inbox')
 }
 })();
