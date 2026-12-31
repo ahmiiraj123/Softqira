@@ -19,9 +19,9 @@ test('global search form is in the header on every public shell and there is exa
   }
  }finally{await fs.rm(out,{recursive:true,force:true})}
 });
-test('fixed artwork, rounded close control and live scene optical material without runtime pixel readback',async()=>{
+test('fixed artwork, rounded close control and worker-sampled optical material from public wallpaper',async()=>{
  const css=await fs.readFile('assets/liquid-public.css','utf8'),js=await fs.readFile('assets/liquid-public.js','utf8');
  assert.match(css,/\.sq-l-wallpaper\{position:fixed/);assert.match(css,/\.sq-l-close[^\n]*border-radius:50%/);
  assert.match(js,/sq-l-sheet-dim/);
- const optical=await fs.readFile('assets/liquid-refraction.js','utf8');assert.match(optical,/mode:'live-scene'/);assert.match(optical,/translate3d/);assert.doesNotMatch(optical,/getImageData|putImageData|createElement\('canvas'\)/);
+ const optical=await fs.readFile('assets/liquid-refraction.js','utf8');assert.match(optical,/transferControlToOffscreen/);assert.match(optical,/ctx\.drawImage\(image/);assert.equal((optical.match(/getImageData/g)||[]).length,1);assert.doesNotMatch(optical,/putImageData|scrollend/);
 });

@@ -1,0 +1,56 @@
+/* V3 material: a worker-sampled curved perimeter over native translucent
+   surfaces. This stylesheet does not change layout, control semantics or data. */
+.sq-edge-canvas{position:absolute;inset:0;display:block;pointer-events:none!important;user-select:none;max-width:none!important;max-height:none!important;border-radius:inherit;z-index:-1;opacity:.82}
+.sq-edge-document{z-index:-2;border-radius:0;opacity:1}
+[data-sq-edge-chrome]{isolation:isolate}
+[data-sq-edge-anchor]{position:relative}
+.sq-edge-wallpaper{position:fixed;inset:0;z-index:-3;pointer-events:none;background:#e4eef8 center/cover no-repeat}
+@supports(height:100lvh){.sq-edge-wallpaper,.sq-l-wallpaper{height:100lvh;bottom:auto}}
+body.sq-edge-standalone{position:relative;isolation:isolate;background:transparent!important}
+html:has(body.sq-edge-standalone){background:#e4eef8}
+body[data-sq-edge-ready] [data-sq-edge-surface]:not([data-sq-edge-chrome]){
+ --sq-lens-card:none;--sq-lens-panel:none;--sq-lens-button:none;--sq-lens-icon:none;
+ --sq-account-lens-card:none;--sq-account-lens-control:none;
+}
+body.sq-liquid[data-sq-edge-ready] [data-sq-edge-surface]:not([data-sq-edge-chrome]){
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body.sq-liquid[data-sq-edge-ready] :is(main .card,main .glass,.sq-l-spotlight,.sq-l-featured-grid,.qr-panel,.pdf-panel,.qr-editor,.qr-preview,.privacy-document,.privacy-contents,.privacy-hero,.about-card,.about-hero,.product-hero)[data-sq-edge-surface]{
+ background-image:linear-gradient(145deg,#ffffff35,#e7f4fb12 55%,#f3fbff26)!important;
+}
+body.sq-liquid[data-sq-edge-ready] :is(button,a.btn,a.pill,input,textarea,select,.sq-glass-select-trigger,.sq-glass-color-trigger,.sq-l-search-control,.sq-l-indicator)[data-sq-edge-surface]:not([data-sq-edge-chrome]):not([aria-pressed=true]):not([aria-selected=true]):not(.active){
+ background-image:linear-gradient(145deg,#ffffff52,#dceef627 58%,#fcffff46)!important;
+ background-color:transparent!important;
+}
+body.sq-liquid[data-sq-edge-ready] :is(.sq-l-detail,.sq-glass-alert,.sq-glass-color-dialog,.sq-glass-select-list,#sq-l-search-panel)[data-sq-edge-chrome]{
+ background:linear-gradient(145deg,#f3fbffb5,#e3f2fa90)!important;
+ backdrop-filter:blur(11px) saturate(135%);-webkit-backdrop-filter:blur(11px) saturate(135%);
+}
+body.sq-liquid[data-sq-edge-ready] .sq-l-detail .sq-l-sheet-scroll{background:transparent!important}
+body.sq-liquid[data-sq-edge-ready] :is(header.sq-public-header,nav.mobile.sq-public-nav)[data-sq-edge-chrome]{
+ background:linear-gradient(145deg,#f8fdff80,#dceef743 60%,#f2faff7a)!important;
+ backdrop-filter:blur(8px) saturate(135%);-webkit-backdrop-filter:blur(8px) saturate(135%);
+}
+body.sq-liquid[data-sq-edge-ready] :is(header.sq-public-header,nav.mobile.sq-public-nav,.sq-l-detail)>.sq-edge-canvas{opacity:.62}
+body.sq-edge-standalone[data-sq-edge-ready] :is(.card,.glass,.profile-panel,.profile-hero,.account-bootstrap-panel,.account-card,.auth-card,.account-panel,.stage:not(.full-preview),details,.box,.editor-intro)[data-sq-edge-surface]{
+ background-image:linear-gradient(145deg,#ffffff48,#e4f1fa20 55%,#f7fcff36)!important;
+}
+body.sq-edge-standalone[data-sq-edge-ready] :is(button,a.btn,input:not([type=range]),select,textarea,.sq-glass-select-trigger,.sq-glass-color-trigger)[data-sq-edge-surface]:not([aria-pressed=true]):not([aria-selected=true]):not(.active):not([data-color]){
+ background-image:linear-gradient(145deg,#ffffff65,#d9edf84a 58%,#f7fcff70)!important;
+}
+body.sq-edge-standalone[data-sq-edge-ready] :is(header,nav.mobile,#sq-game-header,.editor-header,.stage.full-preview,dialog[open],.sq-glass-select-list)[data-sq-edge-chrome]{
+ background-image:linear-gradient(145deg,#f7fcffa0,#e3eff677 55%,#f3faffb0)!important;
+}
+body.sq-edge-standalone[data-sq-edge-ready] [data-sq-edge-surface]:not([data-sq-edge-chrome]){
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ .sq-edge-canvas,.sq-edge-wallpaper{display:none!important}
+ body.sq-edge-standalone{background:#eef5fb!important}
+}
+body[data-sq-account-optics].sq-edge-standalone::before{display:none!important}
+body[data-sq-account-optics][data-sq-edge-ready] :is(#account-login .card,.account-intro,.account-bootstrap-panel,.profile-panel,.profile-hero)[data-sq-edge-surface]{background-color:transparent!important;background-image:linear-gradient(145deg,#ffffff5e,#e7f4fb25 55%,#f7fcff46)!important}
+body[data-sq-account-optics][data-sq-edge-ready] :is(button,input:not([type=range]),textarea,select,.btn)[data-sq-edge-surface]:not([aria-pressed=true]):not(.active){background-color:transparent!important;background-image:linear-gradient(145deg,#ffffff65,#dceef641,#f7fcff70)!important}
+/* The editor's actual 9:16 media canvas is never styled as a lens. */
+body.sq-reel-editor.sq-edge-standalone::before{display:none!important}
+body .sq-edge-canvas{background:transparent!important;border:0!important;box-shadow:none!important;margin:0!important;aspect-ratio:auto!important;object-fit:fill!important;max-height:none!important}

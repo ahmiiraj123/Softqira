@@ -49,7 +49,7 @@ test('game and directory crystal rims are present in render-blocking CSS, includ
   const htmls=await Promise.all(['index.html','city-driver/index.html'].map(file=>fs.readFile(path.join(dest,file),'utf8')));
   for(const html of htmls){
    assert.match(html,/<link rel="stylesheet" href="\/assets\/liquid-material-textures.css\?v=1"><link rel="stylesheet" href="\/assets\/game-header.css\?v=5">/);
-   assert.doesNotMatch(html,/liquid-refraction.js/);
+   if(html===htmls[0])assert.match(html,/liquid-refraction.js\?v=edge1/);else assert.doesNotMatch(html,/liquid-refraction.js/);
   }
   const texture=await fs.readFile(path.join(dest,'assets/liquid-material-textures.css'),'utf8');
   assert.match(texture,/body\[data-sq-game\]/);assert.match(texture,/--sq-lens-chrome:url\("data:image\/webp/);

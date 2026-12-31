@@ -6,9 +6,9 @@ test('Liquid Account material is bundled into both sign-in and profile styles be
   const [html,worker,style]=await Promise.all([read('./index.html'),read('./preview.mjs'),read('./liquid-account.css')]);
   assert.match(worker,/import liquidCss from '\.\/liquid-account\.css'/);
   assert.match(worker,/profileCss[\s\S]*\+liquidCss/);
-  assert.match(worker,/\[css\+'\\n'\+liquidCss\+'\\n'\+liquidTextures\+'\\n'\+brandStyles,'text\/css'\]/);
-  assert.match(html,/href="\/style\.css\?v=glass5"/);
-  assert.match(html,/href="\/profile-layout\.css\?v=glass5"/);
+  assert.match(worker,/\[css\+'\\n'\+liquidCss\+'\\n'\+liquidTextures\+'\\n'\+brandStyles\+'\\n'\+edgeCss,'text\/css'\]/);
+  assert.match(html,/href="\/style\.css\?v=edge1"/);
+  assert.match(html,/href="\/profile-layout\.css\?v=edge1"/);
   assert.match(style,/color-scheme:light/);
   assert.match(style,/prefers-reduced-transparency/);
   assert.match(style,/prefers-reduced-motion/);
