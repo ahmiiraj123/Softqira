@@ -220,7 +220,7 @@ body.sq-liquid.sq-unslop{--bg:#e5eff8;--surface:#f5faff;--line:#b5c8db;--text:#1
  .sq-liquid .sq-l-product-arrow{position:static;width:34px;height:34px;flex:none}
  .sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav{position:fixed;display:flex;align-items:center;justify-content:space-between;left:10px;right:10px;bottom:calc(9px + env(safe-area-inset-bottom));top:auto;width:auto;max-width:550px;margin:0 auto;height:72px;min-height:72px;padding:5px;gap:1px;border-radius:37px;border:1px solid #fff;background:linear-gradient(165deg,#f8feffb0,#e6f5ff64 57%,#f3fcffab);box-shadow:inset 0 2px 2px #fff,inset 0 -3px 6px #507a9b68,0 0 0 1px #86aac5aa,0 8px 26px #244f753e;backdrop-filter:blur(9px) saturate(160%);-webkit-backdrop-filter:blur(9px) saturate(160%);z-index:20;isolation:isolate;touch-action:pan-y;overflow:hidden}
  .sq-liquid nav.mobile.sq-public-nav.refract-card{position:fixed;background:linear-gradient(165deg,#f8feff9b,#e6f5ff40 57%,#f3fcff94)!important}
- .sq-liquid nav.mobile.sq-public-nav.refract-card>.refract-pixels{opacity:.45}
+ .sq-liquid nav.mobile.sq-public-nav.refract-card>.refract-pixels{opacity:.27}
  .sq-liquid nav.mobile.sq-public-nav[data-native-lens]{backdrop-filter:var(--native-lens) blur(4px) saturate(145%);-webkit-backdrop-filter:var(--native-lens) blur(4px) saturate(145%)}
  .sq-liquid nav.mobile.sq-public-nav[data-native-lens]>.refract-pixels{opacity:.23}
  .sq-liquid nav.mobile.sq-public-nav[data-sq-dock-ready] > a[data-site-nav],.sq-liquid.sq-unslop nav.mobile.sq-public-nav[data-sq-dock-ready] > a[data-site-nav]{position:relative;z-index:3;flex:1 1 0;flex-direction:column;gap:4px;min-height:57px;min-width:0;max-width:none;padding:4px 2px;line-height:1;white-space:nowrap;border-radius:28px;color:#24435b;background:transparent;border:0;box-shadow:none;transition:none;text-align:center;overflow:visible;font-size:.69rem;font-weight:620}
@@ -409,7 +409,7 @@ html[data-sq-input="keyboard"] .sq-liquid .search:focus-within{outline:2px solid
    wallpaper. Native backdrop blur remains live for text and UI beneath chrome. */
 html:has(body.sq-liquid){background:#e4eef8}
 body.sq-liquid,body.sq-liquid.sq-unslop{background:transparent!important}
-.sq-liquid .sq-l-wallpaper{position:fixed;inset:0;z-index:-3;pointer-events:none;background:#e4eef8 url('/assets/liquid-scene.svg') center center/cover no-repeat}
+.sq-liquid .sq-l-wallpaper{position:fixed;inset:0;z-index:-3;pointer-events:none;background:#e4eef8 url('/assets/liquid-scene.webp') center center/cover no-repeat}
 .sq-liquid .sq-l-optical-scene{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
 .sq-liquid[data-sq-optical="gpu"] main :is(.card,.glass,.about-card,.about-hero,.about-contact,.about-mission,.about-foundation,.sq-studio-visual,.privacy-hero,.privacy-contents,.privacy-document,.qr-panel,.pdf-panel,.product-hero,.sq-l-spotlight,.sq-l-featured-grid){background-image:linear-gradient(136deg,#ffffff5c,#e8f5fc18 45%,#d3ebf41c 72%,#f9feff75)!important;box-shadow:inset 0 2px 2px #fff,inset 2px 0 5px #ffffff8c,inset -2px -3px 7px #4f7c9e70,0 0 0 1px #91b4ca92,0 6px 17px #20476f27!important}
 /* One material for every editable control. Keep switches, range sliders and
@@ -660,23 +660,19 @@ body.sq-liquid main .sq-l-category-shell .card a.btn{background:none!important;b
  .sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header,.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav,.sq-liquid .sq-l-search-control,.sq-liquid .sq-l-detail,.sq-liquid #sq-l-search-panel{background:#f3f8fc!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 
-/* Live source optics: a shared wallpaper image is sampled with three different
-   powers, using compositor transforms and blended masks. No pasted texture.
+/* Live source optics: a single shared wallpaper image is sampled with one
+   compositor transform and no per-card mask. No pasted texture.
    Chrome supports actual SVG backdrop displacement; Safari retains real
    backdrop blur plus live magnification of the fixed public artwork. */
 body.sq-liquid{--sq-lens-card:none;--sq-lens-panel:none;--sq-lens-chrome:none;--sq-lens-dock:none;--sq-lens-button:none;--sq-lens-icon:none}
 .sq-liquid [data-sq-scene-owner]{isolation:isolate}
 .sq-liquid [data-sq-scene-anchor]{position:relative}
-.sq-liquid .sq-scene-lens{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:-1;display:block;contain:paint;isolation:isolate;opacity:.88}
-.sq-liquid .sq-scene-lens>span{position:absolute;inset:0;display:block;overflow:hidden;pointer-events:none}
+.sq-liquid .sq-scene-lens{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:-1;display:block;contain:paint;opacity:.63}
 .sq-liquid .sq-scene-lens img{position:absolute;left:0;top:0;max-width:none!important;max-height:none!important;object-fit:fill;transform-origin:0 0;pointer-events:none;user-select:none}
-.sq-liquid .sq-scene-core{opacity:.58}
-.sq-liquid .sq-scene-edge-x{-webkit-mask-image:linear-gradient(90deg,#000 0%,#000b 8%,transparent 20%,transparent 80%,#000b 92%,#000 100%);mask-image:linear-gradient(90deg,#000 0%,#000b 8%,transparent 20%,transparent 80%,#000b 92%,#000 100%)}
-.sq-liquid .sq-scene-edge-y{-webkit-mask-image:linear-gradient(180deg,#000 0%,#000b 8%,transparent 25%,transparent 75%,#000b 92%,#000 100%);mask-image:linear-gradient(180deg,#000 0%,#000b 8%,transparent 25%,transparent 75%,#000b 92%,#000 100%)}
 .sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header{background:linear-gradient(145deg,#f7fcff9c,#dfedf85c 52%,#edf6fc93)!important}
 .sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav{background:linear-gradient(145deg,#f5fcff8f,#daeaf55c 55%,#edf7fc9c)!important}
-.sq-liquid .top.sq-public-header>.sq-scene-lens,.sq-liquid nav.mobile.sq-public-nav>.sq-scene-lens{opacity:.45}
-.sq-liquid .sq-l-detail>.sq-scene-lens{opacity:.52}
+.sq-liquid .top.sq-public-header>.sq-scene-lens,.sq-liquid nav.mobile.sq-public-nav>.sq-scene-lens{opacity:.27}
+.sq-liquid .sq-l-detail>.sq-scene-lens{opacity:.24}
 .sq-liquid .sq-l-detail,.sq-liquid #sq-l-search-panel{background:linear-gradient(145deg,#f3fbff9c,#dceef76b)!important;-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%)}
 .sq-liquid .sq-l-detail[data-native-lens]{-webkit-backdrop-filter:var(--native-lens) blur(9px) saturate(147%);backdrop-filter:var(--native-lens) blur(9px) saturate(147%)}
 .sq-liquid .sq-l-detail .sq-l-sheet-scroll{background:transparent!important}
@@ -687,8 +683,17 @@ body.sq-liquid{--sq-lens-card:none;--sq-lens-panel:none;--sq-lens-chrome:none;--
 /* Do not let the separate consent panel or dock labels compete with modal content.
    The consent choice stays untouched and returns when the detail sheet closes. */
 .sq-liquid:has(.sq-l-detail[open]) .sq-cookie-banner{visibility:hidden}
-.sq-liquid .sq-l-detail>.sq-scene-lens{opacity:.65}
+.sq-liquid .sq-l-detail>.sq-scene-lens{opacity:.28}
 .sq-liquid .sq-l-detail .sq-l-sheet-scroll{background:linear-gradient(145deg,#f7fcff69,#e4f0fa57)!important;border-radius:inherit}
 .sq-liquid .sq-l-detail[data-native-lens]>.sq-scene-lens{opacity:.30}
 .sq-liquid .top.sq-public-header[data-native-lens]>.sq-scene-lens,.sq-liquid nav.mobile.sq-public-nav[data-native-lens]>.sq-scene-lens{opacity:.25}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.sq-liquid .sq-l-detail .sq-l-sheet-scroll{background:transparent!important}}
+
+/* Avoid nested backdrop filters and expensive reference-filter passes on phones.
+   The actual wallpaper lens is a single inexpensive transform. */
+@media(max-width:900px){
+ .sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header,.sq-liquid .top.sq-public-header[data-native-lens],.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav,.sq-liquid nav.mobile.sq-public-nav[data-native-lens]{-webkit-backdrop-filter:blur(8px) saturate(125%);backdrop-filter:blur(8px) saturate(125%)}
+ .sq-liquid .sq-l-search-control,.sq-liquid .sq-l-search-control[data-native-lens],.sq-liquid nav .sq-l-indicator,.sq-liquid nav .sq-l-indicator[data-native-lens]{-webkit-backdrop-filter:none;backdrop-filter:none}
+ .sq-liquid .sq-l-detail,.sq-liquid .sq-l-detail[data-native-lens]{-webkit-backdrop-filter:blur(12px) saturate(135%);backdrop-filter:blur(12px) saturate(135%)}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header,.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav,.sq-liquid .sq-l-detail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}

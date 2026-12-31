@@ -1,14 +1,13 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 test('public shells preload the actual optical source; they never load a baked card texture',async()=>{
  const css=await fs.readFile('assets/liquid-public.css','utf8'),build=await fs.readFile('deployment/liquid-public-design.mjs','utf8'),js=await fs.readFile('assets/liquid-refraction.js','utf8');
- assert.match(build,/rel="preload" href="\/assets\/liquid-scene.svg" as="image"/);
+ assert.match(build,/rel="preload" href="\/assets\/liquid-scene.webp" as="image"/);
  assert.doesNotMatch(build,/liquid-material-textures.css/);
- assert.match(js,/image\.src='\/assets\/liquid-scene.svg'/);
- assert.match(js,/cx\+\(bx-cx\)\*mx-r\.left/);
- assert.match(js,/cy\+\(by-cy\)\*my-r\.top/);
+ assert.match(js,/image\.src='\/assets\/liquid-scene.webp'/);
+ assert.match(js,/cx\+\(bx-cx\)\*m-r\.x/);
+ assert.match(js,/cy\+\(by-cy\)\*m-r\.y/);
  assert.match(js,/translate3d/);
- assert.match(css,/\.sq-scene-edge-x\{[^}]*mask-image/);
- assert.match(css,/\.sq-scene-edge-y\{[^}]*mask-image/);
+ assert.doesNotMatch(css,/\.sq-scene-edge-[xy][^\n]*mask-image/);
  assert.doesNotMatch(js,/getImageData|putImageData|toDataURL|createElement\('canvas'\)|scrollend/);
  assert.match(js,/mode:'live-scene'/);
 });

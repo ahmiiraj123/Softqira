@@ -134,7 +134,7 @@
 // page or user information into images. Controls and all text stay above the lens.
 (function(){
  if(!document.body?.classList.contains('sq-liquid'))return;const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');svg.style.cssText='position:absolute;width:0;height:0;pointer-events:none;overflow:hidden';const defs=document.createElementNS(NS,'defs');svg.append(defs);document.body.prepend(svg);
- const browserNative=/Chrom(e|ium)|Edg\//.test(navigator.userAgent)&&!/CriOS|EdgiOS/.test(navigator.userAgent)&&CSS.supports('backdrop-filter','url(#test)');
+ const browserNative=matchMedia('(min-width:901px)').matches&&/Chrom(e|ium)|Edg\//.test(navigator.userAgent)&&!/CriOS|EdgiOS/.test(navigator.userAgent)&&CSS.supports('backdrop-filter','url(#test)');
  const reduceTransparency=matchMedia('(prefers-reduced-transparency: reduce)'),highContrast=matchMedia('(prefers-contrast: more)');
  const list=[['header','header.sq-public-header'],['search','#sq-l-search-control'],['dock','nav.mobile.sq-public-nav'],['indicator','nav.mobile .sq-l-indicator'],['sheet','#sq-liquid-detail']];
  let count=0;
