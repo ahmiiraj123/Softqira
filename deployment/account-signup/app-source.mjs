@@ -1,4 +1,6 @@
 import {createAuthClient} from '@neon/auth';
+import {loadAccountBrand} from '../../accounts-source/brand-client.mjs';
+void loadAccountBrand();
 const auth=createAuthClient('https://ep-spring-star-bhp21vck.neonauth.c-10.eu-central-1.aws.neon.tech/neondb/auth');
 const $=s=>document.getElementById(s);
 let details,registrationToken,submitted=false,phoneToken;
@@ -6,9 +8,11 @@ const returns=new Set(['main','links','tools','hisab','kamyti','games','admin'])
 const returnTo=new URLSearchParams(location.search).get('return');
 const resume=new URLSearchParams(location.search).get('resume')==='1';
 const params=new URLSearchParams();if(returns.has(returnTo))params.set('return',returnTo);if(resume)params.set('resume','1');const suffix=params.size?'?'+params.toString():'';
+const signin='https://accounts.softqira.com/login'+(resume?'?signup_resume=1':suffix);
+for(const id of ['signup-signin','signup-other-signin']){const button=$(id);if(button)button.onclick=()=>location.assign(signin)}
 const isProfile=['/profile','/profile/'].includes(location.pathname);
 function message(v,error=false){$('status').textContent=v||'';$('status').classList.toggle('error',error)}
-function stage(id,title,subtitle,num){for(const x of ['details','verify-email','complete','profile-login','profile-view'])$(x).hidden=x!==id;for(let i=1;i<=3;i++)i===num?$('s'+i).setAttribute('aria-current','step'):$('s'+i).removeAttribute('aria-current');$('heading').textContent=title;$('subtitle').textContent=subtitle;}
+function stage(id,title,subtitle,num){$('signup-signin').hidden=id==='profile-view'||id==='profile-login';for(const x of ['details','verify-email','complete','profile-login','profile-view'])$(x).hidden=x!==id;for(let i=1;i<=3;i++)i===num?$('s'+i).setAttribute('aria-current','step'):$('s'+i).removeAttribute('aria-current');$('heading').textContent=title;$('subtitle').textContent=subtitle;}
 async function endpoint(path,body,token){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(35000)});const d=await r.json();if(!r.ok)throw Error(d.error||'Try again shortly.');return d}
 function run(form,fn){form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('button');if(button.disabled)return;button.disabled=true;message('');try{await fn(Object.fromEntries(new FormData(form)))}catch(e){message(e.message||'Try again shortly.',true)}finally{button.disabled=false}}}
 run($('details'),async v=>{details={name:v.name.trim(),email:v.email.trim().toLowerCase(),username:v.username.trim().toLowerCase(),phone:v.phone,password:v.password};const d=await endpoint('/api/start',{email:details.email,username:details.username,phone:details.phone});registrationToken=d.token;

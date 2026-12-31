@@ -1,0 +1,7 @@
+/* Only signup-specific content; all chrome and liquid materials come from Accounts. */
+#account-login #content .small{font-size:12px;line-height:1.55;margin:9px 0 15px}
+#account-login #content .notice{border:1px solid var(--line);border-radius:18px;padding:14px;margin:14px 0;background:var(--surface)}
+#account-login #content .notice strong{display:block;font-size:16px}
+#account-login #content #phone-confirmed{font-weight:650}
+#account-login #status.error{color:#a13444}
+#account-login [hidden]{display:none!important}
