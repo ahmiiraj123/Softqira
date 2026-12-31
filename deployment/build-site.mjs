@@ -33,6 +33,23 @@ async function applyPublicHeaders(out){
   if(next!==html)await fs.writeFile(file,next);
  }
 }
+// Generate the opt-in loader preview from the finished public homepage so it uses the same live layout.
+export function renderLoaderPreview(home,template){
+ const styles=template.match(/<style id="sq-loader-preview-css">[\s\S]*?<\/style>/i)?.[0];
+ const overlay=template.match(/<svg id="sq-preview-filter"[\s\S]*?(?=<\/body>)/i)?.[0];
+ if(!styles||!overlay||!/<\/head>/i.test(home)||!/<\/body>/i.test(home))throw Error('Invalid loader preview template');
+ let html=home.replace(/<title>[\s\S]*?<\/title>/i,'<title>Softqira | Forward Erase Liquid Glass Preview</title>').replace(/<meta\s+name="robots"[^>]*>/gi,'').replace(/<link\s+rel="canonical"[^>]*>/gi,'').replace(/<script\s+type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<meta\s+(?:property="og:[^"]+"|name="twitter:[^"]+")[^>]*>/gi,'');
+ return html.replace(/<\/head>/i,()=>'<meta name="robots" content="noindex, nofollow">'+styles+'</head>').replace(/<\/body>/i,()=>overlay+'</body>');
+}
+async function applyLoaderPreview(root,out){
+ const source=path.join(root,'loader-preview.html');
+ const template=await fs.readFile(source,'utf8').catch(e=>{if(e.code==='ENOENT')return null;throw e});
+ if(template===null)return;
+ if(secretLike(template))throw Error('Potential credential in loader preview template');
+ const home=await fs.readFile(path.join(out,'index.html'),'utf8');
+ await fs.writeFile(path.join(out,'loader-preview.html'),renderLoaderPreview(home,template));
+}
+
 async function copyFile(src,dst){await fs.mkdir(path.dirname(dst),{recursive:true});await fs.copyFile(src,dst)}
 export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug),{localGames=false}={}){if(!safeName.test(slug))throw Error('Invalid website folder');const source=slug==='main'||slug==='qrcode'?null:(await subdomainSources(root)).get(slug);if(slug==='main'){
  await fs.mkdir(out,{recursive:true});for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','privacy.html','sitemap.xml','robots.txt'])await copyFile(path.join(root,name),path.join(out,name));
@@ -83,7 +100,7 @@ export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug),
   const privateSEOHeaders=['/central-login','/central-login.html','/central-login/','/tools/reel/intro','/tools/reel/intro.html','/tools/reel/intro/'].map(route=>route+'\n  X-Robots-Tag: noindex, nofollow\n').join('\n');
   await fs.writeFile(path.join(out,'_headers'),common+(slug==='admin'?admin:'')+'\n'+(slug==='main'?'\n'+profileHeaders+'\n'+privateSEOHeaders:''));
  }
- if(slug==='main'){await applyPublicHeaders(out);await applyContactPage(out);await applyLiquidPublicDesign(out);}
+ if(slug==='main'){await applyPublicHeaders(out);await applyContactPage(out);await applyLiquidPublicDesign(out);await applyLoaderPreview(root,out);}
  if(['main','tools','admin','hisab'].includes(slug)){await copyFile(path.join(root,'shared','auth','central-session-client.js'),path.join(out,'central-session.js'));await applyCentralClient(out,slug)}
  const registry=await fs.readFile(path.join(root,'deployment/app-registry.json'),'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return {};throw e});if(usesSharedBrand(slug,registry)){await copyFile(new URL('../assets/softqira-favicon.png',import.meta.url),path.join(out,'assets','softqira-favicon.png'));await copyFile(new URL('../assets/softqira-icon-apple-180.png',import.meta.url),path.join(out,'assets','softqira-icon-apple-180.png'));await applySharedIcons(out);}
  return out;}
