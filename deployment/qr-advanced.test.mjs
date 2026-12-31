@@ -23,3 +23,18 @@ test('reject unreadable colors, unsafe style or out-of-range payload; SVG includ
  const svg=svgForMatrix(qr,style);
  assert.match(svg,/viewBox="0 0 10 10"/);assert.match(svg,/fill="#111827"/);assert.match(svg,/M4 4h1v1h-1z/);
 });
+test('optional rounded and dots style preserves all reserved dark modules and quiet zone',()=>{
+ const config={foreground:'#111827',background:'#ffffff',size:512,margin:4,level:'M'};
+ const qr={size:2,data:Uint8Array.from([1,1,0,1]),reservedBit:Uint8Array.from([1,0,0,1])};
+ const classic=svgForMatrix(qr,validateStyle(config));
+ assert.match(classic,/M4 4h1v1h-1zM5 4h1v1h-1zM5 5h1v1h-1z/);
+ for(const pattern of ['rounded','dots']){
+  const svg=svgForMatrix(qr,validateStyle({...config,pattern}));
+  assert.match(svg,/viewBox="0 0 10 10"/);
+  assert.match(svg,/M4 4h1v1h-1z/);
+  assert.match(svg,/M5 5h1v1h-1z/);
+  assert.doesNotMatch(svg,/M5 4h1v1h-1z/);
+  assert.match(svg,/shape-rendering="geometricPrecision"/);
+ }
+ assert.throws(()=>validateStyle({...config,pattern:'<script>'}));
+});

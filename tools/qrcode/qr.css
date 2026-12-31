@@ -54,3 +54,46 @@
 .sq-qr-page .qr-info p{font-size:13px;color:#acbed6;line-height:1.55;margin:0}
 @media(max-width:850px){.sq-qr-page .qr-workspace{grid-template-columns:1fr;gap:16px}.sq-qr-page .qr-preview{position:static}.sq-qr-page .qr-hero{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:18px}.sq-qr-page .qr-info{grid-template-columns:1fr}.sq-qr-page .qr-shell{padding-top:22px}}
 @media(max-width:420px){.sq-qr-page .qr-shell{padding-inline:12px}.sq-qr-page .qr-panel{padding:16px;border-radius:18px}.sq-qr-page .qr-type{padding:9px 7px;gap:5px;font-size:12px}.sq-qr-page .qr-type svg{width:18px;height:18px;flex-basis:18px}.sq-qr-page #qr-fields{grid-template-columns:1fr}.sq-qr-page .qr-section-title h2,.sq-qr-page .qr-preview h2{font-size:18px}.sq-qr-page .qr-preview-head{align-items:flex-start}.sq-qr-page .qr-badge{max-width:110px;text-align:center}}
+
+/* Preview is first in document and visible at the top of both layouts. */
+.sq-qr-page.sq-liquid .qr-hero{margin-bottom:18px}
+.sq-qr-page .qr-workspace{grid-template-areas:"editor preview";grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.sq-qr-page .qr-preview{grid-area:preview}
+.sq-qr-page .qr-editor{grid-area:editor}
+.sq-qr-page.sq-liquid .qr-types{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:visible}
+.sq-qr-page .qr-type{justify-content:center;text-align:center;min-width:0}
+.sq-qr-page .qr-type span{min-width:0;overflow-wrap:anywhere}
+.sq-qr-page .qr-patterns{margin:0 0 18px;padding:0;border:0;min-width:0}
+.sq-qr-page .qr-patterns legend{font-size:13px;font-weight:700;margin:0 0 8px;color:#36536c}
+.sq-qr-page .qr-pattern-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sq-qr-page.sq-liquid #form .qr-pattern{display:grid;place-items:center;gap:7px;padding:11px 6px;min-width:0;border:1px solid rgba(255,255,255,.68);border-radius:17px;background:linear-gradient(150deg,rgba(239,249,255,.59),rgba(193,216,236,.28));color:#36546f;box-shadow:inset 0 1px 2px rgba(255,255,255,.75),0 3px 7px rgba(46,75,103,.07);font:650 13px/1.3 system-ui,sans-serif;cursor:pointer}
+.sq-qr-page.sq-liquid #form .qr-pattern svg{width:26px;height:26px;fill:currentColor}
+.sq-qr-page.sq-liquid #form .qr-pattern[aria-pressed=true]{background:linear-gradient(150deg,rgba(193,222,245,.93),rgba(211,213,243,.52));box-shadow:inset 0 0 0 1px rgba(66,115,156,.34),inset 0 1px 2px rgba(255,255,255,.75),0 3px 7px rgba(46,75,103,.09);color:#1c4d75}
+.sq-qr-page .qr-paper canvas[data-pattern=rounded],.sq-qr-page .qr-paper canvas[data-pattern=dots]{image-rendering:auto}
+@media(max-width:850px){
+ .sq-qr-page .qr-workspace{grid-template-areas:"preview" "editor";grid-template-columns:minmax(0,1fr)}
+ .sq-qr-page .qr-preview{position:static}
+ .sq-qr-page.sq-liquid .qr-paper{max-width:min(232px,100%);padding:10px;border-radius:17px}
+ .sq-qr-page .qr-preview-head{margin-bottom:12px}
+ .sq-qr-page .qr-details{margin-block:8px}
+ .sq-qr-page.sq-liquid .qr-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .sq-qr-page.sq-liquid .qr-type{flex-direction:column;justify-content:center;min-height:64px;gap:7px;padding:9px 4px}
+ .sq-qr-page .qr-type svg{width:20px;height:20px;flex:none}
+ .sq-qr-page .qr-downloads .btn{min-width:0}
+}
+@media(max-width:380px){
+ .sq-qr-page.sq-liquid .qr-paper{max-width:190px}
+ .sq-qr-page.sq-liquid .qr-type{font-size:11px}
+ .sq-qr-page .qr-downloads{gap:7px}
+}
+/* Compact the introduction on phones so the preview itself starts in view. */
+@media(max-width:850px){
+ .sq-qr-page.sq-liquid .qr-back{margin-bottom:8px}
+ .sq-qr-page.sq-liquid .qr-hero{gap:6px;margin-bottom:12px}
+ .sq-qr-page.sq-liquid .qr-hero .qr-eyebrow{display:none}
+ .sq-qr-page.sq-liquid .qr-hero h1{font-size:clamp(26px,7.4vw,32px);margin:0 0 4px;line-height:1.12}
+ .sq-qr-page.sq-liquid .qr-hero p{margin:0;font-size:14px;line-height:1.35}
+ .sq-qr-page.sq-liquid .qr-hero .qr-private{font-size:11px;gap:5px;padding:5px 9px}
+ .sq-qr-page.sq-liquid .qr-private svg{width:15px;height:15px}
+}
+@media(max-width:380px){.sq-qr-page.sq-liquid .qr-paper{max-width:176px}}

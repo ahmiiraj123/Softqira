@@ -3,12 +3,29 @@ document.addEventListener('DOMContentLoaded',async()=>{
  const q=(new URLSearchParams(location.search).get('q')||'').slice(0,160);let page=1,sequence=0,abort=null;
  const previous=S.el('button','btn quiet','← Previous'),next=S.el('button','btn quiet','Next →'),position=S.el('span','catalogue-page-label');
  previous.type=next.type='button';previous.onclick=()=>load(page-1,true);next.onclick=()=>load(page+1,true);pager.append(previous,position,next);
+ const placeholder='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="m10 8 5 4-5 4z"/></svg>';
+ // A local still from the original Founder intro template. Catalogue-supplied
+ // covers remain supported, with the bundled still as a reliable fallback.
+ const founderCover=S.safePath('tools/reel/media/founder-intro-cover.webp');
+ function coverFor(art,r){
+  const fallback=r.id==='intro'?founderCover:null;
+  const thumbnail=S.safeMedia(r.thumbnail)||fallback;
+  if(!thumbnail){art.innerHTML=placeholder;return}
+  const im=S.el('img','reel-cover-image');
+  const describe=source=>source===fallback?'Founder intro template preview':(r.name||'Reel')+' template preview';
+  const show=source=>{im.alt=describe(source);im.classList.toggle('reel-cover-founder',source===fallback);im.src=source};
+  im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';
+  im.addEventListener('error',()=>{
+   if(fallback&&im.src!==fallback)show(fallback)
+   else art.innerHTML=placeholder;
+  });
+  show(thumbnail);art.append(im);
+ }
  function render(items){
   grid.replaceChildren();
   for(const r of items){
    const card=S.el('article','card'),art=S.el('div','reel-thumbnail');
-   art.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="m10 8 5 4-5 4z"/></svg>';
-   const thumbnail=S.safeMedia(r.thumbnail);if(thumbnail){art.replaceChildren();const im=S.el('img');im.src=thumbnail;im.referrerPolicy='no-referrer';im.alt=r.name;im.loading='lazy';im.style.cssText='width:100%;height:100%;object-fit:contain;border-radius:12px';art.append(im)}
+   coverFor(art,r);
    const target=S.safeHttps(r.href),a=S.el(target?'a':'button','btn primary',target?'Edit reel →':'Unavailable');if(target)a.href=target;else{a.disabled=true;a.setAttribute('aria-disabled','true')}
    card.append(art,S.el('h3','',r.name),S.el('p','',r.description||'Customisable video template'),a);grid.append(card);
   }

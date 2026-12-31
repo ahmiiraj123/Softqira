@@ -26,14 +26,34 @@ export function buildPayload(type,v){
 const hex=/^#[0-9a-f]{6}$/i;
 function luminance(c){const a=c.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return a[0]*.2126+a[1]*.7152+a[2]*.0722}
 export function validateStyle(input){
- const foreground=input.foreground,background=input.background,size=Number(input.size),margin=Number(input.margin),level=input.level;
- if(!hex.test(foreground)||!hex.test(background)||![256,512,1024,2048].includes(size)||![4,6,8].includes(margin)||!['L','M','Q','H'].includes(level))throw Error('Choose valid QR design options.');
+ const foreground=input.foreground,background=input.background,size=Number(input.size),margin=Number(input.margin),level=input.level,pattern=input.pattern??'square';
+ if(!hex.test(foreground)||!hex.test(background)||![256,512,1024,2048].includes(size)||![4,6,8].includes(margin)||!['L','M','Q','H'].includes(level)||!['square','rounded','dots'].includes(pattern))throw Error('Choose valid QR design options.');
  const dark=luminance(foreground),light=luminance(background),contrast=(light+.05)/(dark+.05);
  if(dark>=light||contrast<4.5)throw Error('Use a dark QR color on a light background with strong contrast.');
- return {foreground:foreground.toLowerCase(),background:background.toLowerCase(),size,margin,level,contrast};
+ return {foreground:foreground.toLowerCase(),background:background.toLowerCase(),size,margin,level,contrast,pattern};
+}
+// Draw only non-reserved dark data modules with decorative shapes. The QR
+// encoder marks every functional module (finder, timing, alignment, format,
+// version); preserve these exactly, including their separators and quiet zone.
+export function matrixPath(qr,style){
+ const pattern=style.pattern??'square';let d='';
+ const hasReserved=typeof qr.isReserved==='function'||qr.reservedBit?.length===qr.size*qr.size;
+ for(let y=0;y<qr.size;y++)for(let x=0;x<qr.size;x++){
+  if(!qr.data[y*qr.size+x])continue;
+  const a=x+style.margin,b=y+style.margin;
+  const reserved=!hasReserved||(typeof qr.isReserved==='function'?qr.isReserved(y,x):qr.reservedBit[y*qr.size+x]);
+  if(pattern==='square'||reserved)d+='M'+a+' '+b+'h1v1h-1z';
+  else if(pattern==='rounded'){
+   // Full-size modules with gently rounded corners; avoid shrinking squares.
+   d+='M'+a+' '+(b+.22)+'q0 -.22 .22 -.22h.56q.22 0 .22 .22v.56q0 .22 -.22 .22h-.56q-.22 0 -.22 -.22z';
+  }else{
+   // Each dot remains nearly full diameter; scanner samples its centre.
+   d+='M'+(a+.5)+' '+(b+.02)+'a.48 .48 0 1 1 0 .96a.48 .48 0 1 1 0 -.96z';
+  }
+ }
+ return d;
 }
 export function svgForMatrix(qr,style){
- const n=qr.size+style.margin*2;let d='';
- for(let y=0;y<qr.size;y++)for(let x=0;x<qr.size;x++)if(qr.data[y*qr.size+x])d+='M'+(x+style.margin)+' '+(y+style.margin)+'h1v1h-1z';
- return '<svg xmlns="http://www.w3.org/2000/svg" width="'+style.size+'" height="'+style.size+'" viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges"><rect width="'+n+'" height="'+n+'" fill="'+style.background+'"/><path fill="'+style.foreground+'" d="'+d+'"/></svg>';
+ const n=qr.size+style.margin*2,d=matrixPath(qr,style),rendering=(style.pattern??'square')==='square'?'crispEdges':'geometricPrecision';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+style.size+'" height="'+style.size+'" viewBox="0 0 '+n+' '+n+'" shape-rendering="'+rendering+'"><rect width="'+n+'" height="'+n+'" fill="'+style.background+'"/><path fill="'+style.foreground+'" d="'+d+'"/></svg>';
 }

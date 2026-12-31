@@ -7,8 +7,8 @@ test('Liquid Account material is bundled into both sign-in and profile styles be
   assert.match(worker,/import liquidCss from '\.\/liquid-account\.css'/);
   assert.match(worker,/profileCss[\s\S]*\+liquidCss/);
   assert.match(worker,/\[css\+'\\n'\+liquidCss\+'\\n'\+brandStyles,'text\/css'\]/);
-  assert.match(html,/href="\/style\.css\?v=glass3"/);
-  assert.match(html,/href="\/profile-layout\.css\?v=glass3"/);
+  assert.match(html,/href="\/style\.css\?v=glass4"/);
+  assert.match(html,/href="\/profile-layout\.css\?v=glass4"/);
   assert.match(style,/color-scheme:light/);
   assert.match(style,/prefers-reduced-transparency/);
   assert.match(style,/prefers-reduced-motion/);

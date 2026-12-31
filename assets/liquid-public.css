@@ -579,3 +579,22 @@ body.sq-liquid{
  }
  .sq-liquid #sq-l-search-panel{background:linear-gradient(145deg,#f3fbfff8,#e0eff9f0)!important}
 }
+
+/* Bind mobile optical pixels to their actual material element. Async Safari
+   scrolling may delay a texture update, but it cannot move a clipped skin
+   separately from its card. Native CSS glass remains visible while moving. */
+.sq-liquid [data-sq-lens-owner]{isolation:isolate}
+.sq-liquid [data-sq-lens-anchor]{position:relative;inset:auto!important}
+.sq-liquid .sq-l-bound-lens{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.85;transition:opacity .16s ease}
+.sq-liquid :is(header.sq-public-header,nav.mobile.sq-public-nav,.sq-l-detail,.sq-l-search-control,#sq-l-search-panel)>.sq-l-bound-lens{opacity:.22}
+.sq-liquid main :is(.iconbox,.tile-icon,.about-icon,.btn,.pill,.favorite-toggle,.sq-glass-select-trigger,.sq-glass-color-trigger)>.sq-l-bound-lens{opacity:.42}
+.sq-liquid[data-sq-optical-moving] .sq-l-bound-lens{opacity:.18}
+.sq-liquid[data-sq-optical-moving] :is(header.sq-public-header,nav.mobile.sq-public-nav,.sq-l-detail,.sq-l-search-control)>.sq-l-bound-lens{opacity:.08}
+@media(max-width:900px){
+ .sq-liquid .top.sq-public-header>.shell{--sq-header-gap:6px}
+ .sq-liquid .top.sq-public-header .sq-l-account-card{flex:0 0 44px;width:44px;min-width:0;overflow:hidden;opacity:1;margin-left:0;transition:flex-basis .32s cubic-bezier(.19,.86,.22,1),width .32s cubic-bezier(.19,.86,.22,1),margin-left .32s cubic-bezier(.19,.86,.22,1),opacity .2s ease}
+ .sq-liquid .top.sq-public-header .sq-l-account-card:has(#sq-header-signout[hidden]){flex-basis:0;width:0;opacity:0;margin-left:calc(-1 * var(--sq-header-gap));pointer-events:none}
+}
+@media(max-width:350px){.sq-liquid .top.sq-public-header>.shell{--sq-header-gap:4px}}
+@media(prefers-reduced-motion:reduce){.sq-liquid .sq-l-bound-lens,.sq-liquid .top.sq-public-header .sq-l-account-card{transition:none!important}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.sq-liquid .sq-l-bound-lens{display:none!important}}

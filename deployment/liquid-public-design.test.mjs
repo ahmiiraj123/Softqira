@@ -10,7 +10,7 @@ test('approved Liquid Glass applies to public browsing and QR shell pages with r
   await buildSite(process.cwd(),'main',out);
   const read=name=>fs.readFile(path.join(out,name),'utf8');
   for(const file of ['index.html','tools/index.html','apps.html','portfolio.html','about.html','privacy.html','categories/index.html','tools/reel/index.html']){
-   const page=await read(file);assert.match(page,/<body[^>]+sq-liquid/);assert.match(page,/assets\/liquid-public\.css\?v=5/);assert.match(page,/assets\/liquid-public\.js\?v=4/);assert.match(page,/id="account"/);assert.match(page,/aria-label="Mobile navigation"/);assert.match(page,/href="https:\/\/accounts.softqira.com\/"/);
+   const page=await read(file);assert.match(page,/<body[^>]+sq-liquid/);assert.match(page,/assets\/liquid-public\.css\?v=6/);assert.match(page,/assets\/liquid-public\.js\?v=4/);assert.match(page,/id="account"/);assert.match(page,/aria-label="Mobile navigation"/);assert.match(page,/href="https:\/\/accounts.softqira.com\/"/);
    assert.equal((page.match(/class="sq-dock-label"/g)||[]).length,5);
   }
   const home=await read('index.html'); assert.match(home,/id="site-search"/); assert.match(home,/sq-l-spotlight/);assert.match(home,/id="sq-home-featured"/);assert.match(home,/id="sq-liquid-detail"/);assert.match(home,/href="https:\/\/games.softqira.com\/"[^>]*>Browse Games/);assert.match(home,/href="\/categories\/"[^>]*>View All Categories/);
