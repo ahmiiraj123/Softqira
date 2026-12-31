@@ -9,10 +9,10 @@ test('Founder intro template has a published local fallback portrait cover and l
  try{
   await buildSite(process.cwd(),'main',out);
   const gallery=await fs.readFile(path.join(out,'tools/reel/index.html'),'utf8');
-  assert.match(gallery,/gallery-cover\.css\?v=1/);
+  assert.match(gallery,/gallery-cover\.css\?v=2/);
   const css=await fs.readFile(path.join(out,'tools/reel/gallery-cover.css'),'utf8');
   assert.match(css,/overflow:hidden/);assert.match(css,/object-fit:contain/);
-  assert.match(gallery,/reel-gallery\.js\?v=cover1/);
+  assert.match(gallery,/reel-gallery\.js\?v=motion1/);
   const script=await fs.readFile(path.join(out,'assets/reel-gallery.js'),'utf8');
   assert.match(script,/tools\/reel\/media\/founder-intro-cover\.webp/);
   assert.match(script,/\.loading=['"]lazy['"]/);

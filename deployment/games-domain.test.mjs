@@ -6,7 +6,7 @@ test('Games landing and shared header use the same lightweight crystal material 
  const dest=await fs.mkdtemp(path.join(os.tmpdir(),'sq-games-crystal-'));try{
   await buildGames(root,dest);
   const home=await fs.readFile(path.join(dest,'index.html'),'utf8'),game=await fs.readFile(path.join(dest,'city-driver/index.html'),'utf8'),source=await fs.readFile(path.join(root,'categories/games/city-driver/index.html'),'utf8'),css=await fs.readFile(path.join(dest,'assets/game-header.css'),'utf8');
-  assert.match(home,/\/assets\/game-header.css\?v=4/);assert.match(game,/\/assets\/game-header.css\?v=4/);
+  assert.match(home,/\/assets\/game-header.css\?v=5/);assert.match(game,/\/assets\/game-header.css\?v=5/);
   assert.match(css,/body\[data-sq-game="directory"\][^{}]*\{[^}]*\/assets\/liquid-scene.svg/);
   assert.match(css,/#sq-game-header a:focus-visible\{[^}]*outline:2px solid #254862/);
   assert.match(css,/body\[data-sq-game\]:not\(\[data-sq-game="directory"\]\) #sq-game-header\{[^}]*backdrop-filter:none/);
@@ -40,5 +40,22 @@ test('game chrome is floating and all current game dropdowns receive a non-nativ
   assert.match(control,/new Event\('change'/);
   assert.doesNotMatch(game,/\b(?:window\.)?(?:alert|confirm|prompt)\s*\(/);
   assert.doesNotMatch(await fs.readFile(path.join(dest,'index.html'),'utf8'),/game-dropdowns.js/);
+ }finally{await fs.rm(dest,{recursive:true,force:true})}
+});
+
+test('game and directory crystal rims are present in render-blocking CSS, including without JS',async()=>{
+ const dest=await fs.mkdtemp(path.join(os.tmpdir(),'sq-games-crystal-permanent-'));try{
+  await buildGames(root,dest);
+  const htmls=await Promise.all(['index.html','city-driver/index.html'].map(file=>fs.readFile(path.join(dest,file),'utf8')));
+  for(const html of htmls){
+   assert.match(html,/<link rel="stylesheet" href="\/assets\/liquid-material-textures.css\?v=1"><link rel="stylesheet" href="\/assets\/game-header.css\?v=5">/);
+   assert.doesNotMatch(html,/liquid-refraction.js/);
+  }
+  const texture=await fs.readFile(path.join(dest,'assets/liquid-material-textures.css'),'utf8');
+  assert.match(texture,/body\[data-sq-game\]/);assert.match(texture,/--sq-lens-chrome:url\("data:image\/webp/);
+  const css=await fs.readFile(path.join(dest,'assets/game-header.css'),'utf8');
+  assert.match(css,/#sq-game-header\{[^}]*background:var\(--sq-lens-chrome/);
+  assert.match(css,/body\[data-sq-game="directory"\] \.card\{[^}]*background:var\(--sq-lens-card/);
+  assert.match(css,/\.sq-game-dropdown-menu\{[^}]*background:var\(--sq-lens-panel/);
  }finally{await fs.rm(dest,{recursive:true,force:true})}
 });

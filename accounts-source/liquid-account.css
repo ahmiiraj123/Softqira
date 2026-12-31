@@ -1,14 +1,9 @@
 /* The Accounts surface uses the public Softqira Discover palette and crystal
    material. The wallpaper is static and local; only chrome blurs its backdrop.
-   One detached GPU scene, settled card-clipped lenses, no remote textures or auth changes. */
+   Precomputed and permanently clipped optical textures, no runtime renderer. */
 :root{color-scheme:light;--bg:#e5eff8;--surface:#f5faff;--line:#b5c8db;--text:#162d46;--muted:#405a73;--cyan:#24658f;--violet:#6b609c;--grad:linear-gradient(145deg,#faffff,#cfebf8 58%,#b4d7ec);--sq-account-glass:linear-gradient(150deg,#fff9 0%,#f3fbff44 46%,#d9e9f45e 100%);--sq-account-rim:inset 0 1px 2px #fffc,inset 0 -2px 6px #496e9524,0 1px 1px #7398b12b,0 8px 25px #31587812;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
 body,body.account-profile-view{background:transparent;color:#162d46;min-height:100svh;isolation:isolate}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;background:#e7eef8 url('/liquid-scene.svg?v=glass4') center/cover no-repeat}
-/* The optical pixels are physically clipped inside the card. Unlike a fixed
-   viewport overlay, they always scroll and resize with the owning material. */
-[data-sq-account-lens]{position:relative;isolation:isolate}
-.sq-acc-local-lens{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:inherit;z-index:-1;pointer-events:none;clip-path:inset(0 round 26px)}
-body:not([data-sq-account-optical="gpu"]) .sq-acc-local-lens{visibility:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;background:#e7eef8 url('/liquid-scene.svg?v=glass5') center/cover no-repeat}
 body [hidden]{display:none!important}
 body :is(h1,h2,h3){color:#162d46;letter-spacing:-.035em}
 body :is(a,button,input,select,textarea){-webkit-tap-highlight-color:transparent}
@@ -125,9 +120,6 @@ body.account-profile-view .top.sq-public-header .sq-header-actions{grid-template
  border:1px solid #ffffff91;border-radius:28px;background:var(--sq-account-glass);
  box-shadow:var(--sq-account-rim)
 }
-body[data-sq-account-optical="gpu"] [data-sq-account-lens]{
- background:linear-gradient(145deg,#ffffff74,#f9fdff22 42%,#e6f1f439 75%,#ffffff50)
-}
 .account-header,.account-bootstrap-bar,body.account-profile-view .top.sq-public-header{
  background:linear-gradient(175deg,#f7fbff99,#e2eff556);border-color:#ffffff91;
  box-shadow:inset 0 1px 2px #fffb,inset 0 -2px 4px #658ca820,0 5px 14px #3d5f7920;
@@ -184,9 +176,8 @@ body.account-profile-view #profile-content{gap:16px}
 }
 @media(max-width:350px){#account-login .card{padding:23px 18px}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
- .sq-acc-local-lens{display:none!important}
  body::before{background:#e8eff6}
- #account-login .card,.account-intro,.account-bootstrap-panel,body[data-sq-account-optical="gpu"] .profile-panel,body.account-profile-view .profile-panel,
+ #account-login .card,.account-intro,.account-bootstrap-panel,body.account-profile-view .profile-panel,
  #account-login nav.mobile.sq-public-nav,body.account-profile-view nav.mobile.sq-public-nav{
   background:#f5faff;border-color:#8297a7;-webkit-backdrop-filter:none;backdrop-filter:none
  }
@@ -220,4 +211,72 @@ body.account-profile-view #profile-content{gap:16px}
 }
 @media(max-width:900px) and (prefers-reduced-transparency:reduce){
  .account-bootstrap-bar,body.account-profile-view .top.sq-public-header,#account-login .account-header{background:#f5faff;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#8297a7}
+}
+
+
+/* Permanent local optical material. The three lens textures are actual
+   build-time warped pixels sampled from the decorative wallpaper, embedded
+   in the same CSS response. They are painted with the element itself (even
+   offscreen); no script, delayed visibility, scroll repaint or screen layer.
+   Actual content beneath chrome remains visible through native backdrop blur. */
+#account-login .card,.account-intro,.account-bootstrap-panel,body.account-profile-view .profile-panel{
+ background-image:linear-gradient(150deg,#ffffff5e 0%,#f9fdff28 45%,#eaf3f645 100%),var(--sq-account-lens-card);
+ background-size:100% 100%;background-repeat:no-repeat;background-clip:padding-box
+}
+/* The neutral, already visible skeleton also uses the compact texture, so
+   its shared bitmap is available before either verified profile or login. */
+.account-bootstrap-avatar,.account-bootstrap-lines>span{
+ background-image:linear-gradient(160deg,#b8d0e3a6,#d5e3ed8f),var(--sq-account-lens-control);
+ background-size:100% 100%;background-repeat:no-repeat;background-clip:padding-box
+}
+#account-login input:not([type=file]),body.account-profile-view .field input:not([type=file]),
+body.account-profile-view .profile-fields input[readonly],body.account-profile-view .profile-history li{
+ background-image:linear-gradient(155deg,#ffffffa0,#edf6fb55),var(--sq-account-lens-control);
+ background-size:100% 100%;background-repeat:no-repeat;background-clip:padding-box
+}
+#account-login button,.account-bootstrap-retry,.account-home,body.account-profile-view .btn,
+body.account-profile-view .top.sq-public-header .sq-header-signout,
+#account-login button.secondary,body.account-profile-view .btn.quiet{
+ background-image:linear-gradient(145deg,#ffffff85,#d8eaf670),var(--sq-account-lens-control);
+ background-size:100% 100%;background-repeat:no-repeat;background-clip:padding-box
+}
+#account-login button[type=submit],body.account-profile-view .btn.primary{
+ background-image:linear-gradient(145deg,#f3fbffa0,#b7d7e991),var(--sq-account-lens-control)
+}
+body.account-profile-view .profile-out{
+ background-image:linear-gradient(145deg,#fff5f4c0,#f1d8dfa6),var(--sq-account-lens-control)
+}
+.account-header,.account-bootstrap-bar,body.account-profile-view .top.sq-public-header{
+ background-image:linear-gradient(165deg,#ffffff65,#e6f1f71f 56%,#eff7fb55),var(--sq-account-lens-chrome);
+ background-size:100% 100%;background-repeat:no-repeat;background-clip:padding-box;
+ -webkit-backdrop-filter:blur(5px) saturate(145%);backdrop-filter:blur(5px) saturate(145%)
+}
+@media(max-width:900px){
+ .account-bootstrap-bar,body.account-profile-view .top.sq-public-header,#account-login .account-header,
+ #account-login nav.mobile.sq-public-nav,body.account-profile-view nav.mobile.sq-public-nav{
+  background-image:linear-gradient(165deg,#ffffff43,#dcebf619 50%,#f3fbff46),var(--sq-account-lens-chrome);
+  background-size:100% 100%;background-repeat:no-repeat;background-clip:padding-box;
+  -webkit-backdrop-filter:blur(5px) saturate(145%);backdrop-filter:blur(5px) saturate(145%)
+ }
+ #account-login nav.mobile.sq-public-nav,body.account-profile-view nav.mobile.sq-public-nav{
+  background-image:linear-gradient(165deg,#ffffff40,#dcebf616 50%,#f3fbff46),var(--sq-account-lens-dock)
+ }
+ #account-login nav.mobile.sq-public-nav>a[aria-current="page"],body.account-profile-view nav.mobile.sq-public-nav>a[aria-current="page"]{
+  background-image:linear-gradient(145deg,#ffffff9c,#d9ebf67c),var(--sq-account-lens-control);
+  background-size:100% 100%;background-repeat:no-repeat;background-clip:padding-box
+ }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ #account-login .card,.account-intro,.account-bootstrap-panel,body.account-profile-view .profile-panel,
+ .account-bootstrap-avatar,.account-bootstrap-lines>span,
+ #account-login input:not([type=file]),body.account-profile-view .field input:not([type=file]),
+ body.account-profile-view .profile-fields input[readonly],body.account-profile-view .profile-history li,
+ #account-login button,.account-bootstrap-retry,.account-home,body.account-profile-view .btn,
+ body.account-profile-view .top.sq-public-header .sq-header-signout,#account-login button.secondary,body.account-profile-view .btn.quiet,
+ #account-login button[type=submit],body.account-profile-view .btn.primary,body.account-profile-view .profile-out,
+ .account-header,.account-bootstrap-bar,body.account-profile-view .top.sq-public-header,#account-login .account-header,
+ #account-login nav.mobile.sq-public-nav,body.account-profile-view nav.mobile.sq-public-nav{
+  background:#f5faff;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#8297a7
+ }
+ #account-login nav.mobile.sq-public-nav>a[aria-current="page"],body.account-profile-view nav.mobile.sq-public-nav>a[aria-current="page"]{background:#dce9f1}
 }

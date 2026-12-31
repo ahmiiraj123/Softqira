@@ -580,21 +580,87 @@ body.sq-liquid{
  .sq-liquid #sq-l-search-panel{background:linear-gradient(145deg,#f3fbfff8,#e0eff9f0)!important}
 }
 
-/* Bind mobile optical pixels to their actual material element. Async Safari
-   scrolling may delay a texture update, but it cannot move a clipped skin
-   separately from its card. Native CSS glass remains visible while moving. */
-.sq-liquid [data-sq-lens-owner]{isolation:isolate}
-.sq-liquid [data-sq-lens-anchor]{position:relative;inset:auto!important}
-.sq-liquid .sq-l-bound-lens{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.85;transition:opacity .16s ease}
-.sq-liquid :is(header.sq-public-header,nav.mobile.sq-public-nav,.sq-l-detail,.sq-l-search-control,#sq-l-search-panel)>.sq-l-bound-lens{opacity:.22}
-.sq-liquid main :is(.iconbox,.tile-icon,.about-icon,.btn,.pill,.favorite-toggle,.sq-glass-select-trigger,.sq-glass-color-trigger)>.sq-l-bound-lens{opacity:.42}
-.sq-liquid[data-sq-optical-moving] .sq-l-bound-lens{opacity:.18}
-.sq-liquid[data-sq-optical-moving] :is(header.sq-public-header,nav.mobile.sq-public-nav,.sq-l-detail,.sq-l-search-control)>.sq-l-bound-lens{opacity:.08}
 @media(max-width:900px){
  .sq-liquid .top.sq-public-header>.shell{--sq-header-gap:6px}
  .sq-liquid .top.sq-public-header .sq-l-account-card{flex:0 0 44px;width:44px;min-width:0;overflow:hidden;opacity:1;margin-left:0;transition:flex-basis .32s cubic-bezier(.19,.86,.22,1),width .32s cubic-bezier(.19,.86,.22,1),margin-left .32s cubic-bezier(.19,.86,.22,1),opacity .2s ease}
  .sq-liquid .top.sq-public-header .sq-l-account-card:has(#sq-header-signout[hidden]){flex-basis:0;width:0;opacity:0;margin-left:calc(-1 * var(--sq-header-gap));pointer-events:none}
 }
 @media(max-width:350px){.sq-liquid .top.sq-public-header>.shell{--sq-header-gap:4px}}
-@media(prefers-reduced-motion:reduce){.sq-liquid .sq-l-bound-lens,.sq-liquid .top.sq-public-header .sq-l-account-card{transition:none!important}}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.sq-liquid .sq-l-bound-lens{display:none!important}}
+@media(prefers-reduced-motion:reduce){.sq-liquid .top.sq-public-header .sq-l-account-card{transition:none!important}}
+
+
+/* Permanent crystal material: the curved optical rim is baked from the
+   decorative wallpaper into transparent WebP textures, bundled in the
+   render-blocking material sheet. No element is painted on entry, hidden
+   during scrolling or repositioned in a separate viewport layer. The real
+   backdrop remains visible through the clear centre, with native blur for
+   floating chrome. WebKit has no arbitrary SVG backdrop displacement;
+   the baked decorative rim is the portable refraction treatment there. */
+body.sq-liquid{
+ --sq-crystal-clear:linear-gradient(142deg,#ffffff39,#e1f0fa14 50%,#f2f9ff31);
+ --sq-crystal-soft:linear-gradient(145deg,#f9fdff7d,#d5e9f53b 55%,#e7f4fa5b);
+ --sq-crystal-rim:inset 0 1px 1.5px #fffeffca,inset 0 -2px 4px #477e9e35,0 0 0 .7px #7e9eb749,0 5px 16px #385b771d;
+}
+.sq-liquid main :is(.card,.glass,.about-card,.about-hero,.about-mission,.about-contact,.about-link-card,.about-foundation,.sq-studio-visual,.privacy-hero,.privacy-document,.privacy-contents,.qr-panel,.pdf-panel,.product-hero,.sq-l-spotlight,.sq-l-featured-grid,.contact-intro,.metric,.grid article,.sq-l-product,.site-search-result,.about-brand-art),
+.sq-liquid.sq-unslop main :is(.card,.glass,.about-card,.about-hero,.about-mission,.about-contact,.about-link-card,.about-foundation,.sq-studio-visual,.sq-l-spotlight,.sq-l-featured-grid,.metric,.grid article,.sq-l-product,.site-search-result),.sq-liquid.sq-unslop .sq-l-category-shell .grid>.card{
+ background:var(--sq-lens-card),var(--sq-crystal-clear)!important;background-size:100% 100%,100% 100%!important;background-repeat:no-repeat!important;border-color:#ffffffb5!important;box-shadow:var(--sq-crystal-rim)!important;
+}
+.sq-liquid main :is(.qr-editor,.qr-preview,.privacy-document,.privacy-contents,.pdf-panel,.contact-intro,.privacy-hero),.sq-liquid.sq-unslop main :is(.qr-editor,.qr-preview,.privacy-document,.privacy-contents,.pdf-panel,.contact-intro,.privacy-hero){
+ background:var(--sq-lens-panel),linear-gradient(145deg,#ffffff70,#e4f2fb32)!important;background-size:100% 100%,100% 100%!important;background-repeat:no-repeat!important;
+}
+.sq-liquid main :is(.btn,.pill,.favorite-toggle,.icon-btn,.sq-glass-select-trigger,.sq-glass-color-trigger),.sq-liquid.sq-unslop main :is(.btn,.pill),.sq-liquid.sq-unslop main .card .btn.primary,.sq-liquid .sq-l-category-shell .category-view-all .btn,.sq-liquid .top.sq-public-header .sq-header-actions :is(.btn,#account){
+ background:var(--sq-lens-button),var(--sq-crystal-soft)!important;background-size:100% 100%,100% 100%!important;background-repeat:no-repeat!important;box-shadow:var(--sq-crystal-rim)!important;
+}
+/* Keep whole-card access targets visually invisible; their parent is the lens. */
+.sq-liquid .sq-l-category-shell .card .btn,.sq-liquid.sq-unslop .sq-l-category-shell .card .btn{background:transparent!important;box-shadow:none!important;border:0!important}
+.sq-liquid main :is(.iconbox,.tile-icon,.about-icon,.sq-l-art-icon,.sq-l-product-glyph){background-image:var(--sq-lens-icon),linear-gradient(145deg,#f8feffb8,#d2e8f77d,#b6d8ea8c)!important;background-size:100% 100%,100% 100%!important;box-shadow:var(--sq-crystal-rim)!important}
+.sq-liquid main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),select,textarea),.sq-liquid.sq-unslop main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),select,textarea){background:var(--sq-lens-button),linear-gradient(145deg,#ffffff71,#e7f3f94e)!important;background-size:100% 100%,100% 100%!important;box-shadow:var(--sq-crystal-rim)!important}
+.sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header{background:var(--sq-lens-chrome),linear-gradient(145deg,#f7fcffca,#dfedf8a6 52%,#edf6fcd6)!important;background-size:100% 100%,100% 100%!important;background-repeat:no-repeat!important;box-shadow:var(--sq-crystal-rim)!important;-webkit-backdrop-filter:blur(15px) saturate(150%);backdrop-filter:blur(15px) saturate(150%)}
+.sq-liquid .top.sq-public-header[data-native-lens]{-webkit-backdrop-filter:var(--native-lens) blur(10px) saturate(150%);backdrop-filter:var(--native-lens) blur(10px) saturate(150%)}
+.sq-liquid .sq-l-search-control,.sq-liquid .sq-l-close,.sq-liquid .sq-l-open{background:var(--sq-lens-button),var(--sq-crystal-soft)!important;background-size:100% 100%,100% 100%!important;box-shadow:var(--sq-crystal-rim)!important}
+.sq-liquid .sq-l-search-control .sq-l-search-toggle{background:transparent!important;box-shadow:none!important}
+.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav{
+ background:var(--sq-lens-dock),linear-gradient(145deg,#f5fcffcb,#daeaf5a5 55%,#edf7fce0)!important;background-size:100% 100%,100% 100%!important;background-repeat:no-repeat!important;box-shadow:var(--sq-crystal-rim)!important;
+}
+.sq-liquid .sq-l-indicator{background:var(--sq-lens-button),linear-gradient(145deg,#fff9,#c4e5f59c)!important;background-size:100% 100%,100% 100%!important;box-shadow:var(--sq-crystal-rim)!important}
+.sq-liquid .sq-l-detail,.sq-liquid #sq-l-search-panel,.sq-liquid .sq-cookie-banner{background:var(--sq-lens-panel),linear-gradient(145deg,#f3fbffde,#dceef7c0)!important;background-size:100% 100%,100% 100%!important;background-repeat:no-repeat!important}
+.sq-liquid .privacy-main .privacy-footer{background:var(--sq-lens-card),var(--sq-crystal-clear)!important;background-size:100% 100%,100% 100%!important;background-repeat:no-repeat!important;border-radius:22px}
+@media(min-width:901px){.sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header{background:var(--sq-lens-panel),var(--sq-crystal-soft)!important}}
+@media(max-width:900px){
+ .sq-liquid .sq-l-featured-grid .sq-l-product,.sq-liquid.sq-unslop .sq-l-featured-grid .sq-l-product{background:none!important;box-shadow:none!important;border:0!important;border-radius:0}
+ .sq-liquid .sq-l-featured-grid .sq-l-product:not(:last-child){border-bottom:1px solid #819fb62e!important}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ .sq-liquid main :is(.card,.glass,.qr-panel,.pdf-panel,.privacy-document,.privacy-hero,.privacy-contents,.sq-l-spotlight,.sq-l-featured-grid,.btn,.pill,.iconbox,input,select,textarea),.sq-liquid .top.sq-public-header,.sq-liquid nav.mobile.sq-public-nav,.sq-liquid .sq-l-search-control,.sq-liquid .sq-l-detail,.sq-liquid #sq-l-search-panel,.sq-liquid .sq-cookie-banner,.sq-liquid .sq-l-indicator{background:#f3f8fc!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+@media(min-width:901px){.sq-liquid .sq-l-account-card{background:var(--sq-lens-card),var(--sq-crystal-soft)!important;background-size:100% 100%,100% 100%!important;box-shadow:var(--sq-crystal-rim)!important}}
+/* Full-area category links must not paint over their icon and title. */
+body.sq-liquid.sq-unslop main .sq-l-category-shell .card a.btn.primary,
+body.sq-liquid main .sq-l-category-shell .card a.btn{background:none!important;background-image:none!important;box-shadow:none!important;border:0!important}
+/* Keep semantic accents beneath crystal artwork, without tinting all icons blue. */
+.sq-liquid .sq-l-category-shell .card:nth-child(2) .iconbox,.sq-liquid .sq-l-product-reel .sq-l-product-glyph,.sq-liquid .sq-l-spotlight[data-spot-kind="reel"] .sq-l-art-qr{background-image:var(--sq-lens-icon),linear-gradient(145deg,#fff9,#e5d9f5a0,#c2afe5a0)!important}
+.sq-liquid .sq-l-category-shell .card:nth-child(3) .iconbox,.sq-liquid :is(.sq-l-product-wallet,.sq-l-product-games) .sq-l-product-glyph,.sq-liquid .sq-l-spotlight:is([data-spot-kind="wallet"],[data-spot-kind="games"]) .sq-l-art-qr{background-image:var(--sq-lens-icon),linear-gradient(145deg,#fff9,#d9efdeb0,#a9dabea0)!important}
+@media(max-width:900px){
+ .sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header{background:var(--sq-lens-chrome),linear-gradient(100deg,#f4faffec,#e4f0f9cd 45%,#e4f1fbdb)!important;-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
+ .sq-liquid .top.sq-public-header[data-native-lens]{-webkit-backdrop-filter:var(--native-lens) blur(11px) saturate(150%);backdrop-filter:var(--native-lens) blur(11px) saturate(150%)}
+ .sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav{background:var(--sq-lens-dock),linear-gradient(145deg,#f5fcffe0,#daeaf5ce 55%,#edf7fce9)!important}
+}
+/* Material remains present across specialised tool controls and popovers. */
+.sq-liquid main :is(.qr-type,.qr-pattern,.qr-private,.qr-reset-wrap button,.qr-patterns button,.pdf-mode-switch a,.pdf-mode-switch button,.qr-color button),.sq-liquid .sq-glass-color-close,.sq-liquid .sq-glass-alert-ok{
+ background:var(--sq-lens-button),var(--sq-crystal-soft)!important;background-repeat:no-repeat!important;background-size:100% 100%,100% 100%!important;box-shadow:var(--sq-crystal-rim)!important
+}
+.sq-liquid main :is(.qr-type[aria-pressed="true"],.qr-pattern[aria-pressed="true"],.filters button[aria-pressed="true"]),.sq-liquid .sq-glass-select-option[aria-selected="true"]{
+ background:var(--sq-lens-button),linear-gradient(145deg,#f5fcffb0,#bdddf1bc)!important;background-size:100% 100%,100% 100%!important;
+}
+.sq-liquid :is(.sq-glass-alert,.sq-glass-color-dialog,.sq-glass-select-list,.modal-panel){
+ background:var(--sq-lens-panel),linear-gradient(145deg,#f5fbfff5,#d9ecf5ee)!important;background-size:100% 100%,100% 100%!important;background-repeat:no-repeat!important
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ .sq-liquid main :is(.qr-type,.qr-pattern,.qr-private,.pdf-mode-switch a,.pdf-mode-switch button),.sq-liquid :is(.sq-glass-alert,.sq-glass-color-dialog,.sq-glass-select-list,.modal-panel){background:#f4f8fc!important;background-image:none!important}
+}
+/* Protect a mixed-cache navigation from any obsolete canvas renderer. */
+.sq-liquid :is(.sq-l-optical-scene,.sq-l-bound-lens,.refract-pixels){display:none!important}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ body.sq-liquid{--sq-lens-card:none;--sq-lens-panel:none;--sq-lens-chrome:none;--sq-lens-dock:none;--sq-lens-button:none;--sq-lens-icon:none;--sq-crystal-clear:#f3f8fc;--sq-crystal-soft:#f3f8fc}
+ .sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header,.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav,.sq-liquid .sq-l-search-control,.sq-liquid .sq-l-detail,.sq-liquid #sq-l-search-panel{background:#f3f8fc!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}

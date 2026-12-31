@@ -165,3 +165,73 @@
   max-height:min(55dvh,580px,max(170px,calc(100dvh - 397px)));
  }
 }
+
+/* Permanent curved optical material. Each texture is baked and anchored to
+   its own rounded surface: no scroll sampling, reveal animation, or canvas
+   overlay. Keep the video and palette swatches in their true colours. */
+.sq-reel-editor .editor-header{
+ background:var(--sq-lens-chrome,none),linear-gradient(145deg,#f4faffec,#e4f0f9cd 52%,#e4f1fbdb);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+ -webkit-backdrop-filter:blur(16px) saturate(145%);backdrop-filter:blur(16px) saturate(145%);
+}
+.sq-reel-editor #form :is(.editor-intro,.box,details){
+ background:var(--sq-lens-card,none),var(--reel-panel);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+.sq-reel-editor .stage:not(.full-preview){
+ background:var(--sq-lens-panel,none),linear-gradient(155deg,#f9fcffdc,#e7f2f9cb 58%,#dbeaf4c4);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+.sq-reel-editor .stage.full-preview{
+ background:var(--sq-lens-panel,none),linear-gradient(148deg,#eaf4fa,#dbeaf4);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+.sq-reel-editor :is(button:not(.tool-lock button):not(.reel-swatch),.editor-nav a,.stage-badge){
+ background:var(--sq-lens-button,none),var(--reel-chip);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+.sq-reel-editor #save.go{
+ background:var(--sq-lens-button,none),linear-gradient(148deg,#eaf7fdea,#bfdbeecc);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+.sq-reel-editor .stage-heading button.preview-icon:not(.reel-swatch){
+ background:var(--sq-lens-icon,none),var(--reel-chip);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+.sq-reel-editor label input:not([type=range]):not([type=hidden]):not([type=color]):not([type=file]),
+.sq-reel-editor .reel-colour-hex input{
+ background:var(--sq-lens-button,none),linear-gradient(148deg,#f5fbfed9,#dce9f3b5);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+.sq-reel-editor .reel-colour-panel,.sq-reel-editor .modal-panel{
+ background:var(--sq-lens-panel,none),linear-gradient(145deg,#f2faffed,#dceef7d9);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+.sq-reel-editor input[type=range]::-webkit-slider-runnable-track{
+ background:var(--sq-lens-button,none),linear-gradient(180deg,#bad4e6,#f0f8fb);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+.sq-reel-editor input[type=range]::-moz-range-track{
+ background:var(--sq-lens-button,none),linear-gradient(180deg,#bad4e6,#f0f8fb);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+.sq-reel-editor input[type=range]::-webkit-slider-thumb{
+ background:var(--sq-lens-icon,none),var(--reel-chip);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+.sq-reel-editor input[type=range]::-moz-range-thumb{
+ background:var(--sq-lens-icon,none),var(--reel-chip);
+ background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+}
+@media(max-width:900px){
+ /* The sticky preview masks the scrolling form so its text cannot ghost
+    through the lens. A pre-baked optical layer gives the same curved look. */
+ .sq-reel-editor .stage:not(.full-preview){
+  background:var(--sq-lens-panel,none),linear-gradient(145deg,#f2f8fc,#dcebf5);
+  background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+ }
+}
+@media(prefers-contrast:more),(prefers-reduced-transparency:reduce){
+ .sq-reel-editor{--sq-lens-chrome:none;--sq-lens-card:none;--sq-lens-panel:none;--sq-lens-button:none;--sq-lens-icon:none}
+ .sq-reel-editor .editor-header,.sq-reel-editor .stage:not(.full-preview){background:#f1f7fb}
+}

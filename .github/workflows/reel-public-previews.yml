@@ -1,0 +1,120 @@
+name: Generate public reel previews
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/reel/intro.html'
+      - 'tools/reel/templates/**'
+      - 'tools/reel/lib/**'
+      - 'tools/reel/media/**'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: softqira-reel-public-previews
+  cancel-in-progress: false
+jobs:
+  capture:
+    # Hosted auto-capture is reserved for public GitHub's free standard runners.
+    if: github.event.repository.private == false && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      produced: ${{ steps.capture.outputs.produced }}
+    env:
+      BEFORE: ${{ github.event.before }}
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/reel-preview-browsers
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Plan only changed or missing public previews
+        id: plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+            git cat-file -e "$BEFORE^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BEFORE" || true
+          fi
+          plan=$(python3 deployment/capture-reel-preview.py --all-reviewed --automatic --changed-since "$BEFORE" --plan-only)
+          echo "Reviewed visual-preview plan: $plan"
+          echo "needed=$(jq -r 'length>0' <<< "$plan")" >> "$GITHUB_OUTPUT"
+      - name: Prepare isolated local visual capture
+        if: steps.plan.outputs.needed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/reel-preview-venv"
+          "$RUNNER_TEMP/reel-preview-venv/bin/python" -m pip install 'playwright==1.62.0'
+          "$RUNNER_TEMP/reel-preview-venv/bin/python" -m playwright install --with-deps webkit
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          node deployment/build-site.mjs main
+          mkdir -p "$RUNNER_TEMP/reel-public-preview-artifacts"
+      - name: Render opted-in visual frames in an offline read-only job
+        if: steps.plan.outputs.needed == 'true'
+        id: capture
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The browser has a fresh, credential-free environment and a Linux
+          # network namespace with loopback only. It cannot call a live API.
+          sudo unshare --net -- bash -euc '
+            ip link set lo up
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$8" LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH="$3" "$4" "$5/deployment/capture-reel-preview.py" --source-root "$5" --site-dir "$5/dist-sites/main" --output-dir "$6" --engine webkit --all-reviewed --automatic --changed-since "$7"
+          ' _ "$(id -un)" "$HOME" "$PLAYWRIGHT_BROWSERS_PATH" "$RUNNER_TEMP/reel-preview-venv/bin/python" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/reel-public-preview-artifacts" "$BEFORE" "$(dirname "$(command -v node)"):/usr/local/bin:/usr/bin:/bin"
+          if find "$RUNNER_TEMP/reel-public-preview-artifacts" -maxdepth 1 -type f -name '*-preview.mp4' -print -quit | grep -q .; then
+            echo 'produced=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'produced=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload only generated visual preview sidecars
+        if: steps.capture.outputs.produced == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reel-public-previews-${{ github.sha }}
+          path: ${{ runner.temp }}/reel-public-preview-artifacts/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+  publish:
+    needs: capture
+    if: github.event.repository.private == false && needs.capture.outputs.produced == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: reel-public-previews-${{ github.sha }}
+          path: ${{ runner.temp }}/reel-preview-input
+      - name: Validate media without running template code and publish safely
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin main
+          # Do not publish stale visual assets after a newer template/source
+          # change; that new push is queued independently. Unrelated website
+          # commits do not prevent a safe fast-forward.
+          if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- tools/reel/intro.html tools/reel/templates tools/reel/lib tools/reel/media deployment/capture-reel-preview.py deployment/reel-previews.mjs deployment/publish-reel-previews.mjs; then
+            echo "::notice::Reel source advanced while capturing. Skipped stale preview artifact."
+            exit 0
+          fi
+          git checkout --detach FETCH_HEAD
+          node deployment/publish-reel-previews.mjs "$RUNNER_TEMP/reel-preview-input"
+          git add -- tools/reel/media
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Generate reviewed public reel previews'
+          git push origin HEAD:main

@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Public visual preview interface fixture</title>
+<meta name="softqira-reel-preview" content="public-default-v1">
+<meta name="softqira-preview-canvas" content="preview-canvas">
+<meta name="softqira-preview-seek" content="preview-seek">
+<meta name="softqira-preview-fps" content="30">
+<meta name="softqira-preview-start" content="12">
+<meta name="softqira-preview-poster" content="60">
+</head><body><canvas id="preview-canvas" width="360" height="640"></canvas><input type="range" id="preview-seek" min="0" max="180" value="0">
+<script>
+const canvas=document.getElementById('preview-canvas'),seek=document.getElementById('preview-seek'),ctx=canvas.getContext('2d');
+function render(){const f=+seek.value;ctx.fillStyle='#e7f1f9';ctx.fillRect(0,0,360,640);ctx.fillStyle='#245a7a';ctx.fillRect(30+f%150,120,140,140);ctx.font='bold 28px sans-serif';ctx.fillText('Public preview',35,330);ctx.fillText('Frame '+f,35,375)}
+seek.addEventListener('input',render);render();
+</script></body></html>

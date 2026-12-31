@@ -22,7 +22,7 @@ test('intro editor retains native preview, seek, photo, form and export controls
 });
 test('mobile reel editor uses a single visible preview, compact transport, dedicated fullscreen close, and app-styled file control',async()=>{
  const css=await fs.readFile(new URL('../tools/reel/editor-layout.css',import.meta.url),'utf8');
- assert.match(source,/href="\.\/editor-layout\.css\?v=1"/);
+ assert.match(source,/href="\.\/editor-layout\.css\?v=2"/);
  assert.match(source,/class="stage-heading"[^>]*>[\s\S]*?id="expand-preview"[\s\S]*?id="exit-preview"[\s\S]*?<\/div>\s*<div class="preview-media">/);
  assert.match(source,/class="stage-transport"/);
  assert.match(source,/id="photo"[^>]+type="file"[^>]+hidden/);
@@ -36,4 +36,13 @@ test('mobile reel editor uses a single visible preview, compact transport, dedic
  assert.match(ui,/aria-modal/);
  assert.match(ui,/type=color/);
  assert.doesNotMatch(ui,/\b(?:alert|confirm|prompt)\s*\(/);
+});
+
+test('standalone editor receives permanent curved optical material before layout, never on media',async()=>{
+ const css=await fs.readFile(new URL('../tools/reel/editor-layout.css',import.meta.url),'utf8');
+ assert.match(source,/liquid-material-textures\.css\?v=1[^>]*>[\s\S]*?editor-layout\.css\?v=2/);
+ for(const material of ['chrome','panel','card','button','icon'])assert.match(css,new RegExp('--sq-lens-'+material));
+ assert.match(css,/backdrop-filter:blur\(16px\) saturate\(145%\)/);
+ assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/canvas[^{}]*\{[^}]*--sq-lens-/);
+ assert.doesNotMatch(css,/requestAnimationFrame|scrollEvent|addEventListener/);
 });

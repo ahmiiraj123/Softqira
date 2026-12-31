@@ -1,3 +1,4 @@
+import {writeReelPreviewManifest} from './reel-previews.mjs';
 import {writePublicCatalogWorker} from "./public-catalog-worker.mjs";
 import {applyContactPage} from './contact-page.mjs';
 import {applyLiquidPublicDesign} from './liquid-public-design.mjs';
@@ -36,6 +37,7 @@ async function copyFile(src,dst){await fs.mkdir(path.dirname(dst),{recursive:tru
 export async function buildSite(root,slug,out=path.join(root,'dist-sites',slug),{localGames=false}={}){if(!safeName.test(slug))throw Error('Invalid website folder');const source=slug==='main'||slug==='qrcode'?null:(await subdomainSources(root)).get(slug);if(slug==='main'){
  await fs.mkdir(out,{recursive:true});for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','privacy.html','sitemap.xml','robots.txt'])await copyFile(path.join(root,name),path.join(out,name));
  await copyTree(path.join(root,'assets'),path.join(out,'assets'));await copyTree(path.join(root,'tools'),path.join(out,'tools')); // canonical source for all tools
+ await writeReelPreviewManifest(out); // bounded, deliberately public visual sidecars only
  for(const name of ['index.html','portfolio.html','about.html','central-login.html','apps.html','privacy.html','sitemap.xml','robots.txt'])await copyFile(path.join(root,name),path.join(out,name));
  const discovered=await discoverCategories(root);
  const categories=localGames?discovered:discovered.map(c=>c.slug==='games'?{...c,href:'https://games.softqira.com/',items:c.items.map(i=>({...i,href:'https://games.softqira.com/'+i.slug+'/'}))}:c);
