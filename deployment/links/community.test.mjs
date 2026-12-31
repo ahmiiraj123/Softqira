@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {communityRoute,cleanup,communityPublicHTML,communityDashboardHTML} from './community.mjs';
+import {communityClient} from './community-client.mjs';
+
+const db=new DatabaseSync(':memory:');
+db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+db.exec(readFileSync(new URL('./community-schema.sql',import.meta.url),'utf8'));
+const prep=sql=>({bind(...args){return {
+ first:async()=>db.prepare(sql).get(...args)||null,
+ all:async()=>({results:db.prepare(sql).all(...args)}),
+ run:async()=>({meta:{changes:Number(db.prepare(sql).run(...args).changes)}}),
+}}});
+const env={DB:{prepare:prep}};
+const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003'];
+const alice={owner:ids[0],profile:{name:'Alice <research>',username:'alice',email:'private-alice@example.invalid'}};
+const bob={owner:ids[1],profile:{name:'Bob',username:'bob',email:'private-bob@example.invalid'}};
+const eve={owner:ids[2],profile:{name:'Eve',username:'eve',email:'private-eve@example.invalid'}};
+for(const i of [alice,bob,eve])db.prepare('INSERT INTO profiles(owner,handle,payload,published) VALUES(?,?,?,1)').run(i.owner,i.profile.username,JSON.stringify({name:i.profile.name,handle:i.profile.username}));
+const call=async(i,path,body)=>{let r=await communityRoute(new Request('https://links.softqira.com/api/community/'+path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})}),env,i);return {status:r.status,body:await r.json()}};
+assert.equal((await call(null,'inbox')).status,401);
+assert.equal((await call(alice,'send',{handle:'alice',message:'self'})).status,400);
+assert.equal((await call(alice,'send',{handle:'bob',message:'   '})).status,400);
+assert.equal((await call(alice,'send',{handle:'bob',message:'x'.repeat(2001)})).status,400);
+let r=await call(alice,'send',{handle:'bob',message:'<script>test</script>'});assert.equal(r.status,200);const id=r.body.id;assert.ok(id);
+assert.equal((await call(alice,'send',{handle:'bob',message:'<script>test</script>'})).status,429);
+assert.equal((await call(eve,'open',{id})).status,404);
+let inbox=await call(bob,'inbox');assert.equal(inbox.body.items.length,1);assert.equal(inbox.body.items[0].id,id);assert.equal(inbox.body.items[0].seenAt,null);assert.equal(inbox.body.items[0].message,undefined);
+assert.equal((await call(alice,'open',{id})).body.message.message,'<script>test</script>');assert.equal(db.prepare('SELECT seen_at FROM community_messages WHERE id=?').get(id).seen_at,null);
+let opened=await call(bob,'open',{id});assert.ok(opened.body.message.seenAt);assert.equal(opened.body.message.message,'<script>test</script>');
+assert.doesNotMatch(JSON.stringify(inbox),/private-alice/);assert.doesNotMatch(JSON.stringify(opened),/private-alice/);
+assert.equal((await call(bob,'send',{replyTo:id,message:'Thanks'})).status,200);
+assert.equal((await call(eve,'send',{replyTo:id,message:'Thanks'})).status,404);
+const sent=(await call(alice,'sent')).body.items;assert.ok(sent[0].expiresAt);
+db.prepare('UPDATE community_messages SET seen_at=? WHERE id=?').run(Math.floor(Date.now()/1000)-7*86400,id);
+assert.equal((await call(bob,'open',{id})).status,404);
+const unviewed=(await call(alice,'inbox')).body.items;assert.equal(unviewed.length,1);
+assert.equal(db.prepare('SELECT COUNT(*) AS n FROM community_messages WHERE id=?').get(id).n,0);
+const cronId='00000000-0000-4000-8000-000000000111',old=Math.floor(Date.now()/1000)-8*86400;
+db.prepare('INSERT INTO community_messages(id,sender,recipient,sender_name,sender_handle,recipient_name,recipient_handle,body,created_at,seen_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(cronId,alice.owner,bob.owner,'Alice','alice','Bob','bob','Cron expiry fixture',old,old);
+db.prepare('UPDATE community_messages SET created_at=? WHERE id=?').run(old,unviewed[0].id);
+const purged=await cleanup(env);assert.equal(purged.expiredMessages,1);
+assert.equal(db.prepare('SELECT COUNT(*) AS n FROM community_messages WHERE id=?').get(cronId).n,0);
+assert.equal(db.prepare('SELECT COUNT(*) AS n FROM community_messages WHERE id=?').get(unviewed[0].id).n,1);
+assert.equal((await call(alice,'subscribe',{handle:'bob',consent:false})).status,400);
+assert.equal((await call(alice,'subscribe',{handle:'alice',consent:true})).status,400);
+assert.equal((await call(alice,'subscribe',{handle:'bob',consent:true,shareEmail:false})).status,200);
+let subscribers=(await call(bob,'subscribers')).body.items;assert.equal(subscribers.length,1);assert.equal(subscribers[0].email,null);
+assert.equal((await call(eve,'subscribers')).body.items.length,0);
+assert.equal((await call(alice,'subscribe',{handle:'bob',consent:true,shareEmail:true})).status,200);
+assert.equal((await call(bob,'subscribers')).body.items[0].email,alice.profile.email);
+assert.equal((await call(bob,'publish-update',{message:'New work'})).status,200);
+assert.equal((await call(alice,'updates')).body.items[0].message,'New work');
+assert.equal((await call(eve,'updates')).body.items.length,0);
+assert.equal((await call(alice,'unsubscribe',{handle:'bob'})).status,200);
+assert.equal((await call(bob,'subscribers')).body.items.length,0);assert.equal((await call(alice,'updates')).body.items.length,0);
+const replyId=unviewed[0].id;assert.equal((await call(alice,'block',{id:replyId})).status,200);assert.equal((await call(bob,'send',{handle:'alice',message:'Blocked'})).status,403);
+let blocked=(await call(alice,'blocked')).body.items;assert.equal(blocked.length,1);
+assert.equal((await call(eve,'unblock',{id:blocked[0].id})).status,404);
+assert.equal((await call(alice,'unblock',{id:blocked[0].id})).status,200);
+assert.equal((await call(bob,'send',{handle:'alice',message:'Unblocked'})).status,200);
+assert.match(communityPublicHTML('alice'),/Message/);assert.match(communityPublicHTML('alice'),/Subscribe/);assert.match(communityDashboardHTML(),/7 days/);assert.doesNotMatch(communityPublicHTML('"><script>'),/<script>/);
+new Function(communityClient);
+console.log('PASS: authenticated private messaging, read-only expiry, minimum body/duplicate limits, reply authorization, block, subscriber consent/email isolation, updates feed, unsubscribe, HTML notice, client syntax.');

@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {validate,profileHTML} from './worker.mjs';
+const image='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDw6iiivuTmP//Z';
+const p={handle:'test-user',name:'Account Name',displayName:'Public Alias',displayPhoto:image,bio:'Private test',theme:1,radius:18,opacity:55,links:[{id:'00000000-0000-4000-8000-000000000003',title:'Message me',url:'https://example.com',icon:'link',active:true,thumbnail:image}]};
+const v=validate(p);
+assert.equal(v.name,'Public Alias');assert.equal(v.photo,image);assert.equal(v.links[0].thumbnail,image);
+assert.equal(validate({...p,displayPhoto:'data:image/svg+xml,<svg onload=alert(1)>'}),null);
+assert.equal(validate({...p,links:[{...p.links[0],thumbnail:'https://untrusted.example/x'}]}),null);
+const html=profileHTML(v);assert.match(html,/data-share/);assert.match(html,/Cookie preferences/);assert.match(html,/links.softqira.com\/you/);assert.match(html,/data:image\/jpeg/);assert.doesNotMatch(html,/Account Name/);
+console.log('Public profile custom name/photo, thumbnail validation and sharing controls verified');
