@@ -1,5 +1,5 @@
 // Central account UI helpers: only fixed first-party destinations, no external return URLs.
-const destinations={main:'https://www.softqira.com/',tools:'https://www.softqira.com/tools/',admin:'https://admin.softqira.com/',kamyti:'https://kamyti.softqira.com/',hisab:'https://hisab.softqira.com/','hisab-domain':'https://hisab.softqira.com/'};
+const destinations={links:'https://links.softqira.com/',main:'https://www.softqira.com/',tools:'https://www.softqira.com/tools/',admin:'https://admin.softqira.com/',kamyti:'https://kamyti.softqira.com/',hisab:'https://hisab.softqira.com/','hisab-domain':'https://hisab.softqira.com/'};
 export function accountReturn(key){return Object.hasOwn(destinations,key)?destinations[key]:null}
 export function isBrandedAccount(origin){return origin==='https://accounts.softqira.com'}
 export function profilePhoto(value){return typeof value==='string'&&value.length<=90000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:null}

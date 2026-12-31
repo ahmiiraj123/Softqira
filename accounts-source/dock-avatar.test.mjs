@@ -23,6 +23,6 @@ test('account dock assets are versioned and photo sizing is enforced by the init
  const css=await fs.readFile(new URL('./style.css',import.meta.url),'utf8');
  assert.equal((html.match(/href="\/profile-layout\.css\?v=edge1"/g)||[]).length,2);
  assert.match(html,/href="\/style\.css\?v=edge1"/);
- assert.match(html,/src="\/app\.js\?v=glass5"/);
+ assert.match(html,/src="\/app\.js\?v=signup1"/);
  assert.match(css,/\.sq-dock-avatar\s*\{[^}]*max-height:28px!important/);
 });

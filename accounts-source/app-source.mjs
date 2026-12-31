@@ -1,9 +1,11 @@
 import {createAuthClient} from '@neon/auth';
+import {startSignup,restoreSignupRequest} from './signup-link.mjs';
 import originalProfile from '../profile.html';
 import sharedHeader from '../shared/components/header.html';
 import {profileMarkup} from './profile-template.mjs';
 import {applyAccountBrand,loadAccountBrand} from './brand-client.mjs';
 import {accountReturn,isBrandedAccount,profilePhoto,accountRequest,establishCentralSession,imageFile,paintDockAvatar} from './profile-client.mjs';
+try{restoreSignupRequest(location,sessionStorage,history)}catch{}
 const auth=createAuthClient(__AUTH_ISSUER__);
 void loadAccountBrand();
 const q=new URLSearchParams(location.search),oauth=q.has('client_id')&&q.has('redirect_uri'),consent=location.pathname==='/consent';
@@ -47,7 +49,7 @@ function showLoginShell(){
 function display(){showLoginShell();content.replaceChildren();const titles={signup:'Create your account',verify:'Verify your email',signin:'Welcome back',code:'Sign in with email code',otp:'Enter your sign-in code',reset:'Set or reset password','reset-code':'Choose a new password'};title.textContent=titles[mode]||titles.signin;description.textContent=codeMode()?'Enter the six-digit code sent to your email.':'One verified account for your Softqira apps.';
  const form=document.createElement('form');
  if(mode==='signup')field(form,'Name','name','text','name');
- if(!codeMode())field(form,'Email','email','email','email');
+ if(!codeMode()){const input=field(form,mode==='signin'?'Email or username':'Email','email',mode==='signin'?'text':'email',mode==='signin'?'username':'email');input.maxLength=254;}
  if(['signin','signup','reset-code'].includes(mode)){const p=field(form,mode==='reset-code'?'New password':'Password','password','password',mode==='signin'?'current-password':'new-password');if(mode!=='signin')p.minLength=12;}
  if(codeMode())field(form,'Verification code','otp','text','one-time-code');
  const submit=document.createElement('button');submit.type='submit';submit.textContent={signup:'Create account',verify:'Verify email',signin:'Sign in',code:'Send code',otp:'Sign in',reset:'Send reset code','reset-code':'Set password'}[mode];form.append(submit);content.append(form);
@@ -63,11 +65,11 @@ function display(){showLoginShell();content.replaceChildren();const titles={sign
    }else if(mode==='reset-code'){
      const {error}=await auth.emailOtp.resetPassword({email:pendingEmail,otp:v.otp,password:v.password});if(error)throw Error(error.message);pendingEmail='';mode='signin';display();show('Password set. Sign in to continue.');
    }else{
-     const {data,error}=await auth.signIn.email({email:v.email,password:v.password});if(error){if(error.code==='EMAIL_NOT_VERIFIED'){pendingEmail=v.email;mode='verify';display();show('Verify your email to sign in.');return;}throw Error(error.message)}if(!data?.redirect)await boot();
+     let email=v.email.trim();if(!email.includes('@')||email.startsWith('@')){if(!isBrandedAccount(location.origin))throw Error('Please sign in with your email.');email=(await accountRequest('/api/login/username',{method:'POST',body:JSON.stringify({username:email,password:v.password})})).email;}const {data,error}=await auth.signIn.email({email,password:v.password});if(error){if(error.code==='EMAIL_NOT_VERIFIED'){pendingEmail=email;mode='verify';display();show('Verify your email to sign in.');return;}throw Error(error.message)}if(!data?.redirect)await boot();
    }
  });};
  if(codeMode())content.append(button('Resend code',async()=>{const {error}=await auth.emailOtp.sendVerificationOtp({email:pendingEmail,type:codeType()});if(error)throw Error(error.message);show('Verification code requested.');}));
- if(mode==='signin')content.append(button('Sign in with email code',async()=>{mode='code';display()}),button('Set or reset password',async()=>{mode='reset';display()}),button('Create an account',async()=>{mode='signup';display()}));
+ if(mode==='signin')content.append(button('Sign in with email code',async()=>{mode='code';display()}),button('Set or reset password',async()=>{mode='reset';display()}),button('Create an account',async()=>{let storage;try{storage=sessionStorage}catch{}location.assign(startSignup(location,storage))}));
  else content.append(button('Return to sign in',async()=>{pendingEmail='';mode='signin';display()}));
 }
 function link(label,url){const a=document.createElement('a');a.className='app-link secondary';a.href=url;a.textContent=label;return a}
@@ -99,6 +101,7 @@ async function profileView(profile){
  const history=$('profile-history');history.replaceChildren();for(const item of (profile.history||[]).slice(0,8)){const li=document.createElement('li'),date=new Date(item.created_at);li.textContent=String(item.tool_id||'Tool')+(Number.isNaN(date.valueOf())?'':' · '+date.toLocaleString());history.append(li)}if(!history.children.length){const li=document.createElement('li');li.textContent='No save actions yet.';history.append(li)}
  if(!profile.linked){name.readOnly=true;file.disabled=true;remove.disabled=true;save.disabled=true;message('Connect your existing profile to edit your saved details.');const a=link('Connect existing profile','https://www.softqira.com/central-login');a.className='btn primary';$('profile-form').querySelector('.profile-save-row').append(a)}
  else {file.onchange=async()=>{try{if(!file.files?.[0])return;processing=true;save.disabled=true;chosen=await imageFile(file.files[0]);dirty=true;paintPhoto();message('Photo ready to save.')}catch(e){message(e.message,true)}finally{processing=false;save.disabled=false}};remove.onclick=()=>{chosen=null;dirty=true;file.value='';paintPhoto();message('Photo will be removed when you save.')};$('profile-form').onsubmit=async e=>{e.preventDefault();if(processing||save.disabled)return;save.disabled=true;save.textContent='Saving…';try{const r=await accountRequest('/api/profile',{method:'PATCH',body:JSON.stringify({name:name.value.trim(),...(dirty?{photo:chosen}:{})})});await profileView(r.profile);document.getElementById('profile-save-message').textContent='Profile saved.'}catch(e){message(e.message,true)}finally{save.disabled=false;save.textContent='Save profile'}}}
+ if(profile.phone&&profile.phone_verified===false){const notice=document.createElement('section');notice.className='profile-panel profile-security';const copy=document.createElement('div'),heading=document.createElement('h2'),text=document.createElement('p');heading.textContent='Verify your number';text.textContent='Your account is active. Verify your saved phone using WhatsApp whenever you are ready.';copy.append(heading,text);const action=link('Verify number','https://signup.softqira.com/profile');action.className='btn quiet';notice.append(copy,action);$('profile-content').insertBefore(notice,$('profile-signout').closest('section'));}
  const signout=()=>location.assign('/logout?return=account');$('profile-signout').onclick=signout;const head=$('profile-header-signout');if(head)head.onclick=signout;
  const panel=document.createElement('section');panel.className='profile-panel profile-security';const copy=document.createElement('div'),heading=document.createElement('h2'),p=document.createElement('p');heading.textContent='Password settings';p.textContent='Set or reset your Softqira account password securely.';copy.append(heading,p);const reset=button('Reset password',async()=>{mode='reset';display()});reset.className='btn quiet';panel.append(copy,reset);$('profile-content').insertBefore(panel,$('profile-signout').closest('section'));
 }

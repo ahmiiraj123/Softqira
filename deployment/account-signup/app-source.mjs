@@ -4,7 +4,8 @@ const $=s=>document.getElementById(s);
 let details,registrationToken,submitted=false,phoneToken;
 const returns=new Set(['main','links','tools','hisab','kamyti','games','admin']);
 const returnTo=new URLSearchParams(location.search).get('return');
-const suffix=returns.has(returnTo)?'?return='+encodeURIComponent(returnTo):'';
+const resume=new URLSearchParams(location.search).get('resume')==='1';
+const params=new URLSearchParams();if(returns.has(returnTo))params.set('return',returnTo);if(resume)params.set('resume','1');const suffix=params.size?'?'+params.toString():'';
 const isProfile=['/profile','/profile/'].includes(location.pathname);
 function message(v,error=false){$('status').textContent=v||'';$('status').classList.toggle('error',error)}
 function stage(id,title,subtitle,num){for(const x of ['details','verify-email','complete','profile-login','profile-view'])$(x).hidden=x!==id;for(let i=1;i<=3;i++)i===num?$('s'+i).setAttribute('aria-current','step'):$('s'+i).removeAttribute('aria-current');$('heading').textContent=title;$('subtitle').textContent=subtitle;}
@@ -21,5 +22,5 @@ async function loadProfile(){try{const data=await session();const st=await phone
 run($('profile-login'),async v=>{const r=await auth.signIn.email({email:v.email,password:v.password});if(r.error)throw Error(r.error.message||'Could not sign in.');await loadProfile()});
 $('send-phone').onclick=async()=>{const b=$('send-phone');b.disabled=true;try{const st=await phoneRequest('send',{consent:true});if(st.alreadyVerified){await loadProfile();return}phoneToken=st.token;$('deferred-verify').hidden=false;message('WhatsApp code requested. It expires in five minutes.')}catch(e){message(e.message,true)}finally{b.disabled=false}};
 run($('deferred-verify'),async v=>{if(!phoneToken)throw Error('Request a new code.');await phoneRequest('verify',{token:phoneToken,otp:v.otp});$('deferred-verify').hidden=true;phoneToken=null;await loadProfile();message('Your phone number is verified.')});
-$('continue-account').onclick=()=>location.assign('https://accounts.softqira.com/login'+suffix);
+$('continue-account').onclick=()=>location.assign('https://accounts.softqira.com/login'+(resume?'?signup_resume=1':suffix));
 if(isProfile){$('details').hidden=true;void loadProfile()}
