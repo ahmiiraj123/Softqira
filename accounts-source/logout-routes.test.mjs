@@ -22,3 +22,5 @@ test('logout is verified before redirect; denied/still-active sessions never red
  assert.deepEqual(await simulate('hisab',{signOutError:true}),{next:null,signouts:1,checks:0,error:'Denied'});
  assert.deepEqual(await simulate('tools',{active:true}),{next:null,signouts:1,checks:1,error:'Central session is still active. Please retry.'});
 });
+
+test('account signout lands on canonical signin URL',async()=>assert.deepEqual(await simulate('account'),{next:'https://accounts.softqira.com/signin',signouts:1,checks:1}));

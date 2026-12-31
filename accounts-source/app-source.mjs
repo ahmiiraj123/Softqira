@@ -106,6 +106,11 @@ async function profileView(profile){
  const panel=document.createElement('section');panel.className='profile-panel profile-security';const copy=document.createElement('div'),heading=document.createElement('h2'),p=document.createElement('p');heading.textContent='Password settings';p.textContent='Set or reset your Softqira account password securely.';copy.append(heading,p);const reset=button('Reset password',async()=>{mode='reset';display()});reset.className='btn quiet';panel.append(copy,reset);$('profile-content').insertBefore(panel,$('profile-signout').closest('section'));
 }
 async function revokeBroker(){if(isBrandedAccount(location.origin))await accountRequest('/api/session/logout',{method:'POST',body:'{}'})}
+function setAccountPage(page){
+ if(!isBrandedAccount(location.origin)||oauth||consent)return;
+ const target=page==='/'?'/':page+location.search;
+ if(location.pathname+location.search+location.hash!==target)history.replaceState(history.state,'',target);
+}
 async function boot({preferExisting=false}={}){
  if(boot.inFlight)return;boot.inFlight=true;
  beginBootstrap();
@@ -113,13 +118,13 @@ async function boot({preferExisting=false}={}){
   // A profile link from an already authenticated app can reuse the existing HttpOnly
   // broker cookie. /api/profile verifies the live provider session on the server.
   // Never shortcut provider verification after explicit sign-in or during OAuth/return.
-  if(preferExisting&&isBrandedAccount(location.origin)&&location.pathname==='/profile'&&!oauth&&!consent&&!q.has('return')){
-   try{const r=await accountRequest('/api/profile',{signal:AbortSignal.timeout(12000)});if(!r.profile)throw Error('Profile unavailable');await profileView(r.profile);return}
+  if(preferExisting&&isBrandedAccount(location.origin)&&['/','/profile','/profile/'].includes(location.pathname)&&!oauth&&!consent&&!q.has('return')){
+   try{const r=await accountRequest('/api/profile',{signal:AbortSignal.timeout(12000)});if(!r.profile)throw Error('Profile unavailable');setAccountPage('/');await profileView(r.profile);return}
    catch(e){if(e.status!==401)throw e}
   }
   const {data,error}=await auth.getSession();
   if(error&&!(Number(error.status??error.statusCode)===401&&!data?.user))throw Error('Could not check your account session.');
-  if(!data?.user||data.user.emailVerified!==true){mode='signin';display();return}
+  if(!data?.user||data.user.emailVerified!==true){mode='signin';setAccountPage('/signin');display();return}
   if(isBrandedAccount(location.origin))await establishCentralSession(data);
   if(consent&&q.has('client_id')){
     const {data:client,error:e}=await auth.oauth2.publicClient({query:{client_id:q.get('client_id')}});if(e||!client)throw Error('This sign-in request is invalid or expired.');
@@ -127,7 +132,7 @@ async function boot({preferExisting=false}={}){
     content.append(button('Allow access',async()=>{const {error}=await auth.oauth2.consent({accept:true});if(error)throw Error(error.message)},''),button('Deny',async()=>{const {error}=await auth.oauth2.consent({accept:false});if(error)throw Error(error.message)}));return;
   }
   if(oauth){const {error}=await auth.oauth2.continue({selected:true});if(error)throw Error('This login request expired. Go back to the app and try again.');return;}
-  if(isBrandedAccount(location.origin)){const target=accountReturn(q.get('return'));if(target){location.replace(target);return}const r=await accountRequest('/api/profile');await profileView(r.profile);return}
+  if(isBrandedAccount(location.origin)){const target=accountReturn(q.get('return'));if(target){location.replace(target);return}const r=await accountRequest('/api/profile');setAccountPage('/');await profileView(r.profile);return}
   location.replace('https://accounts.softqira.com/');
  }catch(e){showBootstrapError(e,()=>boot({preferExisting}));}
  finally{boot.inFlight=false;}
@@ -136,7 +141,7 @@ async function logoutEverywhereHere(){
  title.textContent='Signing out';description.textContent='Ending your common Softqira session.';content.replaceChildren();
  await revokeBroker();const result=await auth.signOut();if(result.error)throw Error(result.error.message||'Could not end the central session.');
  const session=await auth.getSession();if(session.error)throw Error('Could not verify sign out. Please retry.');if(session.data?.user)throw Error('Central session is still active. Please retry.');
- const key=q.get('return');location.replace(key==='account'?'https://accounts.softqira.com/':accountReturn(key)||accountReturn('main'));
+ const key=q.get('return');location.replace(key==='account'?'https://accounts.softqira.com/signin':accountReturn(key)||accountReturn('main'));
 }
 async function runLogout(){
  beginBootstrap('Signing out…','Ending your common Softqira session.');
