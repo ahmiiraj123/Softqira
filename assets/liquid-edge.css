@@ -55,12 +55,12 @@ body[data-sq-account-optics][data-sq-edge-ready] :is(button,input:not([type=rang
 body.sq-reel-editor.sq-edge-standalone::before{display:none!important}
 body .sq-edge-canvas{background:transparent!important;border:0!important;box-shadow:none!important;margin:0!important;aspect-ratio:auto!important;object-fit:fill!important;max-height:none!important}
 /* Keep the pinned video preview readable as the editing form moves behind it.
-   The worker paints the true wallpaper refraction over this opaque reading
+   The worker paints the true wallpaper refraction over this translucent reading
    surface, so only the clear optical edge bends, never unrelated form text.
    The stage owns its optical canvas while sticky and in fullscreen. */
 body.sq-reel-editor[data-sq-edge-ready] .stage:not(.full-preview)[data-sq-edge-chrome]{
- background:linear-gradient(145deg,#f2f8fc,#dcebf5)!important;
- backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ background:linear-gradient(145deg,rgba(242,248,252,.88),rgba(220,235,245,.86))!important;
+ backdrop-filter:blur(14px) saturate(125%)!important;-webkit-backdrop-filter:blur(14px) saturate(125%)!important;
 }
 body.sq-reel-editor[data-sq-edge-ready] .stage:not(.full-preview)[data-sq-edge-chrome]>.sq-edge-canvas{
  opacity:.78;
@@ -68,10 +68,30 @@ body.sq-reel-editor[data-sq-edge-ready] .stage:not(.full-preview)[data-sq-edge-c
 @media(max-width:900px){
  body.sq-reel-editor .stage:not(.full-preview)::before{content:none!important}
  body.sq-reel-editor[data-sq-edge-ready] .editor-header:is(.editor-header,#sq-game-header)[data-sq-edge-chrome]{
-  background:linear-gradient(145deg,#f7fbff,#dceaf4)!important;
-  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  background:linear-gradient(145deg,rgba(247,251,255,.90),rgba(220,234,244,.88))!important;
+  backdrop-filter:blur(14px) saturate(125%)!important;-webkit-backdrop-filter:blur(14px) saturate(125%)!important;
  }
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
  body.sq-reel-editor[data-sq-edge-ready] .stage:not(.full-preview)[data-sq-edge-chrome]{background:#f1f7fb!important}
+}
+
+/* Fullscreen is the same reading surface, not a transparent pane over form
+   text. Retain the live edge refraction and the untouched 9:16 media. */
+body.sq-reel-editor[data-sq-edge-ready] .stage.full-preview:is(.stage,#sq-game-header)[data-sq-edge-chrome]{
+ background:linear-gradient(145deg,rgba(242,248,252,.90),rgba(220,235,245,.88))!important;
+ backdrop-filter:blur(16px) saturate(125%)!important;-webkit-backdrop-filter:blur(16px) saturate(125%)!important;
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ body.sq-reel-editor[data-sq-edge-ready] .stage.full-preview:is(.stage,#sq-game-header)[data-sq-edge-chrome],
+ body.sq-reel-editor[data-sq-edge-ready] .editor-header:is(.editor-header,#sq-game-header)[data-sq-edge-chrome]{
+  background:#f1f7fb!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ body.sq-reel-editor[data-sq-edge-ready] .stage:not(.full-preview)[data-sq-edge-chrome]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+/* Keep fullscreen's small control areas legible without making the whole
+   preview opaque. The outer glass and edge refraction remain translucent. */
+body.sq-reel-editor[data-sq-edge-ready] .stage.full-preview :is(.stage-heading,.stage-transport){
+ background:linear-gradient(145deg,rgba(242,248,252,.72),rgba(225,238,246,.68));
+ border-radius:18px;
 }

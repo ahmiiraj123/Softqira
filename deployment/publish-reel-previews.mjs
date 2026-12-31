@@ -3,7 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {readSilentPreview,isWebP,MAX_REEL_CLIP_BYTES,MAX_REEL_POSTER_BYTES} from './reel-previews.mjs';
+import {readSilentPreview,isWebP,readAnimatedWebP,MAX_REEL_CLIP_BYTES,MAX_REEL_POSTER_BYTES,MAX_REEL_MOTION_BYTES} from './reel-previews.mjs';
 const idPattern=/^[A-Za-z0-9_-]{1,100}$/;
 function optIn(html){
  return (html.match(/<meta\s+[^>]{1,500}>/gi)||[]).some(tag=>/\bname\s*=\s*["']softqira-reel-preview["']/i.test(tag)&&/\bcontent\s*=\s*["']public-default-v1["']/i.test(tag));
@@ -14,10 +14,10 @@ async function regular(file,max){
 }
 export async function publishReelPreviews(root,artifactDir){
  root=path.resolve(root);artifactDir=path.resolve(artifactDir);
- const entries=await fs.readdir(artifactDir,{withFileTypes:true});if(entries.length>200)throw Error('Too many preview artifacts');
+ const entries=await fs.readdir(artifactDir,{withFileTypes:true});if(entries.length>300)throw Error('Too many preview artifacts');
  const pairs=new Map();
  for(const e of entries){
-  const m=/^([A-Za-z0-9_-]{1,100})-(preview\.mp4|cover\.webp)$/.exec(e.name);
+  const m=/^([A-Za-z0-9_-]{1,100})-(preview\.mp4|cover\.webp|motion\.webp)$/.exec(e.name);
   if(!m||!e.isFile()||e.isSymbolicLink())throw Error('Unexpected preview artifact: '+e.name);
   const [,id,kind]=m;if(!idPattern.test(id))throw Error('Invalid template ID');
   const pair=pairs.get(id)||{};if(pair[kind])throw Error('Duplicate preview artifact');
@@ -33,12 +33,14 @@ export async function publishReelPreviews(root,artifactDir){
   if(id!=='intro'&&!optIn(await fs.readFile(template,'utf8')))throw Error('Template did not declare a public visual preview: '+id);
   const clip=await regular(pair['preview.mp4'],MAX_REEL_CLIP_BYTES),poster=await regular(pair['cover.webp'],MAX_REEL_POSTER_BYTES);
   if(!readSilentPreview(clip)||!isWebP(poster)||poster.length>MAX_REEL_POSTER_BYTES)throw Error('Unsafe preview sidecar: '+id);
-  validated.push([id,clip,poster]);
+  const motion=pair['motion.webp']?await regular(pair['motion.webp'],MAX_REEL_MOTION_BYTES):null;
+  if(motion&&!readAnimatedWebP(motion))throw Error('Unsafe animated preview sidecar: '+id);
+  validated.push([id,clip,poster,motion]);
  }
  const dest=path.join(root,'tools/reel/media');await fs.mkdir(dest,{recursive:true});
  if((await fs.lstat(dest)).isSymbolicLink()||!(await fs.realpath(dest)).startsWith(root+path.sep))throw Error('Unsafe preview media destination');
- for(const [id,clip,poster] of validated){
-  for(const [suffix,bytes] of [['preview.mp4',clip],['cover.webp',poster]]){
+ for(const [id,clip,poster,motion] of validated){
+  for(const [suffix,bytes] of [['preview.mp4',clip],['cover.webp',poster],...(motion?[['motion.webp',motion]]:[])]){
    const target=path.join(dest,id+'-'+suffix),existing=await fs.lstat(target).catch(e=>{if(e.code==='ENOENT')return null;throw e});
    if(existing&&(!existing.isFile()||existing.isSymbolicLink()))throw Error('Unsafe preview target: '+id);
    await fs.writeFile(target,bytes);

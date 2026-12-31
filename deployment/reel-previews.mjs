@@ -2,7 +2,7 @@
 // builds never execute or screenshot template HTML, and never inspect user data.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-export const MAX_REEL_CLIP_BYTES=650000,MAX_REEL_POSTER_BYTES=150000;
+export const MAX_REEL_CLIP_BYTES=650000,MAX_REEL_POSTER_BYTES=150000,MAX_REEL_MOTION_BYTES=300000;
 const templateId=/^[A-Za-z0-9_-]{1,100}$/;
 function atoms(bytes,start=0,end=bytes.length){
  const result=[];
@@ -71,6 +71,31 @@ export function isWebP(b){
   return frame&&width>0&&height>0&&width<=1920&&height<=1920&&width*height<=1080*1920;
  }catch{return false}
 }
+// Animated images are a visual-only fallback for iOS Low Power Mode, where
+// muted video autoplay can be disabled. Accept only bounded local reviewed media.
+export function readAnimatedWebP(b){
+ try{
+  if(!Buffer.isBuffer(b)||b.length<1000||b.length>MAX_REEL_MOTION_BYTES||b.toString('ascii',0,4)!=='RIFF'||b.toString('ascii',8,12)!=='WEBP'||b.readUInt32LE(4)+8!==b.length)return null;
+  let width=0,height=0,frames=0,total=0,animation=false;
+  for(let i=12;i<b.length;){
+   if(b.length-i<8)return null;const kind=b.toString('ascii',i,i+4),n=b.readUInt32LE(i+4),start=i+8,end=start+n;
+   if(end+(n%2)>b.length)return null;
+   if(kind==='VP8X'){if(n!==10||!(b[start]&2))return null;width=b.readUIntLE(start+4,3)+1;height=b.readUIntLE(start+7,3)+1}
+   else if(kind==='ANIM'){if(n!==6||b.readUInt16LE(start+4)!==0)return null;animation=true}
+   else if(kind==='ANMF'){
+    if(n<24||!animation||!width||!height)return null;
+    const x=b.readUIntLE(start,3)*2,y=b.readUIntLE(start+3,3)*2,w=b.readUIntLE(start+6,3)+1,h=b.readUIntLE(start+9,3)+1,duration=b.readUIntLE(start+12,3);
+    if(x+w>width||y+h>height||duration<16||duration>1000)return null;frames++;total+=duration;
+    let nested=start+16,visual=false;
+    while(nested<end){if(end-nested<8)return null;const sub=b.toString('ascii',nested,nested+4),size=b.readUInt32LE(nested+4);if(!['ALPH','VP8 ','VP8L'].includes(sub)||nested+8+size+(size%2)>end)return null;if(sub==='VP8 '||sub==='VP8L')visual=true;nested+=8+size+(size%2)}
+    if(!visual||nested!==end)return null;
+   }else return null;
+   i=end+(n%2);
+  }
+  if(!animation||frames<2||frames>100||total<3000||total>5100||width<64||height<64||width>480||height>854||width*height>480*854)return null;
+  return {width,height,frames,duration:total/1000};
+ }catch{return null}
+}
 export async function writeReelPreviewManifest(out){
  const rel='tools/reel',root=path.join(out,rel),media=path.join(root,'media'),items=[],ids=[];
  const founder=await fs.lstat(path.join(root,'intro.html')).catch(()=>null);
@@ -88,6 +113,7 @@ export async function writeReelPreviewManifest(out){
   const item={id,poster:rel+'/media/'+posterName};
   const videoName=id+'-preview.mp4',video=await boundedFile(path.join(media,videoName),MAX_REEL_CLIP_BYTES),meta=readSilentPreview(video);
   if(meta)Object.assign(item,{video:rel+'/media/'+videoName,...meta});
+  const motionName=id+'-motion.webp',motion=await boundedFile(path.join(media,motionName),MAX_REEL_MOTION_BYTES);if(readAnimatedWebP(motion))item.motion=rel+'/media/'+motionName;
   items.push(item);
  }
  await fs.mkdir(root,{recursive:true});

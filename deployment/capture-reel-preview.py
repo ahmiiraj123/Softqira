@@ -110,7 +110,7 @@ async ({config,position,width,height})=>{
 """
 
 def encode_frames(temp, output, ident):
-    clip=temp/'clip.mp4'; poster=temp/'cover.webp'
+    clip=temp/'clip.mp4'; poster=temp/'cover.webp'; motion=temp/'motion.webp'
     commands=[
       ['ffmpeg','-v','error','-y','-framerate',str(FRAME_FPS),'-f','image2','-i',str(temp/'frame-%03d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-preset','slow','-crf','23','-an','-movflags','+faststart','-t',str(DURATION),str(clip)],
       ['ffmpeg','-v','error','-y','-i',str(temp/'cover.png'),'-frames:v','1','-c:v','libwebp','-quality','88','-an',str(poster)],
@@ -122,8 +122,13 @@ def encode_frames(temp, output, ident):
     streams=probe.get('streams',[])
     if len(streams)!=1 or streams[0].get('codec_type')!='video' or streams[0].get('codec_name')!='h264' or not 3<=float(probe['format']['duration'])<=5.1 or clip.stat().st_size>650000 or poster.stat().st_size>150000:
         raise RuntimeError('Generated media is not the expected bounded silent preview')
+    # A bounded silent animated image works even where mobile video autoplay is denied.
+    for size,fps,quality in [(240,12,74),(180,8,58)]:
+        subprocess.run(['ffmpeg','-v','error','-y','-i',str(clip),'-vf',f'fps={fps},scale={size}:-2','-c:v','libwebp_anim','-quality',str(quality),'-loop','0','-an',str(motion)],check=True,timeout=120)
+        if motion.stat().st_size<=300000:break
+    if motion.stat().st_size>300000:raise RuntimeError('Animated preview exceeds its bounded size')
     output.mkdir(parents=True,exist_ok=True)
-    shutil.copyfile(clip,output/(ident+'-preview.mp4'));shutil.copyfile(poster,output/(ident+'-cover.webp'))
+    shutil.copyfile(clip,output/(ident+'-preview.mp4'));shutil.copyfile(poster,output/(ident+'-cover.webp'));shutil.copyfile(motion,output/(ident+'-motion.webp'))
     print(f'{ident}: 4s silent video {clip.stat().st_size} bytes, still {poster.stat().st_size} bytes',flush=True)
 
 def capture(browser, site_url, rel, config, ident, output):
@@ -180,7 +185,7 @@ def main():
     if args.automatic and re.fullmatch(r'[0-9a-f]{40}',args.changed_since or '') and int(args.changed_since,16):
         diff=subprocess.run(['git','diff','--name-only','-z',args.changed_since,'HEAD','--','tools/reel'],cwd=root,capture_output=True,check=False)
         if diff.returncode==0:changed=set(diff.stdout.decode('utf-8','replace').split('\0'))
-    shared_change=any(x.startswith(('tools/reel/templates/','tools/reel/lib/','tools/reel/media/')) and not x.endswith(('.html','-preview.mp4','-cover.webp')) for x in changed)
+    shared_change=any(x.startswith(('tools/reel/templates/','tools/reel/lib/','tools/reel/media/')) and not x.endswith(('.html','-preview.mp4','-cover.webp','-motion.webp')) for x in changed)
     def present(path,max_size):
         return path.is_file() and not path.is_symlink() and 1000<=path.stat().st_size<=max_size
     def ready_pair(clip,poster):
@@ -205,7 +210,7 @@ def main():
             poster=media/(ident+'-cover.webp')
             if ident=='intro' and not present(poster,150000):poster=media/'founder-intro-cover.webp'
             clip=media/(ident+'-preview.mp4')
-            ready=ready_pair(clip,poster)
+            ready=ready_pair(clip,poster) and present(media/(ident+'-motion.webp'),300000)
             visual_changed=rel.as_posix() in changed or shared_change
             authored=clip.relative_to(root).as_posix() in changed
             if ready and (not visual_changed or authored):continue

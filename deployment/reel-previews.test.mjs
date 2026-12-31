@@ -58,7 +58,7 @@ test('main publish includes manifest, real local preview, visibility-controlled 
   assert.match(js,/S\.guard\('reel'\)/);
   assert.match(js,/S\.safeHttps\(r\.href\)/);
   assert.match(js,/\.pause\(\)/);
-  assert.match(await fs.readFile(path.join(out,'tools/reel/index.html'),'utf8'),/reel-gallery\.js\?v=motion1/);
+  assert.match(await fs.readFile(path.join(out,'tools/reel/index.html'),'utf8'),/reel-gallery\.js\?v=motion2/);
  }finally{await fs.rm(out,{recursive:true,force:true})}
 });
 
