@@ -6,7 +6,7 @@
   /><meta name="theme-color" content="#173f33" /><link
     rel="manifest"
     href="manifest.webmanifest"
-  /><title>Bitepilot · London food delivery</title>
+  /><link rel="canonical" href="https://bitepilot.softqira.com/"><title>Bitepilot · London food delivery</title>
   <style>
     * {
       box-sizing: border-box;
@@ -606,7 +606,7 @@ button{min-height:44px} nav button{min-width:0}
   </header>
 
   <main id="main"></main>
-  <footer style="padding:12px 16px 124px;text-align:center"><a target=_blank rel=noopener href=privacy.html>Privacy</a> · <a target=_blank rel=noopener href=terms.html>Terms</a> · <a target=_blank rel=noopener href=refunds.html>Refunds</a> · <a target=_blank rel=noopener href=complaints.html>Complaints</a></footer><nav id="nav"></nav>
+  <footer style="padding:12px 16px 124px;text-align:center"><a target=_blank rel=noopener href=/privacy.html>Privacy</a> · <a target=_blank rel=noopener href=/terms.html>Terms</a> · <a target=_blank rel=noopener href=/refunds.html>Refunds</a> · <a target=_blank rel=noopener href=/complaints.html>Complaints</a></footer><nav id="nav"></nav>
   <dialog id="modal">
     <div class="row">
       <b id="title"></b
@@ -1250,7 +1250,7 @@ button{min-height:44px} nav button{min-width:0}
     function signup() {
       pop(
         "Create customer account",
-        `<form onsubmit="event.preventDefault();signIn(true)">${field("full", "Name", "", "required maxlength=60")}${field("email", "Email", "", "type=email required")}${field("pass", "Password", "", "type=password minlength=8 required")}<small>8 characters minimum. Use a unique password. <a target=_blank rel=noopener href=privacy.html>Privacy</a> · <a target=_blank rel=noopener href=terms.html>Terms</a> · <a target=_blank rel=noopener href=refunds.html>Refunds</a> · <a target=_blank rel=noopener href=complaints.html>Complaints</a></small><button class=cta>Create account</button></form>`,
+        `<form onsubmit="event.preventDefault();signIn(true)">${field("full", "Name", "", "required maxlength=60")}${field("email", "Email", "", "type=email required")}${field("pass", "Password", "", "type=password minlength=8 required")}<small>8 characters minimum. Use a unique password. <a target=_blank rel=noopener href=/privacy.html>Privacy</a> · <a target=_blank rel=noopener href=/terms.html>Terms</a> · <a target=_blank rel=noopener href=/refunds.html>Refunds</a> · <a target=_blank rel=noopener href=/complaints.html>Complaints</a></small><button class=cta>Create account</button></form>`,
       );
     }
     async function signIn(create = false) {
@@ -1650,7 +1650,7 @@ button{min-height:44px} nav button{min-width:0}
       let { total } = totals();
       pop(
         "Checkout",
-        "<p>Check the delivery details before ordering. <a target=_blank rel=noopener href=privacy.html>Privacy</a> · <a target=_blank rel=noopener href=terms.html>Terms</a> · <a target=_blank rel=noopener href=refunds.html>Refunds</a> · <a target=_blank rel=noopener href=complaints.html>Complaints</a></p>" +
+        "<p>Check the delivery details before ordering. <a target=_blank rel=noopener href=/privacy.html>Privacy</a> · <a target=_blank rel=noopener href=/terms.html>Terms</a> · <a target=_blank rel=noopener href=/refunds.html>Refunds</a> · <a target=_blank rel=noopener href=/complaints.html>Complaints</a></p>" +
           (list("addresses").length
             ? label(
                 "Saved address",
