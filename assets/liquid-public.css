@@ -589,13 +589,8 @@ body.sq-liquid{
 @media(prefers-reduced-motion:reduce){.sq-liquid .top.sq-public-header .sq-l-account-card{transition:none!important}}
 
 
-/* Permanent crystal material: the curved optical rim is baked from the
-   decorative wallpaper into transparent WebP textures, bundled in the
-   render-blocking material sheet. No element is painted on entry, hidden
-   during scrolling or repositioned in a separate viewport layer. The real
-   backdrop remains visible through the clear centre, with native blur for
-   floating chrome. WebKit has no arbitrary SVG backdrop displacement;
-   the baked decorative rim is the portable refraction treatment there. */
+/* Shared first-paint translucent material. Live scene optics are attached by
+   the optical renderer; there is no baked texture on public pages. */
 body.sq-liquid{
  --sq-crystal-clear:linear-gradient(142deg,#ffffff39,#e1f0fa14 50%,#f2f9ff31);
  --sq-crystal-soft:linear-gradient(145deg,#f9fdff7d,#d5e9f53b 55%,#e7f4fa5b);
@@ -664,3 +659,36 @@ body.sq-liquid main .sq-l-category-shell .card a.btn{background:none!important;b
  body.sq-liquid{--sq-lens-card:none;--sq-lens-panel:none;--sq-lens-chrome:none;--sq-lens-dock:none;--sq-lens-button:none;--sq-lens-icon:none;--sq-crystal-clear:#f3f8fc;--sq-crystal-soft:#f3f8fc}
  .sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header,.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav,.sq-liquid .sq-l-search-control,.sq-liquid .sq-l-detail,.sq-liquid #sq-l-search-panel{background:#f3f8fc!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
+
+/* Live source optics: a shared wallpaper image is sampled with three different
+   powers, using compositor transforms and blended masks. No pasted texture.
+   Chrome supports actual SVG backdrop displacement; Safari retains real
+   backdrop blur plus live magnification of the fixed public artwork. */
+body.sq-liquid{--sq-lens-card:none;--sq-lens-panel:none;--sq-lens-chrome:none;--sq-lens-dock:none;--sq-lens-button:none;--sq-lens-icon:none}
+.sq-liquid [data-sq-scene-owner]{isolation:isolate}
+.sq-liquid [data-sq-scene-anchor]{position:relative}
+.sq-liquid .sq-scene-lens{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:-1;display:block;contain:paint;isolation:isolate;opacity:.88}
+.sq-liquid .sq-scene-lens>span{position:absolute;inset:0;display:block;overflow:hidden;pointer-events:none}
+.sq-liquid .sq-scene-lens img{position:absolute;left:0;top:0;max-width:none!important;max-height:none!important;object-fit:fill;transform-origin:0 0;pointer-events:none;user-select:none}
+.sq-liquid .sq-scene-core{opacity:.58}
+.sq-liquid .sq-scene-edge-x{-webkit-mask-image:linear-gradient(90deg,#000 0%,#000b 8%,transparent 20%,transparent 80%,#000b 92%,#000 100%);mask-image:linear-gradient(90deg,#000 0%,#000b 8%,transparent 20%,transparent 80%,#000b 92%,#000 100%)}
+.sq-liquid .sq-scene-edge-y{-webkit-mask-image:linear-gradient(180deg,#000 0%,#000b 8%,transparent 25%,transparent 75%,#000b 92%,#000 100%);mask-image:linear-gradient(180deg,#000 0%,#000b 8%,transparent 25%,transparent 75%,#000b 92%,#000 100%)}
+.sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header{background:linear-gradient(145deg,#f7fcff9c,#dfedf85c 52%,#edf6fc93)!important}
+.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav{background:linear-gradient(145deg,#f5fcff8f,#daeaf55c 55%,#edf7fc9c)!important}
+.sq-liquid .top.sq-public-header>.sq-scene-lens,.sq-liquid nav.mobile.sq-public-nav>.sq-scene-lens{opacity:.45}
+.sq-liquid .sq-l-detail>.sq-scene-lens{opacity:.52}
+.sq-liquid .sq-l-detail,.sq-liquid #sq-l-search-panel{background:linear-gradient(145deg,#f3fbff9c,#dceef76b)!important;-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%)}
+.sq-liquid .sq-l-detail[data-native-lens]{-webkit-backdrop-filter:var(--native-lens) blur(9px) saturate(147%);backdrop-filter:var(--native-lens) blur(9px) saturate(147%)}
+.sq-liquid .sq-l-detail .sq-l-sheet-scroll{background:transparent!important}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ .sq-liquid .sq-scene-lens{display:none!important}
+ .sq-liquid .top.sq-public-header,.sq-liquid.sq-unslop .top.sq-public-header,.sq-liquid nav.mobile.sq-public-nav,.sq-liquid.sq-unslop nav.mobile.sq-public-nav,.sq-liquid .sq-l-detail,.sq-liquid #sq-l-search-panel{background:#f3f8fc!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+/* Do not let the separate consent panel or dock labels compete with modal content.
+   The consent choice stays untouched and returns when the detail sheet closes. */
+.sq-liquid:has(.sq-l-detail[open]) .sq-cookie-banner{visibility:hidden}
+.sq-liquid .sq-l-detail>.sq-scene-lens{opacity:.65}
+.sq-liquid .sq-l-detail .sq-l-sheet-scroll{background:linear-gradient(145deg,#f7fcff69,#e4f0fa57)!important;border-radius:inherit}
+.sq-liquid .sq-l-detail[data-native-lens]>.sq-scene-lens{opacity:.30}
+.sq-liquid .top.sq-public-header[data-native-lens]>.sq-scene-lens,.sq-liquid nav.mobile.sq-public-nav[data-native-lens]>.sq-scene-lens{opacity:.25}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.sq-liquid .sq-l-detail .sq-l-sheet-scroll{background:transparent!important}}
