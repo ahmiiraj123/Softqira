@@ -683,8 +683,8 @@ body.sq-liquid{--sq-lens-card:none;--sq-lens-panel:none;--sq-lens-chrome:none;--
 .sq-liquid [data-sq-glass="control"][aria-pressed="true"],.sq-liquid [data-sq-glass="control"][aria-selected="true"]{background:rgba(186,220,245,.56)!important;}
 /* Only on browsers with actual SVG backdrop reference filter support. */
 .sq-liquid [data-native-lens][data-sq-glass]{
-  -webkit-backdrop-filter:var(--native-lens) blur(.65px) saturate(118%)!important;
-  backdrop-filter:var(--native-lens) blur(.65px) saturate(118%)!important;
+  -webkit-backdrop-filter:var(--native-lens) blur(.25px) saturate(118%)!important;
+  backdrop-filter:var(--native-lens) blur(.25px) saturate(118%)!important;
 }
 /* Safari: glass from the native backdrop only, not a wallpaper clone.
    Nested controls share their parent's composited blur for efficiency. */

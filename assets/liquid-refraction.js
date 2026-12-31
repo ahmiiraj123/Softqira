@@ -1,6 +1,8 @@
 /* Native backdrop refraction preview.
  * The generated image is a two-channel displacement vector field, not a copy
  * of anything on screen. The browser itself refracts the actual backdrop.
+ * The vector field has a strictly neutral centre and a curved optical rim: its
+ * strongest bend is just inside the edge, not across the whole surface.
  * Safari/WebKit uses native blur alone. No scroll handlers or faux optics. */
 (function(){
  'use strict';
@@ -18,16 +20,19 @@
  function node(name,attrs){const e=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e}
  function filterFor(w,h,r){
   const key=[w,h,r].join(':');if(cache.has(key))return cache.get(key);
-  const strength=68,band=Math.max(5,Math.min(r*1.1,28)),mw=Math.min(w,160),mh=Math.min(h,160),c=document.createElement('canvas');c.width=mw;c.height=mh;
+  const strength=92,band=Math.min(27,Math.max(7,Math.min(w,h)*.27),Math.max(7,r*1.15)),peak=Math.min(28,band*1.05,Math.min(w,h)*.30),mw=Math.min(w,220),mh=Math.min(h,220),c=document.createElement('canvas');c.width=mw;c.height=mh;
   const ctx=c.getContext('2d'),im=ctx.createImageData(mw,mh),d=im.data;
   for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){
    const px=(x+.5)*w/mw-w/2,py=(y+.5)*h/mh-h/2,qx=Math.abs(px)-(w/2-r),qy=Math.abs(py)-(h/2-r),ax=Math.max(0,qx),ay=Math.max(0,qy),len=Math.hypot(ax,ay);
    const depth=-(len+Math.min(Math.max(qx,qy),0)-r);
    const nx=len>.001?Math.sign(px)*ax/len:qx>qy?Math.sign(px):0,ny=len>.001?Math.sign(py)*ay/len:qx>qy?0:Math.sign(py);
-   const t=Math.max(0,Math.min(1,depth/band)),shift=Math.min(31,band*1.19)*(1-t)*(1-t),i=(y*mw+x)*4;
+   // The refraction rises smoothly on entry to the rim, peaks just inside
+   // it, then falls to zero towards the clear centre. Corners follow the
+   // rounded rectangle normal, rather than a square or global warp.
+   const t=Math.max(0,Math.min(1,depth/band)),shift=depth>0&&depth<band?peak*Math.pow(Math.sin(Math.PI*t),1.35):0,i=(y*mw+x)*4;
    d[i]=128-Math.round(nx*shift/strength*255);d[i+1]=128-Math.round(ny*shift/strength*255);d[i+2]=128;d[i+3]=255;
   }
-  ctx.putImageData(im,0,0);const name='sq-native-refraction-'+(++id);
+  ctx.putImageData(im,0,0);const name='sq-native-rim-'+(++id);
   const f=node('filter',{id:name,filterUnits:'userSpaceOnUse',primitiveUnits:'userSpaceOnUse',x:0,y:0,width:w,height:h,'color-interpolation-filters':'sRGB'});
   f.append(node('feImage',{href:c.toDataURL('image/png'),x:0,y:0,width:w,height:h,preserveAspectRatio:'none',result:'lensMap'}),node('feDisplacementMap',{in:'SourceGraphic',in2:'lensMap',scale:strength,xChannelSelector:'R',yChannelSelector:'G'}));
   defs.append(f);cache.set(key,name);return name;
