@@ -16,3 +16,6 @@ Tests: node test.mjs; node public.test.mjs; node community.test.mjs; node custom
 Profile layouts now use a dedicated identity card wrapper and six distinct structures. Lens refraction starts off on presets and can be adjusted explicitly; only decorative background pixels are sampled. Public footer uses flex-bottom positioning. Share uses a profile card, icon actions and an optional QR panel.
 Guest subscriptions are device-bound, private, email-hashed and expire after 30 days unless claimed through a verified account; no unverified address is exposed or emailed. Messaging defaults off and can be enabled in Community; server-side checks enforce this.
 Shared name/photo edits proxy the verified Links proof to the dedicated Neon `linksprofile` function (see ../links-profile), then sync only the published profile's canonical identity without publishing drafts. No separate Links name/photo fields remain. Username/email stay linked to the canonical account.
+
+## Pending phone verification
+Settings fetches private canonical phone status through the dedicated signup service using the active Links proof. Show the reminder only for a saved unverified number; sending OTP requires a deliberate click, and verified accounts show the verified badge. No phone details are added to public profiles or OG images.
