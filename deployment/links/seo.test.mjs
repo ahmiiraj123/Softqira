@@ -13,3 +13,8 @@ test('home visibly links learn content; XML sitemap covers canonical editorial p
  const robots=await (await req('/robots.txt')).text();assert.match(robots,/Disallow: \/dashboard/);
  const dash=await req('/dashboard/settings');assert.match(dash.headers.get('x-robots-tag'),/noindex/);assert.doesNotMatch(await dash.text(),/href="\/learn\/index"/);
 });
+test('brand logo fallback and publisher identity are crawlable without user data',async()=>{
+ const response=await req('/favicon.ico','GET','Googlebot-Image');assert.equal(response.status,301);assert.equal(response.headers.get('location'),'https://accounts.softqira.com/brand-favicon.png');
+ const html=await (await req('/')).text();assert.match(html,/property="og:site_name" content="Softqira Links"/);assert.match(html,/https:\/\/www\.instagram\.com\/softqira\.ltd\//);
+ assert.match(await (await req('/learn/index')).text(),/property="og:site_name" content="Softqira Links"/);
+});
